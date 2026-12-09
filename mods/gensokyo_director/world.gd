@@ -91,3 +91,51 @@ static func red_line(s: Dictionary, ai: Dictionary) -> String:
 	if s.portraits.size() >= 3:
 		return "R6 crowded"
 	return ""
+
+# 只在有资格抽签时读人物卡，不把长备忘或人物侧写复制进每帧世界采样。
+const Content = preload("res://mods/gensokyo_director/director_content.gd")
+const CANON_TAGS := {"char_cirno_th06": ["爱热闹"], "char_eirin_th08": ["忙碌"], "char_aya_th09": ["正事"]}
+
+static func display_name(card: Dictionary, cid: String) -> String:
+	var raw: Variant = card.get("name", "")
+	if raw is String:
+		var full: String = raw.strip_edges().get_slice(" ", 0).get_slice("（", 0).get_slice("(", 0).strip_edges()
+		if not full.is_empty():
+			return full
+	return cid
+
+static func social(gs: Node, db: Node, rules: Dictionary) -> Dictionary:
+	if gs == null or db == null or not db.get("characters") is Dictionary:
+		return {}
+	var met: Variant = gs.get("met_characters")
+	var first: Variant = gs.get("first_met_day")
+	var affection: Variant = gs.get("affection")
+	var memos: Variant = gs.get("char_episodic_memos")
+	var deep: Variant = gs.get("char_deep_events")
+	if not (met is Array or met is Dictionary) or not first is Dictionary or not affection is Dictionary or not memos is Dictionary or not deep is Dictionary:
+		return {}
+	var people := {}
+	var cards: Dictionary = db.get("characters")
+	for cid: Variant in cards:
+		if not Content.identifier(cid) or not cards[cid] is Dictionary:
+			continue
+		var a: Variant = affection.get(cid, 0)
+		var memories: Variant = memos.get(cid, [])
+		var interactions: Variant = deep.get(cid, 0)
+		if not Content.finite(a) or not memories is Array or (not interactions is Array and not Content.finite(interactions)):
+			return {}
+		var native: Variant = cards[cid].get("tags", [])
+		var tags: Array = native.duplicate() if native is Array else []
+		var ex: Dictionary = rules.characters.get(cid, {})
+		for tag: String in CANON_TAGS.get(cid, []) + ex.get("tags", []):
+			if tag not in tags:
+				tags.append(tag)
+		var trait_mult := 1.0
+		for tag: Variant in tags:
+			if rules.trait_multipliers.has(tag):
+				trait_mult = rules.trait_multipliers[tag]
+				break
+		people[cid] = {"name": display_name(cards[cid], cid), "known": cid in met or first.has(cid),
+			"affection": a, "memos": memories.size(), "deep": interactions.size() if interactions is Array else int(interactions > 0),
+			"tags": tags, "trait_mult": ex.get("trait_stay_mult", trait_mult)}
+	return {"people": people, "hooks": gs.get("memory_hooks")}

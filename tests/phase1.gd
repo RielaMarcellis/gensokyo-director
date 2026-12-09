@@ -20,6 +20,7 @@ var checks: int = 0
 var group_before: int = 0
 var seen_groups: int = 0
 var bus: Host.Bus
+var cards: Host.Cards
 var world: Host.World
 var schedule: Host.Schedule
 var director: Node
@@ -110,6 +111,11 @@ func fresh() -> void:
 		world.free()
 	if is_instance_valid(schedule):
 		schedule.free()
+	if is_instance_valid(cards):
+		cards.free()
+	cards = Host.Cards.new()
+	cards.name = "CardDB"
+	root.add_child(cards)
 	case_index += 1
 	case_dir = suite_dir.path_join(str(case_index))
 	check(DirAccess.make_dir_recursive_absolute(case_dir) == OK, "建立隔离目录")

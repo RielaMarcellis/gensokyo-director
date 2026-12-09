@@ -6,7 +6,8 @@ const PRIORITY: int = 975
 const Store = preload("res://mods/gensokyo_director/store.gd")
 const World = preload("res://mods/gensokyo_director/world.gd")
 const Notes = preload("res://mods/gensokyo_director/notes.gd")
-const PACE: Dictionary = {"low": [360, 1], "medium": [180, 2], "high": [90, 3]}
+const Rules = preload("res://mods/gensokyo_director/director_engine.gd")
+const Content = preload("res://mods/gensokyo_director/director_content.gd")
 const OPT_META: Array[Dictionary] = [
 	{"key": "enabled", "title": "启用导演", "desc": "关闭后不介入回合。", "default": true},
 	{"key": "frequency", "title": "来访频率", "desc": "控制游戏内冷却与每日上限。", "default": "medium", "values": ["low", "medium", "high"]},
@@ -27,8 +28,10 @@ var _settled_token: int = 0
 var _turn_epoch: int = 0
 var _turn_skip: String = ""
 var _boundary: String = ""
-var _pending_card: String = ""
-var _departure: bool = false
+var _pending_pick: Dictionary = {}
+var _departure: Array[String] = []
+var _stays: Dictionary = {}  # 与独立槽位共用；姓名不落盘。
+var _offered: Array = []
 var _sidebar: Panel
 var _button: Button
 var _hidden_by_framework: bool = false
@@ -53,6 +56,8 @@ func _ready() -> void:
 	if _enabled():
 		print("【幻想乡动势】已接入绘卷总线 2.0")
 		_store.log_line("bus_ready")
+		_store.content(Content.EVENTS)
+		_store.content(Content.CHARACTERS)
 		_monitor()
 
 func _exit_tree() -> void:
@@ -95,6 +100,17 @@ func _erase_owned(table: Variant, cid: String, signature: String) -> bool:
 		return true
 	return false
 
+func _name_for(cid: String) -> String:
+	var db: Node = get_node_or_null("/root/CardDB")
+	if db != null and db.get("characters") is Dictionary and db.characters.get(cid) is Dictionary:
+		return World.display_name(db.characters[cid], cid)
+	return cid
+
+func _departed_name(cid: String) -> void:
+	var full := _name_for(cid)
+	if full not in _departure:
+		_departure.append(full)
+
 func _release(cid: String, why: String, stamp: Dictionary, notify: bool = true) -> void:
 	if not _director_visitors.has(cid):
 		return
@@ -103,12 +119,13 @@ func _release(cid: String, why: String, stamp: Dictionary, notify: bool = true) 
 	_erase_owned(_bound_table, cid, signature)
 	_director_visitors.erase(cid)
 	_live_entries.erase(cid)
+	_stays.erase(cid)
 	_store.close_visit(_store.slot(_world_key), cid, stamp)
 	_store.dirty = true
-	if _pending_card == Notes.VISIT:
-		_pending_card = ""
+	if _pending_pick.get("cid") == cid:
+		_pending_pick = {}
 	if notify and not replaced:
-		_departure = true
+		_departed_name(cid)
 	_update_button()
 	_store.log_line("cleanup " + why + (" foreign_replacement" if replaced else ""))
 
@@ -117,14 +134,17 @@ func _release_all(why: String, stamp: Dictionary, notify: bool = true) -> void:
 		_release(cid, why, stamp, notify)
 
 func _reset_notes() -> void:
-	_pending_card = ""
-	_departure = false
+	_pending_pick = {}
+	_departure = []
+	_offered = []
 
 func _adopt_loaded(s: Dictionary, table: Variant, notify: bool) -> void:
 	var bucket: Dictionary = _store.slot(_world_key)
 	_store.trim(bucket, s.total, s.hist)
 	_live_entries.clear()
 	_director_visitors = bucket.visitors
+	bucket.stays = {}
+	_stays = bucket.stays
 	# 存档会重建整张覆盖表，还可能把早先已经告辞的人读回来。只认该时刻
 	# 尚未告辞的历史来访，且核对原条目签名；不凭 ID 认领同名外部条目。
 	if not _director_visitors.is_empty():
@@ -169,11 +189,11 @@ func _observe(s: Dictionary) -> String:
 		else:
 			for cid: String in _director_visitors:
 				if _erase_owned(_bound_table, cid, _director_visitors[cid]) and (not table is Dictionary or not table.has(cid)):
-					_departure = true
+					_departed_name(cid)
 		_adopt_loaded(s, table, true)
 		reason = "R7 reload"
 	elif s.location != _last.location or s.spot != _last.spot:
-		_pending_card = ""
+		_pending_pick = {}
 		_release_all("move", s)
 		reason = "R7 moved"
 	elif table is Dictionary:
@@ -195,14 +215,21 @@ func _on_pb_turn(payload: Dictionary, _player_action: String) -> Dictionary:
 		_turn_skip = _boundary
 	_boundary = ""
 	_turn_epoch = _world_epoch
-	var card: String = _pending_card
-	var departed: bool = _departure
+	var pick := _pending_pick
+	var departed := _departure
 	_reset_notes()
 	if s.is_empty() or not s.created or _turn_skip == "state_unwritable":
 		return payload
+	var due := {}
 	if not _turn_skip.is_empty() or World.private_scene(s) or s.portraits.size() >= 3:
-		card = ""
-	return Notes.inject(payload, card, departed)
+		pick = {}
+	else:
+		for cid: String in _stays:
+			if _stays[cid].due:
+				due[cid] = _name_for(cid)
+	var note := Notes.compose(payload, pick, departed, due)
+	_offered = note.offered
+	return note.payload
 
 func _on_gs_turn(ai: Dictionary) -> void:
 	if not _enabled():
@@ -216,13 +243,13 @@ func _on_gs_turn(ai: Dictionary) -> void:
 		reason = _boundary if not _boundary.is_empty() else _turn_skip
 	_boundary = ""
 	if _turn_epoch != _world_epoch or (not s.is_empty() and not s.created):
-		_store.log_line("skip " + (reason if not reason.is_empty() else "R7 stale_world"))
+		_store.log_turn("skip " + (reason if not reason.is_empty() else "R7 stale_world"), {})
 		return
 	var moved: bool = World.move_signal(ai.get("force_move_to")) or World.move_signal(ai.get("voluntary_move_to"))
 	var flow: Variant = ai.get("chat_flow_control", {})
 	var left: Variant = flow.get("departed_chars", []) if flow is Dictionary else null
 	if moved:
-		_pending_card = ""
+		_pending_pick = {}
 		_release_all("move_signal", _last)
 		reason = "R7 moved"
 	elif left is Array:
@@ -231,23 +258,26 @@ func _on_gs_turn(ai: Dictionary) -> void:
 				_release(cid, "departed", _last)
 	else:
 		reason = "bad_departure_data"
-	if _store.dirty and not _store.flush():
-		reason = "state_unwritable"
 	if reason.is_empty():
 		reason = World.red_line(s, ai)
+	var excluded: Array = left.duplicate() if left is Array else []
 	if reason.is_empty():
-		reason = _try_event(s, left)
-	if not reason.is_empty():
-		_store.log_line("skip " + reason)
-
-func _can_visit(s: Dictionary, left: Array) -> bool:
-	var cid: String = Notes.CID
-	var sm: Node = get_node_or_null("/root/ScheduleManager")
-	if s.played == cid or cid in s.companions or s.portraits.has(cid) or cid in left:
-		return false
-	if _director_visitors.has(cid) or not _bound_table is Dictionary or _bound_table.has(cid):
-		return false
-	return sm != null and sm.has_method("try_sync_npc_arrival")
+		for cid: String in _offered:
+			_release(cid, "farewell", s)
+			excluded.append(cid)
+		# 新到场的人不在这里：从其第一轮完整对白的结算开始计时。
+		for cid: String in _stays:
+			var stay: Dictionary = _stays[cid]
+			if not stay.due:
+				stay.turns += 1
+				stay.due = Rules.should_leave(s, cid, stay.turns, stay.budget)
+				_store.dirty = true
+	if _store.dirty and not _store.flush():
+		reason = "state_unwritable"
+	var trace := {}
+	if reason.is_empty():
+		reason = _try_event(s, excluded, trace)
+	_store.log_turn("skip " + reason if not reason.is_empty() else "trigger " + str(_pending_pick.card.id), trace)
 
 func _set_force(value: bool) -> bool:
 	var cfg: Dictionary = _store.options
@@ -259,37 +289,32 @@ func _set_force(value: bool) -> bool:
 	get_tree().root.set_meta(CFG_META, cfg.duplicate())
 	return true
 
-func _try_event(s: Dictionary, left: Array) -> String:
+func _try_event(s: Dictionary, left: Array, trace: Dictionary) -> String:
 	var bucket: Dictionary = _store.slot(_world_key)
 	var cfg: Dictionary = _store.options
-	var pace: Array = PACE[cfg.frequency]
-	if s.total < bucket.next_eligible_total_mins:
-		return "cooldown"
-	if Store.today(bucket, s.day) >= int(pace[1]):
-		return "daily_limit"
-	var legal: Array[String] = [Notes.SOUND]
-	if _can_visit(s, left):
-		legal.append(Notes.VISIT)
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = hash(_world_key + "|" + str(s.day) + "|" + str(s.mins) + "|" + str(s.hist))
-	var card: String
-	if cfg.debug_force_next and not cfg.debug_card_id.is_empty():
-		card = cfg.debug_card_id
-		if card not in legal:
-			return "requested_card_ineligible"
-	else:
-		# 施工样卡等概率，额外一个不演出的签；没有 Phase 2 的打分或分池。
-		var pick: int = rng.randi_range(0, legal.size() - 1 if cfg.debug_force_next else legal.size())
-		if pick == legal.size():
-			return "no_event"
-		card = legal[pick]
+	var reason := Rules.pace_block(s, bucket.next_eligible_total_mins, Store.today(bucket, s.day), cfg.frequency)
+	if not reason.is_empty():
+		return reason
+	var social := World.social(get_node_or_null("/root/GameState"), get_node_or_null("/root/CardDB"), _store.content(Content.CHARACTERS))
+	if social.is_empty():
+		return "R8 bad_social_state"
+	var sm := get_node_or_null("/root/ScheduleManager")
+	var snap := s.merged(social)
+	snap.departed = left
+	snap.reserved = _bound_table if _bound_table is Dictionary else {}
+	snap.can_arrive = _bound_table is Dictionary and sm != null and sm.has_method("try_sync_npc_arrival")
+	var pool := Rules.build_pool(snap, bucket, _store.content(Content.EVENTS))
+	trace.merge(pool)
+	var result := Rules.draw(pool, Rules.seed_for(s), cfg.debug_force_next, cfg.debug_card_id)
+	if result.has("reason"):
+		return result.reason
+	var pick: Dictionary = result.pick
 	# 先落实隐藏开关的一次性消费，再请求到场。宿主拒绝或记账失败则归还。
 	var forced: bool = cfg.debug_force_next
 	if forced and not _set_force(false):
 		return "config_unwritable"
-	var cid: String = ""
-	if card == Notes.VISIT:
-		cid = Notes.CID
+	var cid: String = pick.cid
+	if not cid.is_empty():
 		var arrivals: Array[String] = [cid]
 		get_node("/root/ScheduleManager").call("try_sync_npc_arrival", arrivals)
 		var table: Variant = _overrides()
@@ -300,16 +325,16 @@ func _try_event(s: Dictionary, left: Array) -> String:
 		_bound_table = table
 		_director_visitors[cid] = _signature(table[cid])
 		_live_entries[cid] = table[cid]
-	if not _store.record(bucket, s, card, cid, pace[0]):
+		_stays[cid] = {"turns": 0, "budget": pick.budget, "due": false}
+	if not _store.record(bucket, s, pick, Rules.PACE[cfg.frequency][0]):
 		if not cid.is_empty():
 			_release(cid, "write_rollback", s, false)
 		_store.flush()
 		if forced:
 			_set_force(true)
 		return "state_unwritable"
-	_pending_card = card
+	_pending_pick = pick
 	_update_button()
-	_store.log_line("trigger " + card)
 	return ""
 
 func _emergency_clear() -> void:

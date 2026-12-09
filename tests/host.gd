@@ -24,6 +24,9 @@ class Bus extends Node:
 			hooks.clear()
 			unregisters += 1
 
+class Cards extends Node:
+	var characters: Dictionary = {"char_aya_th09": {"name": "射命丸文"}}
+
 class World extends Node:
 	var player_name: String = "测试甲"
 	var character_bio: String = "合成世界甲"
@@ -36,7 +39,12 @@ class World extends Node:
 	var recent_history: Variant = ["开场"]
 	var current_node: String = "human_village"
 	var current_sub_spot: String = ""
-	var memory_hooks: Array = []
+	var memory_hooks: Variant = []
+	var met_characters: Variant = []
+	var first_met_day: Variant = {}
+	var char_episodic_memos: Variant = {}
+	var char_deep_events: Variant = {}
+	var affection: Variant = {}
 
 	func get_location_display_name(id: String) -> String:
 		return "馆主私室" if id == "test_inner" else id

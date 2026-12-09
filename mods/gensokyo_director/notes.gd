@@ -1,38 +1,63 @@
 extends RefCounted
-## 两张施工样卡。只给下一次 PB 的临时上下文，不向游戏状态写提示或记忆。
+## 只给下一次 PB 的临时镜头衔接；不碰立绘、对话历史或游戏记忆。
 
-const VISIT: String = "aya_interview"
-const SOUND: String = "market_bell"
-const CID: String = "char_aya_th09"
-const HEADER: String = "【幻想乡动势·仅本回合】"
-const VISIT_NOTE: String = (
-	"射命丸文合上扇子，把被风吹翻的速记本压在手心。让她先开口，问一句跟眼前情景有关、主角确实能回答的小问题；"
-	+ "她来取材，不是来宣布异变。把她的全名和第一句问话放在同一小段，在 cast_sync_cast 中列出 char_aya_th09，由名单锁处理立绘。"
-	+ "主角愿意说，她就认真听；若对方不愿接受采访，让她收住话头。别替主角点头，也别凭空补一段旧交情。"
-	+ "顺着玩家眼下的动作接回原来的对话，不要报幕，不显示事件名，不写规则说明。这里不预设后续邀约。")
-const SOUND_NOTE: String = (
-	"一阵风把集市收摊的铃声带到这里。第一声清楚，第二声已经散在别的声音里；让在场的人按自己的性子听见，或者只是停一停手里的事。"
-	+ "铃声来自场外，不需要店家、信使或任何新角色进场，也不必把主角移到集市。有人愿意约明天再逛，就把时间和地点留给双方自己商量。"
-	+ "若形成了具体约定，请在回复 JSON 的 state_and_memory_updates.add_memory_hooks 中记录一条；只听到铃声或随口说说不算约定。"
-	+ "用一两句融入眼前的叙事即可，不弹通知，不替玩家答应，不把这段提示当作新闻。")
-const DEPARTED: String = "射命丸文刚刚已告辞离开当前地点，不再把她写成在场的人。"
-const AFTER_NOTE: String = (
-	"继续写眼前的人正在做什么。桌边空下的位置可以留着，不用为离开的人再补一段对白，也不需要有人转述她的心事。"
-	+ "若玩家接着上句问她，先写当前在场者能看见或听见的反应，把寻找或追上去的决定留给玩家。名单只列此刻确实在场的人，"
-	+ "别让上一段对话里的姓名自动变成这回合的发言者。保留原有动作和出场顺序，不借退场插入新角色、安排追逐或推动时间。"
-	+ "这只是当前镜头的衔接，不必在正文解释规则，也不要把此次离场写成约定、长期记忆或新的待办。")
+const CONTEXT := "romance_and_memo_context"
+const HEADER := "【幻想乡动势·仅本回合】"
+const TONES := {"生面孔": "这是初次碰面。从一声招呼开始，不要虚构共同往事。", "一面之缘": "两人只打过照面，可以认得脸，不要写作相熟。", "熟人": "两人已有交集，可接续已有的话头，不凭空编旧事。"}
+const AFTER := "继续写眼前的人正在做什么。桌边空下的位置可以留着，不用为离开的人再补对白。若玩家接着上句发问，先写当前在场者能给的反应，把寻找或追上去的决定留给玩家。"
+const LINK := "把这件小事接到玩家眼下的动作上，用在场者能看见或听到的细节来写。有人迟疑，就让沉默留一会儿；不替玩家点头、回答，也不替不在场的人表态。让当事人自己决定要不要接着谈。保留原有的出场顺序，不用系统口吻播报，不显示事件名，不解释规则，不把这段镜头衔接写成长久记忆。"
 
-static func inject(payload: Dictionary, card: String, departed: bool) -> Dictionary:
-	if card.is_empty() and not departed:
-		return payload
-	var existing: Variant = payload.get("romance_and_memo_context", [])
-	if not existing is Array:
-		return payload
-	var body: String = VISIT_NOTE if card == VISIT else SOUND_NOTE if card == SOUND else AFTER_NOTE
-	var note: String = HEADER + (DEPARTED if departed else "") + body
+static func _append_within(body: String, extra: String, limit: int) -> String:
+	if JSON.stringify(body + extra).length() <= limit:
+		return body + extra
+	var lo := 0
+	var hi := extra.length()
+	while lo < hi:
+		var mid := ceili((lo + hi) * 0.5)
+		if JSON.stringify(body + extra.left(mid)).length() <= limit:
+			lo = mid
+		else:
+			hi = mid - 1
+	return body + extra.left(lo)
+
+static func compose(payload: Dictionary, pick: Dictionary, departed: Array, due: Dictionary) -> Dictionary:
+	var pass_through := {"payload": payload, "offered": []}
+	var existing: Variant = payload.get(CONTEXT, [])
+	if not existing is Array or (pick.is_empty() and departed.is_empty() and due.is_empty()):
+		return pass_through
+	# 未建立字段时连同键名、数组括号、对象分隔符一起计入增量。
+	var overhead := int(not existing.is_empty()) if payload.has(CONTEXT) else JSON.stringify({CONTEXT: []}).length() - 2 + int(not payload.is_empty())
+	var limit := 500 - overhead
+	var body := HEADER
+	if not departed.is_empty():
+		var subject := "、".join(departed).strip_escapes()
+		body += (subject if subject.length() <= 40 else "刚离场的来访者") + "刚刚已告辞离开当前地点，不再把她写成在场的人。"
+	if not pick.is_empty():
+		if pick.cid != "":
+			body += "%s先开口，把全名和第一句对白放在一处，在 cast_sync_cast 中列出 %s。" % [pick.name.strip_escapes().left(28), pick.cid]
+			body += TONES[pick.tone]
+			if pick.negative:
+				body += "关系有芥蒂，容许冷淡或保留，不写成亲昵。"
+		else:
+			body += "动静来自场外，不需要任何新角色进场，不替主角移动。"
+		if pick.card.appointment:
+			body += "若形成了具体约定，请在回复 JSON 的 state_and_memory_updates.add_memory_hooks 中记录一条；随口说说不算约定。"
+	var offered: Array[String] = []
+	for cid: String in due:
+		var line := "让%s顺势告辞，写一个合乎当下的离开理由，不必再安排新话题。" % str(due[cid]).strip_escapes().left(28)
+		if JSON.stringify(body + line).length() <= 380:
+			body += line
+			offered.append(cid)
+	if not pick.is_empty():
+		var cue: String = pick.card.director_note.replace("{char_name}", pick.name).strip_escapes().strip_edges().left(limit)
+		body = _append_within(body, cue, limit)
+	elif not departed.is_empty():
+		body = _append_within(body, AFTER, limit)
+	if body.length() < 200:
+		body = _append_within(body, LINK, limit)
+	if body.length() < 200:
+		body = _append_within(body, AFTER, limit)
 	var ctx: Array = existing.duplicate()
-	if note not in ctx:
-		ctx.append(note)
-	var out: Dictionary = payload.duplicate()
-	out["romance_and_memo_context"] = ctx
-	return out
+	if body not in ctx:
+		ctx.append(body)
+	return {"payload": payload.merged({CONTEXT: ctx}, true), "offered": offered}
