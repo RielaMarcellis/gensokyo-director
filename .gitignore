@@ -1,0 +1,7 @@
+research/_local_*
+*.bak
+*.tmp
+*.log
+.godot/
+dist/
+build/
