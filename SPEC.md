@@ -8,6 +8,7 @@
   - `research/spike_report.md`（本机引擎/总线/现有 MOD 技术探针硬结论）
   - `research/algorithm_research.md`（成熟游戏导演与社交选人算法调研）
   - `research/four_mods_reference_audit.md`（4 个社区参考 MOD 解包实证）
+  - `research/weighted_algorithms_compendium.md`（加权抽签、防淹没、防刷屏与熟悉度曲线参考大全，供 Phase 2 实测对比调参）
 
 ---
 
@@ -85,18 +86,15 @@
 
 ### 3.1 事件与选人管线
 
-1. **候选人硬排除**：排除 `GameState.played_canon_id`、`GameState.companion_ids` 以及当前已在 `GameState.active_portraits` 中的在场角色。
-2. **「认不认识」三档分界（不看 `affection` 正负）**：
-   - **生面孔**：不在 `GameState.met_characters` 且不在 `GameState.first_met_day`（归入生面孔通道，备注注入 `first_meet = true` 标记）；
-   - **一面之缘**：在 `met_characters` 或 `first_met_day` 中，但 `affection == 0` 且 `char_episodic_memos[cid]` 为空且 `char_deep_events[cid] == 0`（归半熟档，备注提示「曾照面但还不熟」）；
-   - **真熟人**：在 `met_characters` 中且满足 `affection != 0` 或 `char_episodic_memos[cid]` 非空或 `char_deep_events[cid] > 0`（归熟人通道，允许负好感如 -14 正常入熟人池）。
-3. **全开放与权重分流**：默认事件卡全开放（不暗箱硬禁），`affection`（可正可负）仅影响抽卡权重与导演备注中的态度语气；极少数禁止条件必须显式写在事件卡明面上。
-4. **熟悉度计算原则（待本机存档标定）**：只读存档原生字段 `GameState.char_episodic_memos[cid]` 与 `GameState.char_deep_events[cid]`（绝不混入 `affection`，不自建计数器），使用单调递增且封顶在 `[0, 1]` 的饱和函数；具体合并权重与饱和斜率均作为可调参数，**须在 Phase 2 施工前基于本机真实存档分布标定后再写入**。
-5. **memory_hooks 约定/待办原则（待本机存档标定）**：数据源明确为 `GameState.memory_hooks`（只读；缺失、非数组或为空时安全按 `0` 兜底；仅用于加权、不靠单条文本强触发；匹配时须防范东方单字角色名误伤）。**具体文本匹配规则、检索窗口与加分上限须在 Phase 2 施工前基于本机真实存档样本标定**，未标定前默认返回 `0`。
-6. **顶层三通道与防霸屏衰减**：
-   - 顶层三通道：熟人上门（默认权 `65`，待办加成标定前为 `0`）/ 生面孔偶遇（默认权 `20`）/ 留白空池（默认权 `15`）。
-   - 反向近期衰减 + 连庄惩罚：硬禁闭冷却按绝对时刻（或近 2 次事件内禁出）+ 随间隔平滑恢复 + 最近 10 次出场每出现 $k$ 次乘 $0.65^k$。
-7. 双 JSON 驱动：`user://mods/gensokyo_director_events.json`（统一使用 `cooldown_mins`，含 defaults 继承、显著性裁剪 $\Delta = 10$、CK3 顺序调权与 [0, 1000] 钳位）与 `user://mods/gensokyo_director_characters.json`（只写例外 + 内置原作标签默认倍率表 + 兜底 `×1.0`），坏文件自动回退内置保底卡。
+1. **硬排除（权重置 0）**：`GameState.played_canon_id`、`GameState.companion_ids`、`GameState.active_portraits` 已在场角色、尚在游戏绝对时刻冷却中的角色/事件、事件卡明面显式禁用条件未满足者。
+2. **单池统一加权（取消「三通道死比例大骰子」）**：所有通过硬门控的 `(事件卡, 角色)` 组合进入同一个抽签池统一算权重；默认事件卡全开放（`need_met` 等限制须显式写在卡明面），`affection`（可正可负）只影响权重与导演备注语气。
+3. **连续熟悉度（不分硬档）**：基于 `GameState.char_episodic_memos[cid]`（及实测确认后可并入 `char_deep_events[cid]`）计算连续熟悉度 $F \in [0, 1]$，熟悉度权重系数为连续缩放（例如 $0.3 + 0.7 \cdot F$），使生面孔、一面之缘与老熟人平滑过渡。具体饱和函数形式（指数饱和 vs Michaelis-Menten 双曲线）及参数在 Phase 2 施工前基于本机真实存档分布对比标定。
+4. **生面孔总份额等比封顶 (`stranger_cap`)**：计算全部生面孔（不在 `GameState.met_characters` 且不在 `first_met_day` 内）候选权重总和；若超过熟人候选权重总和的 `stranger_cap`（默认 `0.30`），则对全部生面孔等比缩放至该上限（保留个体间差异）；若当前无任何可抽熟人，则不缩放。
+5. **留白选项 (`idle_share`)**：池内加入「什么都不发生」留白候选项，权重 = 其余有效候选项总权重 $\times \frac{\text{idle\_share}}{1 - \text{idle\_share}}$（默认 `idle_share = 0.15`）；`stranger_cap` 与 `idle_share` 均写入 `events.json` 的 `defaults` 允许玩家自定义。
+6. **导演备注的三档措辞分流**：`生面孔`（不在 `met_characters` 且不在 `first_met_day`）、`一面之缘`（在 `met_characters`/`first_met_day` 但 `affection == 0` 且无备忘与深度事件）、`熟人`（有实质交集，含负好感如 `-14`）**仅用于决定导演备注的说话分寸**，不再用于切分抽签池。
+7. **memory_hooks 约定/待办原则（待本机存档标定）**：数据源明确为 `GameState.memory_hooks`（只读；缺失、非数组或为空时安全按 `0` 兜底；仅用于加权、不靠单条文本强触发；匹配时须防范东方单字角色名误伤）。**具体文本匹配规则、检索窗口与加分上限须在 Phase 2 施工前基于本机真实存档样本标定**，未标定前默认返回 `0`。
+8. **防霸屏衰减与连庄惩罚**：硬禁闭冷却按绝对时刻（或近 2 次事件内禁出）+ 随间隔平滑恢复 + 最近 10 次出场每出现 $k$ 次乘 $0.65^k$。
+9. 双 JSON 驱动：`user://mods/gensokyo_director_events.json`（统一使用 `cooldown_mins`，含 defaults 继承、显著性裁剪 $\Delta = 10$、CK3 顺序调权与 [0, 1000] 钳位）与 `user://mods/gensokyo_director_characters.json`（只写例外 + 内置原作标签默认倍率表 + 兜底 `×1.0`），坏文件自动回退内置保底卡。
 
 ### 3.2 线性留场与自然告辞模型（含除零保护）
 
