@@ -1,0 +1,13 @@
+; 仅供无头测试定位 res://，不属于 MOD 装载清单。
+config_version=5
+
+[application]
+config/name="Gensokyo Director Phase 1 Tests"
+config/features=PackedStringArray("4.7")
+
+[debug]
+file_logging/enable_file_logging=false
+file_logging/enable_file_logging.pc=false
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
