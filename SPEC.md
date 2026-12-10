@@ -1,7 +1,8 @@
 # SPEC.md — gensokyo-director（幻想乡动势 / 随机事件导演 MOD）
 
-- **规格版本**：`v1.0`（已定稿）
+- **规格版本**：`v1.1`（已批准）
 - **定稿日期**：2026-12-09
+- **修订日期**：2026-12-10
 - **遵循流程**：`VibeCoding_Projects/00_VibeCoding_Workflow_Guide_v12.1.md`（风险档位：**L3 高危改动**）
 - **技术基线与实证引用**：
   - `AGENTS.md`（v12.1 开机 6 条家法）
@@ -18,12 +19,12 @@
 
 为《东方幻想乡沙盒》（Godot 4 + 绘卷总线 v2）开发「幻想乡动势 / 随机事件导演」MOD：在不污染原版存档、不触发双结算、不与名单锁/正史守护冲突、不破坏正文沉浸感的前提下，通过本地可自定义双 JSON 与确定性加权算法，让熟人按人设与关系主动上门、生面孔偶尔破冰偶遇、场外动势自然切入，由规则定「发生什么」、AI 演「怎么演」。
 
-### 明确非目标（v1.0 严禁擅自实现）
+### 明确非目标（本版仍不实现）
 
 1. **不适配手机端**（不做手机单文件限制，但仍严格遵守绘卷总线 v2 规范）。
 2. **不做悬浮胶囊**，仅做右侧收纳栏（`RightPanel`）极简面板。
 3. **不复用原版 `proactive_visitor` / `proactive_conf_*`**，**严禁使用 `set_script` / `.remap` 包装 `PromptBuilder` 或任何原版脚本**（绘卷总线 v2 模式 A 规定：有总线只注册钩子）。
-4. **不写入未实测的引擎底层扩展接口**：`spawn_rumor`、`set_temp_mood` 推迟至 v1.1（注：通过导演备注引导 AI 原生填写 `add_memory_hooks` 纳入 v1.0）。
+4. **不写入未实测的引擎底层扩展接口**：本版不启用 `spawn_rumor`、`set_temp_mood`；保留通过导演备注引导 AI 原生填写 `add_memory_hooks`。
 5. **不做**：永琳试药状态机、夜访私室、小报复好感硬改、聊天正文系统弹窗/播报条、事件历史回看列表、游戏内手动刷事件按钮、IAUS 多维补偿公式（当前维度 < 4 无需引入）。
 
 ---
@@ -37,11 +38,12 @@
 - `GS_TURN` 拉人优先级设为 **`960~990`**（高于名单锁 `900` 与正史守护 `950`，避开 `DirectorModeFW` 的 `9999`）。
 - **F12 禁用零注入**：每次钩子入口必须检查框架 `is_mod_disabled`（及自身总开关）；禁用态下必须零提示词注入、零拉人、零状态改写。
 
-### 2.2 导演不碰立绘 + 精准账本清理（防「鬼跟人」与防误删）
+### 2.2 常规回合不改立绘 + 精准账本清理（防「鬼跟人」与防误删）
 
-- **拉人到场（不碰 `active_portraits`）**：导演在 `GS_TURN` 中**只调用 `ScheduleManager.try_sync_npc_arrival([cid])`**，并将 `cid` 记入导演自维护的临时来访账本 `_director_visitors`；**严禁直接手写 `GameState.active_portraits` 或 `main._last_portraits`**（避免双结算下与名单锁 `900` 轮流改立绘）。下回合由 `PB_TURN` 导演备注提示 AI 描写该角色开口并在 `cast_sync_cast` 中列出她，立绘由名单锁统一对齐。
+- **常规回合不改立绘**：导演在 `GS_TURN` 中**只调用 `ScheduleManager.try_sync_npc_arrival([cid])`** 拉人，并将 `cid` 记入临时来访账本 `_director_visitors`。`PB_TURN` 和 `GS_TURN` 均不修改 `GameState.active_portraits` 或 `main._last_portraits`。下回合由导演备注提示 AI 描写该角色开口并在 `cast_sync_cast` 中列出她，立绘由名单锁 `900` 统一对齐。
 - **候选人硬排除**：排除 `GameState.played_canon_id`（玩家自身扮演的原著角色）、`GameState.companion_ids`（已在同行角色）、当前已在 `GameState.active_portraits` 中的角色。
-- **精准退场清理**：换地图、自然告辞结算后、读档/切档、或玩家点击「一键清空临时在场」时，必须把 `_director_visitors` 账本里的角色从 `ScheduleManager.scene_presence_overrides` 中逐个删除（先检查属性存在性再 `erase(cid)`），**绝不整表 `.clear()`，绝不动别的 MOD 或 AI 自己拉进来的角色**；清理后在下 1 回合 `PB_TURN` 附带一句自动过期的退场反惯性提示（如「{char_name} 刚刚已告辞离开当前地点」），对抗 AI 对话惯性且绝不写入持久记忆。
+- **精准退场清理**：换地图、自然告辞结算后、读档/切档或紧急清场时，只逐项删除 `ScheduleManager` / `GameState` 的 `scene_presence_overrides` 中仍属导演账本的条目，**不整表清空，不动他方条目（包括同 `cid` 的接管条目）**。退场后在下 1 次可注入的 `PB_TURN` 附带一句自动过期的反惯性提示（如「{char_name} 刚刚已告辞离开当前地点」），不写入持久记忆。
+- **唯一立绘例外**：玩家主动执行 `emergency_clear_visitors()` 时，先释放导演账本及其在场覆盖，再从存在且类型正确的 `GameState.active_portraits` 和 `main._last_portraits` 中逐项删除本次真正清离的导演 `cid`。保留其余立绘；主场景舞台就绪时调用 `_update_vn_stage()` 立即刷新，否则跳过刷新。清场后刷写独立账本；结果的 `cleared` / `cleared_names` 不含仍被他方留场的角色，`portrait_synced` 表示实际调用了舞台刷新，`ok` 表示清场获准且账本没有待写入的更改。
 
 ### 2.3 双结算幂等、游戏绝对时刻冷却与读档时间裁剪
 
@@ -76,6 +78,7 @@
 
 - **提示词增量**：每次注入严格控制在 **200~500 字**；正文绝不弹系统播报。若事件涉及约定/邀约，备注中明确提示 AI：「若形成了具体约定，请在回复 JSON 的 `state_and_memory_updates.add_memory_hooks` 中记录一条」。
 - **右侧收纳极简面板**：仅挂载 `RightPanel`（根用 `Panel + clip_contents`，禁 `PanelContainer`），含 4 项控件：① 总开关；② 频率档位（低/中/高）；③ 今日次数与下次可触发时刻只读显示；④「立即清空临时在场角色」紧急按钮。配置走 `OPT_META` 读写 `user://mods/gensokyo_director_config.json` 并同步 `root.set_meta("_gensokyo_director_cfg")`。
+- **暂停与隐藏分开**：面板总开关只暂停回合钩子，不隐藏面板或禁用紧急清场；只有 F12 禁用或 `set_external_hide_ui(true)` 隐藏面板。F12 禁用时不执行配置更新或紧急清场。`get_ui_snapshot()` 不改任何状态；`enabled` 是用户开关，`f12_enabled` 是框架开关，`hidden_by_framework` 是外部隐藏标记。
 - **本地排查日志**：写入 `user://mods/gensokyo_director_debug.log`（含大小上限轮转），记录每回合触发/跳过原因、红线命中项、通道抽签、Top-3 候选打分与衰减明细。
 
 ---
@@ -134,5 +137,5 @@
 
 ### 4.2 Phase 3：面板收纳、成品打包与第 2 轮成品实机验收
 
-- **Phase 3 施工内容**：补全右侧收纳 `RightPanel` 极简 4 控件（总开关、低/中/高频率档位、今日次数与下次时刻只读显示、立即清空临时在场紧急按钮）；使用仓库打包脚本打出最终 `.pck`（PCK v4 flags=2）；包体隐私与敏感词扫描；跨模型去叙事独立盲审（v12.1 模板 C，强绑定 `commit:<sha7>` 与 `.pck` 校验值）。
+- **Phase 3 施工内容**：补全右侧收纳 `RightPanel` 极简 4 控件（总开关、低/中/高频率档位、今日次数与下次时刻只读显示、立即清空临时在场紧急按钮）；使用仓库打包脚本打出最终 `gensokyo_director.pck`（PCK v4 flags=2）；包体隐私与敏感词扫描；跨模型去叙事独立盲审（v12.1 模板 C，强绑定 `commit:<sha7>` 与 `.pck` 校验值）。
 - **第 2 轮成品实机验收**：本人实机核验成品 `.pck` 挂载表现（右侧栏清爽无闪烁、4 控件响应、无痕演出与日志记录）；确认无误后在 `LOG.md` 写入完整模板 B 交付回执并更新 `README.md`。

@@ -2,7 +2,17 @@ extends SceneTree
 ## 从不含 mods/ 的隔离工程启动；挂包前入口必须不存在，避免源码掩盖漏包。
 const Host = preload("res://tests/host.gd")
 const ENTRY := "res://mods/autoloads/GensokyoDirector.gd"
+const FRONTEND := "res://mods/gensokyo_director/director_ui.gd"
+const PACK := "res://../../../dist/gensokyo_director.pck"
 const CID := "char_aya_th09"
+
+class ErrorCounter extends Logger:
+	var errors := 0
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type != Logger.ERROR_TYPE_WARNING:
+			errors += 1
+
+var diagnostics := ErrorCounter.new()
 var failures := 0
 var checks := 0
 
@@ -16,17 +26,25 @@ func check(ok: bool, label: String) -> void:
 		print("FAIL ", label)
 
 func run() -> void:
+	OS.add_logger(diagnostics)
 	var version := Engine.get_version_info()
 	check([version.major, version.minor, version.patch] == [4, 7, 2] and version.status == "stable", "官方 Godot 4.7.2")
-	if ResourceLoader.exists(ENTRY):
-		print("FAIL 隔离工程不应含运行时源码")
-		quit(1)
-		return
-	var mounted := ProjectSettings.load_resource_pack("res://../../../dist/gensokyo_director_phase12_test.pck")
-	check(mounted and ResourceLoader.exists(ENTRY), "入口只能由测试包提供")
+	check(not ResourceLoader.exists(ENTRY) and not ResourceLoader.exists(FRONTEND), "隔离工程不含入口或 UI 源码")
 	if failures:
 		quit(1)
 		return
+	var mounted := ProjectSettings.load_resource_pack(PACK)
+	check(mounted and ResourceLoader.exists(ENTRY) and ResourceLoader.exists(FRONTEND), "入口与前端均由最终 PCK 提供")
+	if failures:
+		quit(1)
+		return
+	var main := Control.new()
+	root.add_child(main)
+	current_scene = main
+	var right := VBoxContainer.new()
+	right.name = "RightPanel"
+	right.size = Vector2(210, 400)
+	main.add_child(right)
 	var mm := Host.Bus.new()
 	mm.name = "ModManagerUI"
 	root.add_child(mm)
@@ -70,10 +88,21 @@ func run() -> void:
 		print("FAIL 包内脚本未接入总线")
 		quit(1)
 		return
+	var card := right.get_node_or_null("GensokyoDirectorCard") as Panel
+	check(card != null and right.get_child_count() == 1 and card.get_class() == "Panel" and card.clip_contents and card.is_visible_in_tree(), "成品面板正确挂入 RightPanel")
+	var ui: RefCounted = node.get("_ui") if card != null else null
+	var ui_script: GDScript = load(FRONTEND)
+	check(ui != null and ui_script != null and ui.get_script() == ui_script, "挂载实例运行的是包内 director_ui.gd")
+	if failures:
+		quit(1)
+		return
+	var clear: Button = ui.get("_clear_btn")
+	check(clear.disabled, "成品空来访时清场置灰")
 	mm.hooks.pb[1].call({}, "")
 	mm.hooks.gs[1].call({"narrative":"桥边有水声。"})
 	var arrival: Dictionary = mm.hooks.pb[1].call({}, "")
 	check(sm.arrivals == [[CID]] and gs.scene_presence_overrides.has(CID) and "cast_sync_cast" in str(arrival), "成品支持 GS 单侧到场与导演备注")
+	check(not clear.disabled and clear.text == "清空临时在场（1）", "成品来访状态即时更新清场按钮")
 	var epoch: int = node.get("_world_epoch")
 	gs.current_node = "bridge"
 	gs.recent_history = [6]
@@ -86,5 +115,9 @@ func run() -> void:
 		check(FileAccess.file_exists(isolated.path_join("gensokyo_director_%s.json" % kind)), "成品生成双包与账本")
 	node.free()
 	check(mm.hooks.is_empty(), "成品卸载注销钩子")
-	print("PCK smoke: pack-only mount, bus, GS arrival, PB note, move cleanup, JSON and unload; %d checks, %d failures" % [checks, failures])
+	await process_frame
+	check(right.get_child_count() == 0 and not is_instance_valid(card), "成品卸载释放侧栏卡片")
+	check(diagnostics.errors == 0, "成品从加载到卸载无引擎或脚本错误")
+	OS.remove_logger(diagnostics)
+	print("PCK smoke: pack-only UI mount, bus, GS arrival, PB note, move cleanup, JSON and unload; %d checks, %d failures" % [checks, failures])
 	quit(0 if failures == 0 else 1)

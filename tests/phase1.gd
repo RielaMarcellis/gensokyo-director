@@ -163,6 +163,14 @@ func budget(payload: Dictionary, term: String) -> void:
 	check(text.contains(term) and text.length() >= 200 and delta <= 500, "提示语义与实际增量：" + term)
 	check(payload.player_action == BASE.player_action and payload.romance_and_memo_context[0] == "别的备注" and payload.affection_deltas == {}, "保留原协议")
 
+func clear_button() -> Button:
+	var panel := right.get_node_or_null("GensokyoDirectorCard")
+	if panel != null:
+		for button: Button in panel.find_children("*", "Button", true, false):
+			if button.text.begins_with("清空临时在场"):
+				return button
+	return null
+
 func mount_tests() -> void:
 	fresh()
 	bus.free()
@@ -180,9 +188,9 @@ func mount_tests() -> void:
 	await process_frame
 	await process_frame
 	check(bus.hooks.keys().size() == 2 and bus.hooks.gs[0] == director.name and bus.hooks.gs[2] >= 960 and bus.hooks.gs[2] <= 990, "模式 A 两钩子与优先级")
-	var panel: Panel = right.get_child(0) as Panel
+	var panel := right.get_node_or_null("GensokyoDirectorCard") as Panel
 	check(root.get_meta("_gensokyo_director_cfg").debug_force_next == false, "强制默认为关")
-	check(panel != null and panel.clip_contents and panel.get_child_count() == 1 and panel.get_child(0) is Button, "RightPanel 仅一个紧急按钮")
+	check(panel != null and panel.clip_contents and right.get_child_count() == 1 and clear_button() != null, "RightPanel 仅一个剪裁面板，含紧急按钮")
 	director.free()
 	check(bus.hooks.is_empty() and bus.unregisters == 1, "卸载仅注销本 MOD")
 	group("总线、两帧挂载、RightPanel 和卸载")
@@ -200,7 +208,7 @@ func turn_tests() -> void:
 	check(schedule.arrivals == [[CID]] and records().size() == 1 and FileAccess.get_file_as_string(filename("state.json")) == disk, "同令牌二入不清场、不重拉、不双扣")
 	check(slot().get("next_eligible_total_mins") == 2100 and slot().get("recent_cast") == [CID], "绝对冷却与最近出场落盘")
 	check(slot().get("visitors", {}).has(CID) and world.active_portraits == {}, "只记导演账本，不碰立绘")
-	var button: Button = right.find_children("*", "Button", true, false)[0]
+	var button: Button = clear_button()
 	check(not button.disabled, "拉人后紧急按钮立即可点，无需等下一次轮询")
 	check(not root.get_meta("_gensokyo_director_cfg").debug_force_next and not JSON.parse_string(FileAccess.get_file_as_string(filename("config.json"))).options.debug_force_next, "强制开关内存与硬盘均复位")
 	budget(pb(), "cast_sync_cast")
@@ -336,16 +344,21 @@ func disable_tests() -> void:
 		world.current_node = "另一处"
 		check(pb() == BASE, kind + " 透传 PB")
 		gs({"force_move_to": "x", "chat_flow_control": {"departed_chars": [CID]}})
-		var button: Button = right.find_children("*", "Button", true, false)[0]
+		check(schedule.arrivals.size() == 1 and schedule.scene_presence_overrides.has(CID) and director.get("_turn_token") == token and FileAccess.get_file_as_string(filename("state.json")) == before, kind + " 回合钩子不结算、不清场、不写状态")
+		var button: Button = clear_button()
 		button.pressed.emit()
-		check(schedule.arrivals.size() == 1 and schedule.scene_presence_overrides.has(CID) and director.get("_turn_token") == token and FileAccess.get_file_as_string(filename("state.json")) == before, kind + " 入口和按钮不结算、不清场、不写状态")
+		if kind == "F12":
+			check(schedule.scene_presence_overrides.has(CID) and FileAccess.get_file_as_string(filename("state.json")) == before, "F12 连紧急按钮也不清场、不写状态")
+		else:
+			check(button.is_visible_in_tree() and button.disabled and schedule.scene_presence_overrides.keys() == ["other"] and slot().visitors.is_empty() and director.get("_turn_token") == token, "暂停仍可用原按钮精准清场并写盘，不恢复回合钩子")
 	fresh()
 	force()
 	await mount()
 	turn()
-	var b: Button = right.find_children("*", "Button", true, false)[0]
+	var b: Button = clear_button()
 	await process_frame
-	check(b.is_visible_in_tree() and not b.disabled and b.size.x >= 100 and b.size.y >= 32, "紧急按钮可见且热区在侧栏内")
+	var card := right.get_node("GensokyoDirectorCard") as Panel
+	check(b.is_visible_in_tree() and not b.disabled and b.size.x >= 100 and b.size.y >= 28 and card.get_global_rect().encloses(b.get_global_rect()), "紧急按钮符合新面板 28px 高度且热区完整在侧栏内")
 	emit_click(b)
 	check(schedule.scene_presence_overrides.keys() == ["other"] and slot().visitors.is_empty() and b.disabled, "紧急按钮实际信号精准清场并写盘")
 	budget(pb(), "刚刚已告辞")
@@ -368,7 +381,7 @@ func disable_tests() -> void:
 	await mount()
 	turn()
 	check(not FileAccess.file_exists(filename("state.json")) and not FileAccess.file_exists(filename("config.json")) and not FileAccess.file_exists(filename("debug.log")), "F12 关闭时冷启动不写文件")
-	group("F12 与总开关零副作用、紧急按钮")
+	group("F12 与总开关停回合，用户暂停仍可紧急清场")
 
 func file_tests() -> void:
 	for bad: String in ["缺失", "{oops", "[]", '{"worlds":{"broken":{"records":[null]}}}']:
@@ -468,7 +481,7 @@ func ownership_tests() -> void:
 	force()
 	turn()
 	schedule.scene_presence_overrides[CID] = {"node": "外部接管"}
-	var b: Button = right.find_children("*", "Button", true, false)[0]
+	var b: Button = clear_button()
 	b.pressed.emit()
 	check(schedule.scene_presence_overrides[CID] == {"node": "外部接管"} and pb() == BASE, "同角色被接管后按钮不删人也不误报离场")
 	gs()
@@ -533,7 +546,7 @@ func ownership_tests() -> void:
 	# 其他 MOD 可在同一张表里重放内容相同、但并非原对象的安排。
 	var takeover: Dictionary = schedule.scene_presence_overrides[CID].duplicate(true)
 	schedule.scene_presence_overrides[CID] = takeover
-	var button: Button = right.find_children("*", "Button", true, false)[0]
+	var button: Button = clear_button()
 	button.pressed.emit()
 	check(schedule.scene_presence_overrides.has(CID) and pb() == BASE, "同内容的新覆盖对象也不能按导演账本误删")
 	fresh()
@@ -621,7 +634,7 @@ func arrival_table_tests() -> void:
 			world.scene_presence_overrides[CID] = takeover
 		else:
 			takeover.node = "合成外部接管地点"
-		director.call("_emergency_clear")
+		director.call("emergency_clear_visitors")
 		check(schedule.scene_presence_overrides.keys() == ["other"] and is_same(world.scene_presence_overrides.get(CID), takeover) and slot().get("visitors", {}).is_empty(), "清理未接管侧，保留已接管的" + takeover_mode)
 		check(pb() == BASE, "仍有外部覆盖时不提示告辞")
 	fresh()
@@ -636,7 +649,7 @@ func arrival_table_tests() -> void:
 	world.scene_presence_overrides = replacement
 	turn()
 	check(director.get("_world_epoch") == epoch and slot().get("visitors", {}).has(CID), "双表仅一侧换引用时仍保留另一侧的在场绑定")
-	director.call("_emergency_clear")
+	director.call("emergency_clear_visitors")
 	check(not old_gs.has(CID) and not schedule.scene_presence_overrides.has(CID) and replacement.has(CID) and pb() == BASE, "不认领外来新表的同值条目")
 	fresh()
 	force()

@@ -8,6 +8,7 @@ const World = preload("res://mods/gensokyo_director/world.gd")
 const Notes = preload("res://mods/gensokyo_director/notes.gd")
 const Rules = preload("res://mods/gensokyo_director/director_engine.gd")
 const Content = preload("res://mods/gensokyo_director/director_content.gd")
+const DirectorUI = preload("res://mods/gensokyo_director/director_ui.gd")
 const OPT_META: Array[Dictionary] = [
 	{"key": "enabled", "title": "启用导演", "desc": "关闭后不介入回合。", "default": true},
 	{"key": "frequency", "title": "来访频率", "desc": "控制游戏内冷却与每日上限。", "default": "medium", "values": ["low", "medium", "high"]},
@@ -32,8 +33,7 @@ var _pending_pick: Dictionary = {}
 var _departure: Array[String] = []
 var _stays: Dictionary = {}  # 与独立槽位共用；姓名不落盘。
 var _offered: Array = []
-var _sidebar: Panel
-var _button: Button
+var _ui: DirectorUI
 var _hidden_by_framework: bool = false
 var _tick: float = 0.0
 
@@ -52,32 +52,107 @@ func _ready() -> void:
 	_mm = mm
 	mm.call("register_pb_turn_hook", MOD_ID, _on_pb_turn, PRIORITY)
 	mm.call("register_gs_turn_hook", MOD_ID, _on_gs_turn, PRIORITY)
+	_ui = DirectorUI.new()
+	_ui.attach(self)
 	set_process(true)
-	if _enabled():
+	if not _framework_enabled():
+		return
+	if _director_enabled():
 		print("【幻想乡动势】已接入绘卷总线 2.0")
 		_store.log_line("bus_ready")
 		_store.content(Content.EVENTS)
 		_store.content(Content.CHARACTERS)
-		_monitor()
+		_observe_between_hooks()
+	_sync_director_ui()
 
 func _exit_tree() -> void:
+	if _ui != null:
+		_ui.cleanup()
+		_ui = null
 	if is_instance_valid(_mm):
 		_mm.call("unregister_mod_hooks", MOD_ID)
 		if get_tree().root.has_meta(CFG_META):
 			get_tree().root.remove_meta(CFG_META)
-	if is_instance_valid(_sidebar):
-		if _sidebar.get_parent() != null:
-			_sidebar.get_parent().remove_child(_sidebar)
-		_sidebar.queue_free()
 
-func _enabled() -> bool:
-	if not is_instance_valid(_mm) or _mm.call("is_mod_disabled", MOD_ID):
+func _framework_enabled() -> bool:
+	return is_instance_valid(_mm) and not bool(_mm.call("is_mod_disabled", MOD_ID))
+
+func _director_enabled() -> bool:
+	if not _framework_enabled():
 		return false
 	var cfg: Dictionary = _store.read_options(OPT_META, true)
+	_sync_config_meta(cfg)
+	return bool(cfg.get("enabled", true))
+
+func _sync_config_meta(cfg: Dictionary) -> void:
 	var root: Window = get_tree().root
 	if root.get_meta(CFG_META, {}) != cfg:
 		root.set_meta(CFG_META, cfg.duplicate())
-	return cfg.enabled
+
+func get_ui_snapshot() -> Dictionary:
+	var cfg: Dictionary = _store.options if not _store.options.is_empty() else _store.peek_options(OPT_META)
+	var gs := get_node_or_null("/root/GameState") if is_inside_tree() else null
+	var created := gs != null and is_same(gs.get("character_created"), true)
+	var day: int = 0
+	var mins: int = 0
+	var bucket := {}
+	if created:
+		var raw_day: Variant = gs.get("day")
+		var raw_mins: Variant = gs.get("time_mins")
+		if raw_day is int and raw_day >= 0 and raw_mins is int and raw_mins >= 0 and raw_mins < 1440:
+			day = raw_day
+			mins = raw_mins
+			bucket = _store.peek_slot(World.identity(gs).get("key", ""))
+	var total := day * 1440 + mins
+	var next := int(bucket.get("next_eligible_total_mins", 0))
+	@warning_ignore("integer_division")
+	var next_day: int = next / 1440
+	var visitors: Array = []
+	for cid: String in _director_visitors:
+		visitors.append({"cid": cid, "name": _name_for(cid)})
+	return {
+		"enabled": bool(cfg.get("enabled", true)),
+		"f12_enabled": _framework_enabled(),
+		"hidden_by_framework": _hidden_by_framework,
+		"character_created": created,
+		"frequency": cfg.frequency,
+		"today_count": Store.today(bucket, day) if not bucket.is_empty() else 0,
+		"daily_cap": Rules.PACE[cfg.frequency][1],
+		"cur_day": day,
+		"cur_time_mins": mins,
+		"cur_total_mins": total,
+		"next_eligible_total_mins": next,
+		"cooldown_remaining_mins": maxi(0, next - total),
+		"next_eligible_day": next_day,
+		"next_eligible_time_mins": next % 1440,
+		"active_visitors": visitors,
+		"has_active_visitors": not visitors.is_empty(),
+	}
+
+func set_director_enabled(value: bool) -> bool:
+	return _set_ui_option("enabled", value)
+
+func set_frequency(preset: String) -> bool:
+	return Rules.PACE.has(preset) and _set_ui_option("frequency", preset)
+
+func _set_ui_option(key: String, value: Variant) -> bool:
+	if not _framework_enabled():
+		return false
+	_store.read_options(OPT_META, false)
+	if not _save_option(key, value):
+		return false
+	_sync_director_ui()
+	return true
+
+func _save_option(key: String, value: Variant) -> bool:
+	var cfg: Dictionary = _store.options
+	var old: Variant = cfg[key]
+	cfg[key] = value
+	if not _store.save_options():
+		cfg[key] = old
+		return false
+	_sync_config_meta(cfg)
+	return true
 
 func _presence_tables() -> Dictionary:
 	var tables := {}
@@ -143,10 +218,11 @@ func _name_for(cid: String) -> String:
 		return World.display_name(db.characters[cid], cid)
 	return cid
 
-func _departed_name(cid: String) -> void:
+func _departed_name(cid: String) -> String:
 	var full := _name_for(cid)
 	if full not in _departure:
 		_departure.append(full)
+	return full
 
 func _release(cid: String, why: String, stamp: Dictionary, notify: bool = true) -> void:
 	if not _director_visitors.has(cid):
@@ -161,7 +237,7 @@ func _release(cid: String, why: String, stamp: Dictionary, notify: bool = true) 
 		_pending_pick = {}
 	if notify and not replaced:
 		_departed_name(cid)
-	_update_button()
+	_sync_director_ui()
 	_store.log_line("cleanup " + why + (" foreign_replacement" if replaced else ""))
 
 func _release_all(why: String, stamp: Dictionary, notify: bool = true) -> void:
@@ -251,7 +327,7 @@ func _observe(s: Dictionary, move_signal: bool = false) -> String:
 	return reason
 
 func _on_pb_turn(payload: Dictionary, _player_action: String) -> Dictionary:
-	if not _enabled():
+	if not _director_enabled():
 		return payload
 	_turn_token += 1
 	var s: Dictionary = World.sample(get_node_or_null("/root/GameState"))
@@ -274,7 +350,7 @@ func _on_pb_turn(payload: Dictionary, _player_action: String) -> Dictionary:
 	return note.payload
 
 func _on_gs_turn(ai: Dictionary) -> void:
-	if not _enabled():
+	if not _director_enabled():
 		return
 	if _settled_token == _turn_token:
 		return
@@ -329,14 +405,7 @@ func _arrival_diagnostics(card: String, cid: String, returned: String) -> String
 	return fields + " same_tbl=" + str(_bound_tables.size() == 2 and is_same(_bound_tables.sm, _bound_tables.gs))
 
 func _set_force(value: bool) -> bool:
-	var cfg: Dictionary = _store.options
-	var old: bool = cfg.debug_force_next
-	cfg.debug_force_next = value
-	if not _store.save_options():
-		cfg.debug_force_next = old
-		return false
-	get_tree().root.set_meta(CFG_META, cfg.duplicate())
-	return true
+	return _save_option("debug_force_next", value)
 
 func _try_event(s: Dictionary, left: Array, trace: Dictionary) -> String:
 	var bucket: Dictionary = _store.slot(_world_key)
@@ -394,31 +463,79 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary) -> String:
 			_set_force(true)
 		return "state_unwritable"
 	_pending_pick = pick
-	_update_button()
+	_sync_director_ui()
 	return ""
 
-func _emergency_clear() -> void:
-	if not _enabled():
-		return
-	_observe_between_hooks()
-	_release_all("button", _last)
-	if _store.dirty:
-		_store.flush()
-	_update_button()
+func emergency_clear_visitors() -> Dictionary:
+	var cleared: Array[String] = []
+	var names: Array[String] = []
+	var result := {"ok": false, "cleared": cleared, "cleared_names": names, "portrait_synced": false}
+	if not _framework_enabled():
+		return result
+	if not _director_visitors.is_empty():
+		var candidates := _director_visitors.keys()
+		var epoch := _world_epoch
+		_observe_between_hooks()
+		_release_all("button", _last, false)
+		var gs := get_node_or_null("/root/GameState")
+		var identity := World.identity(gs)
+		# 切档/读档后不拿旧账本改新舞台；同 cid 仍有他方覆盖，也不能请走。
+		if epoch == _world_epoch and identity.get("created", false) and identity.key == _world_key:
+			var tables := _presence_tables()
+			for cid: String in candidates:
+				if not _has_presence(tables, cid):
+					cleared.append(cid)
+					names.append(_departed_name(cid))
+			result.portrait_synced = _sync_cleared_portraits(gs, cleared)
+	result.ok = not _store.dirty or _store.flush()
+	_sync_director_ui()
+	_store.log_line("emergency_clear cleared=%d portrait_synced=%s state_saved=%s" % [cleared.size(), result.portrait_synced, result.ok])
+	return result
+
+func _portrait_scene() -> Node:
+	var scene := get_tree().current_scene
+	if is_instance_valid(scene) and not scene.is_queued_for_deletion() and "_last_portraits" in scene:
+		return scene
+	# 加载桥也可能将主场景直接挂在 root 下。
+	for child: Node in get_tree().root.get_children():
+		if not child.is_queued_for_deletion() and "_last_portraits" in child and child.has_method("_update_vn_stage"):
+			return child
+	return null
+
+func _sync_cleared_portraits(gs: Node, cleared: Array[String]) -> bool:
+	if cleared.is_empty():
+		return false
+	var main := _portrait_scene()
+	var active: Variant = gs.get("active_portraits") if "active_portraits" in gs else null
+	var last: Variant = main.get("_last_portraits") if main != null else null
+	# 只由紧急清场调用。正常回合的立绘完全交给名单锁。
+	for cid: String in cleared:
+		if active is Dictionary:
+			active.erase(cid)
+		if last is Dictionary:
+			last.erase(cid)
+	if not (active is Dictionary and last is Dictionary):
+		return false
+	if not main.is_inside_tree() or not main.is_node_ready() or not main.has_method("_update_vn_stage"):
+		return false
+	if "_portrait_row" in main:
+		var row: Variant = main.get("_portrait_row")
+		if not row is Control or not is_instance_valid(row) or not row.is_inside_tree() or row.is_queued_for_deletion():
+			return false
+	main.call("_update_vn_stage")
+	return true
 
 func _process(delta: float) -> void:
 	_tick += delta
 	if _tick < 0.45:
 		return
 	_tick = 0.0
-	if _enabled():
-		_monitor()
-	elif is_instance_valid(_sidebar):
-		_sidebar.hide()
+	_monitor()
 
 func _monitor() -> void:
-	_observe_between_hooks()
-	_ensure_panel()
+	if _director_enabled():
+		_observe_between_hooks()
+	_sync_director_ui()
 
 func _observe_between_hooks() -> void:
 	var change := _observe(World.sample(get_node_or_null("/root/GameState")))
@@ -426,38 +543,17 @@ func _observe_between_hooks() -> void:
 	if change == "R7 moved" and _turn_token != _settled_token:
 		_turn_skip = change
 
-func _ensure_panel() -> void:
+func _sync_director_ui() -> void:
+	if _ui == null:
+		return
+	if not _framework_enabled():
+		_ui.set_visible_override(_hidden_by_framework, false)
+		return
 	var scene: Node = get_tree().current_scene
-	if scene == null:
-		return
-	if is_instance_valid(_sidebar) and _sidebar.is_inside_tree() and scene.is_ancestor_of(_sidebar):
-		_update_button()
-		return
-	var right: VBoxContainer = scene.find_child("RightPanel", true, false) as VBoxContainer
-	if right == null:
-		return
-	_sidebar = Panel.new()
-	_sidebar.name = "GensokyoDirectorEmergency"
-	_sidebar.clip_contents = true
-	_sidebar.custom_minimum_size = Vector2(0, 36)
-	_sidebar.mouse_filter = Control.MOUSE_FILTER_PASS
-	right.add_child(_sidebar)
-	_button = Button.new()
-	_button.text = "清空临时在场"
-	_button.tooltip_text = "只请走导演带来的临时来访者，保留其他角色。"
-	_button.clip_text = true
-	_button.mouse_filter = Control.MOUSE_FILTER_PASS
-	_sidebar.add_child(_button)
-	_button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_button.pressed.connect(_emergency_clear)
-	_update_button()
-
-func _update_button() -> void:
-	if is_instance_valid(_sidebar):
-		_sidebar.visible = not _hidden_by_framework
-		_button.disabled = _director_visitors.is_empty()
+	if scene != null:
+		_ui.sync_ui(scene, get_ui_snapshot())
 
 func set_external_hide_ui(hide_entry: bool) -> void:
 	_hidden_by_framework = hide_entry
-	if is_instance_valid(_sidebar):
-		_sidebar.visible = not hide_entry and _enabled()
+	if _ui != null:
+		_ui.set_visible_override(hide_entry, _framework_enabled())

@@ -2,9 +2,78 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-10 | Phase 3 · 前端接线、全量真测与成品 PCK | 待本人核验 |
+| 2026-12-10 | Phase 3 · 后端接口与紧急清场 | 待本人核验 |
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-10 | Phase 3 · 前端接线、全量真测与成品 PCK（L3，模板 B）
+
+- **基线与候选**：起点 `eb34fee`，按已批准的 `SPEC.md v1.1` 接入；本次未改规格、回合规则或配置格式。交付 [完整 Diff](build/phase3/phase3-full.patch)、[云端交互预览](build/phase3/frontend_preview/ui_preview.html) 和 [最终 PCK](dist/gensokyo_director.pck)。本人批准：**待本人核验**。
+- **接线与兼容修复**：总线就绪后挂载，档位、总开关与清场即时刷新，F12 隐藏回调立即生效，暂停仍可清场，退出拆卸卡片。按本次真测要求，无头与游戏走同一接线路径。`director_ui.gd` 兼容修复 **0 处**，与云端交付逐字节一致。旧测试仅适配按钮定位、云端卡片的 28px 按钮边界与公开清场入口；保留真实鼠标命中和所有清场、立绘、状态断言。
+- **离线真测：通过**。官方 Godot `4.7.2` 便携控制台版以 `--headless --script` 实跑，6 套共 **24614 项，0 失败**，均退出 `0`。引擎启动有 Windows 根证书库读取提示，离线测试无解析或运行脚本错误。下列为实测摘要；完整输出在 `build/phase3/final-*.log`。
+
+  ```text
+  Phase 1: 10 groups, 398 checks, 0 failures
+  Phase 2: 7 groups, 185 checks, 0 failures
+  Phase 3 backend: 6 groups, 257 checks, 0 failures
+  Phase 3 UI: 3 groups, 66 checks, 0 failures
+  Simulation: 3 x 1000 turns, 23691 checks, 0 failures
+  PCK smoke: pack-only UI mount, bus, GS arrival, PB note, move cleanup, JSON and unload; 17 checks, 0 failures
+  ```
+
+  UI 套件用真实鼠标事件覆盖四控件，验证 210px 窄栏、折叠、24 次不重建轮询、换场景及卸载。千回合模拟三档分别触发 12／24／36 次。成品冒烟从 `build/phase3/pck_host/` 启动；隔离工程只复制 `project.godot`、`tests/host.gd` 和 `tests/pck_smoke.gd`，挂包前不存在入口或前端源码，挂包后实际运行包内面板。
+- **成品与隐私**：`python tools/pack_pck.py` 产出并读回核验 PCK v4 / Godot 4.7.2 / `flags=2`，**99791 字节，7 份运行时脚本**，`.remap`、测试、研究及其他多余条目均为 **0**。扫描 10 个 Git 改动文件、审阅补丁、本次验证日志和 PCK：本机绝对路径、用户名、凭据、个人存档名 `privacy_hits=0`。原始打包和扫描输出见 `build/phase3/final-pack.log`、`build/phase3/final-privacy.log`。
+  **SHA256**：`fc0a3a0163c9ecad8aa99a81097ca4edb235b53a085bd61f90596c60f990aa4f`
+- **待验收**：独立盲审与第 2 轮游戏实机未跑；由本人安排盲审，PASS 后进游戏核验。未提交、未安装到游戏目录。
+
+### 改动范围（`git diff --name-only`）
+
+```text
+LOG.md
+SPEC.md
+mods/autoloads/GensokyoDirector.gd
+mods/gensokyo_director/store.gd
+tests/pck_smoke.gd
+tests/phase1.gd
+tools/pack_pck.py
+```
+
+`git ls-files --others --exclude-standard` 另列 `mods/gensokyo_director/director_ui.gd`、`tests/phase3_backend.gd`、`tests/phase3_ui.gd`，均已纳入完整 Diff，无须暂存。
+
+---
+
+## 2026-12-10 | Phase 3 · 后端接口与紧急清场（L3，模板 B）
+
+- **基线与候选**：起点 `eb34fee`，`SPEC.md v1.0 → v1.1`。候选为以下工作区 Diff；本人批准：**待本人核验**。
+- **已交付**：用原版 `GameState` 符号和名单锁核对立绘字典，用绘卷主场景包装、现有立绘 MOD 核对 `_last_portraits` 与 `_update_vn_stage()`。手动清场只撤导演带来且未被他方接管的角色；常规回合不改立绘。冻结 UI API 已实现：只读快照、开关与档位持久化及紧急清场回执。用户暂停时原有按钮仍可用；F12 禁用时隐藏并阻止操作。
+- **复现与规格变更**：原代码用真实按钮输入复现两处立绘残留、舞台未刷新（`repro-phase3_backend.log`，23 项、4 失败；另两项是 API 缺失及测试未全部进入）。Phase 1 原先把总开关和 F12 的按钮行为合并断言；现保留两者「钩子无副作用」的检查，按 v1.1 分别验证按钮拒绝与允许清场。
+- **Godot 4.7.2 无头真测**：用仓库内的 `Godot_v4.7.2-stable_win64_console.exe --headless --script` 真跑，四套均退出 `0`。启动时有 Windows 根证书库读取提示；各套离线断言通过，无脚本错误。原始输出见 `build/phase3/`。
+
+  ```text
+  Phase 1: 10 groups, 398 checks, 0 failures
+  Phase 2: 7 groups, 185 checks, 0 failures
+  Phase 3 backend: 6 groups, 257 checks, 0 failures
+  Simulation: 3 x 1000 turns, 23691 checks, 0 failures
+  ```
+
+  模拟涵盖 12 个游戏日，低／中／高三档分别触发 12／24／36 次。新增后端套件含同名接管、无效舞台、跨档、暂停重挂只读额度、配置与账本写失败后的恢复，以及退场提示只出现一次。
+- **隐私与剩余验收**：改动文件扫描本机绝对路径、用户名、凭据和个人存档文件名均为 `0`。未改前端或打包，未暂存或提交；合并前端后再进行成品验证、独立盲审和第 2 轮实机验收。
+
+### 改动范围（`git diff --name-only`）
+
+```text
+LOG.md
+SPEC.md
+mods/autoloads/GensokyoDirector.gd
+mods/gensokyo_director/store.gd
+tests/phase1.gd
+```
+
+`git status --short` 另列未跟踪的新测试 `tests/phase3_backend.gd`；[完整审阅 Diff](build/phase3/phase3-backend.patch) 已包含它。
+
+---
 
 ## 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界（L3，模板 B）
 

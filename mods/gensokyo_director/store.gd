@@ -91,29 +91,41 @@ func read_options(schema: Array[Dictionary], create: bool) -> Dictionary:
 	var text: String = _read_text(CONFIG) if exists else ""
 	if not options.is_empty() and text == _config_text:
 		return options
-	var doc: Variant = _decode(text) if exists else {}
-	var valid: bool = doc is Dictionary and doc.get("options", {}) is Dictionary
-	_config_doc = doc if valid else {}
-	var raw: Dictionary = _config_doc.get("options", _config_doc)
-	options = {}
-	for item: Dictionary in schema:
-		var value: Variant = raw.get(item.key, item.default)
-		options[item.key] = value if typeof(value) == typeof(item.default) and (not item.has("values") or value in item["values"]) else item.default
+	var doc: Variant = _decode(text) if exists else null
+	var valid := _valid_options_doc(doc)
+	_config_doc = doc if valid else {"options": {}}
+	options = _options_from_doc(_config_doc, schema)
 	_config_text = text
-	if create and (not exists or not valid):
+	if create and not valid:
 		if exists:
 			log_line("config_rebuilt")
-		_config_doc = {"options": {}}
 		save_options()
 	return options
 
+func peek_options(schema: Array[Dictionary]) -> Dictionary:
+	var doc: Variant = _decode(_read_text(CONFIG))
+	return _options_from_doc(doc if _valid_options_doc(doc) else {}, schema)
+
+static func _valid_options_doc(doc: Variant) -> bool:
+	return doc is Dictionary and doc.get("options", {}) is Dictionary
+
+static func _options_from_doc(doc: Dictionary, schema: Array[Dictionary]) -> Dictionary:
+	var raw: Dictionary = doc.get("options", doc)
+	var result := {}
+	for item: Dictionary in schema:
+		var value: Variant = raw.get(item.key, item.default)
+		result[item.key] = value if typeof(value) == typeof(item.default) and (not item.has("values") or value in item["values"]) else item.default
+	return result
+
 func save_options() -> bool:
-	var raw: Dictionary = _config_doc.get("options", _config_doc)
+	var doc := _config_doc.duplicate(true)
+	var raw: Dictionary = doc.get("options", doc)
 	raw.merge(options, true)
-	var text: String = JSON.stringify(_config_doc, "\t")
+	var text: String = JSON.stringify(doc, "\t")
 	if not _write(CONFIG, text):
 		log_line("config_write_failed")
 		return false
+	_config_doc = doc
 	_config_text = text
 	return true
 
@@ -158,21 +170,37 @@ static func _valid_slot(s: Variant) -> bool:
 static func _signature_valid(v: Variant) -> bool:
 	return v is String and v.length() == 32 and v.is_valid_hex_number(false)
 
+func _read_worlds() -> Variant:
+	var data: Variant = _decode(_read_text(STATE))
+	if not (data is Dictionary and data.get("version") == 1 and data.get("worlds") is Dictionary):
+		return null
+	for key: Variant in data.worlds:
+		if not key is String or key.length() != 32 or not _valid_slot(data.worlds[key]):
+			return null
+	return data.worlds
+
+func peek_slot(key: String) -> Dictionary:
+	if key.is_empty():
+		return {}
+	if loaded:
+		return worlds.get(key, {})
+	# 暂停状态下重挂时，读已有额度，不启动账本或自愈写盘。
+	var stored: Variant = _read_worlds()
+	if not stored is Dictionary or not stored.has(key):
+		return {}
+	var bucket: Dictionary = stored[key]
+	_rebuild(bucket)
+	return bucket
+
 func load_state() -> bool:
 	if loaded:
 		return not dirty or flush()
 	worlds = {}
 	var exists: bool = FileAccess.file_exists(_file(STATE))
-	var data: Variant = _decode(_read_text(STATE)) if exists else null
-	var valid: bool = data is Dictionary and data.get("version") == 1 and data.get("worlds") is Dictionary
-	if valid:
-		for key: Variant in data.worlds:
-			if not key is String or key.length() != 32 or not _valid_slot(data.worlds[key]):
-				valid = false
-				break
+	var stored: Variant = _read_worlds() if exists else null
 	loaded = true
-	if valid:
-		worlds = data.worlds
+	if stored is Dictionary:
+		worlds = stored
 		for s: Dictionary in worlds.values():
 			if not s.has("card_until") or not s.has("char_until"):
 				dirty = true
