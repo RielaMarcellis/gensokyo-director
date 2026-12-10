@@ -94,6 +94,17 @@
 
 **给创作者的小彩蛋**：写好新卡想马上试？在 `gensokyo_director_config.json` 的 `options` 里把隐藏开关 `debug_force_next` 改成 `true`（`debug_card_id` 可填要测的卡 ID，留空表示不限定）。它只会在已经通过冷却、每日上限、退让红线与候选资格检查的「下一个合法回合」强选，不会跳过这些限制；成功触发后自动复位为 `false`，触发失败则保留开关便于重试。写错格式也会自动回退保底卡，绝不崩游戏。
 
+### 🗂️ v1.0 配置文件放哪？（免重打包）
+
+v1.0 的两份个人配置不用重新打包 `.pck`，直接放到游戏存档目录下的 `user://mods/` 文件夹里——就是第一次装完 MOD 启动后，自动生成 `gensokyo_director_config.json` 和 `gensokyo_director_debug.log` 的同一个目录——并改名成源码认的固定文件名：
+
+- `gensokyo_director_characters_personal_v1.0.json` → 改为 `gensokyo_director_characters.json`
+- `gensokyo_director_events_personal_v1.0_tuned.json` → 改为 `gensokyo_director_events.json`
+
+放进去保存后，下个回合自动热加载。
+
+测试工具 `gensokyo_director_card_tester.py` 是离线脚本，不用放进游戏目录；放在 `gensokyo-director` 工程目录（比如 `tools/` 下）随时跑就行。
+
 ## 🗺️ 接下来要画给幻想乡的蓝图（Roadmap）
 
 v1.0 先把“稳、准、不打扰、不炸档”的底盘做扎实。接下来，我们要把整座幻想乡的人情世故与世界脉动一步步接进来：
