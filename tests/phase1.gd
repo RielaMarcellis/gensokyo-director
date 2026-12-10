@@ -69,7 +69,9 @@ func _run() -> void:
 	await file_tests()
 	await pace_tests()
 	await ownership_tests()
-	check(seen_groups == 8, "每个测试组都执行到末尾")
+	await arrival_table_tests()
+	await boundary_tests()
+	check(seen_groups == 10, "每个测试组都执行到末尾")
 	check(diagnostics.errors == 0, "测试运行期间无引擎或脚本错误")
 	OS.remove_logger(diagnostics)
 	print("Phase 1: %d groups, %d checks, %d failures" % [seen_groups, checks, failures])
@@ -275,7 +277,7 @@ func load_tests() -> void:
 	world.recent_history.pop_back()
 	force(SOUND)
 	turn()
-	check(director.get("_world_epoch") == epoch and records().size() == 1 and records()[0].hist_len == 1 and slot().recent_cast.is_empty(), "同分钟仅按历史长度撤销未来")
+	check(director.get("_world_epoch") == epoch + 1 and records().size() == 1 and records()[0].hist_len == 1 and slot().recent_cast.is_empty(), "同分钟仅按历史长度撤销未来并作废在途回合")
 	check(slot().next_eligible_total_mins == 2100 and schedule.scene_presence_overrides.keys() == ["other"], "恢复过去的冷却，清掉临时来访")
 	turn()
 	check(records().size() == 2, "读档回合让路，下一合法回合可用")
@@ -287,15 +289,16 @@ func load_tests() -> void:
 	force()
 	turn()
 	var key_a: String = director.get("_world_key")
+	var before_switch: int = director.get("_world_epoch")
 	var old_table: Dictionary = schedule.scene_presence_overrides
 	world.character_bio = "合成世界乙"
 	schedule.scene_presence_overrides = {CID: "另一个世界的其他安排", "other": true}
 	turn()
-	check(records().is_empty() and director.get("_world_key") != key_a and director.get("_world_epoch") == epoch + 1, "同名不同世界分槽换代")
+	check(records().is_empty() and director.get("_world_key") != key_a and director.get("_world_epoch") == before_switch + 1, "同名不同世界分槽换代")
 	check(not old_table.has(CID) and schedule.scene_presence_overrides[CID] == "另一个世界的其他安排" and pb() == BASE, "切档不误删新世界同名角色、不带入旧提示")
 	world.character_created = false
 	gs()
-	check(director.get("_world_epoch") == epoch + 2, "建角状态变化作废在途回合")
+	check(director.get("_world_epoch") == before_switch + 2, "建角状态变化作废在途回合")
 	world.character_created = true
 	world.character_bio = "合成世界甲"
 	world.time_mins = 500
@@ -543,3 +546,191 @@ func ownership_tests() -> void:
 	turn()
 	check(schedule.arrivals == [[CID]] and records().size() == 1 and not root.get_meta("_gensokyo_director_cfg").debug_force_next, "写入恢复后下一合法时段仅触发一次")
 	group("读档恢复、同名归属保护、写失败回滚与原生种子")
+
+func last_log_line() -> String:
+	var lines := FileAccess.get_file_as_string(filename("debug.log")).strip_edges().split("\n", false)
+	return "" if lines.is_empty() else lines[-1]
+
+func arrival_table_tests() -> void:
+	for fixture: Array in [
+		["仅 SM", true, false, "sm_tbl=true sm_has=true sm_n=2 gs_tbl=false gs_has=false gs_n=0 same_tbl=false"],
+		["仅 GS", false, true, "sm_tbl=false sm_has=false sm_n=0 gs_tbl=true gs_has=true gs_n=2 same_tbl=false"],
+		["双表只写 SM", true, false, "sm_tbl=true sm_has=true sm_n=2 gs_tbl=true gs_has=false gs_n=1 same_tbl=false"],
+		["双表只写 GS", false, true, "sm_tbl=true sm_has=false sm_n=1 gs_tbl=true gs_has=true gs_n=2 same_tbl=false"],
+		["双表异对象", true, true, "sm_tbl=true sm_has=true sm_n=2 gs_tbl=true gs_has=true gs_n=2 same_tbl=false"],
+		["双属性同表", true, true, "sm_tbl=true sm_has=true sm_n=2 gs_tbl=true gs_has=true gs_n=2 same_tbl=true"],
+	]:
+		fresh()
+		force()
+		var api: Host.ScheduleAPI = schedule
+		var sm_table: Dictionary = schedule.scene_presence_overrides
+		var gs_table: Dictionary = {"other_gs": {"node": "其他安排"}}
+		schedule.write_sm = fixture[1]
+		if fixture[0] == "仅 GS":
+			schedule.free()
+			api = Host.ScheduleAPI.new()
+			api.name = "ScheduleManager"
+			root.add_child(api)
+		if fixture[0] == "双属性同表":
+			gs_table = sm_table
+		if fixture[0] != "仅 SM":
+			world.scene_presence_overrides = gs_table
+		api.write_gs = fixture[2]
+		await mount()
+		turn()
+		var line := last_log_line()
+		check(api.arrivals == [[CID]] and records().size() == 1 and slot().get("visitors", {}).has(CID), "只请求宿主一次且登记：" + fixture[0])
+		check("trigger " + VISIT in line and "card=" + VISIT + " cid=" + CID + " ret=Nil" in line and fixture[3] in line, "触发日志区分覆盖来源：" + fixture[0])
+		check(note(pb()).contains("cast_sync_cast") and world.active_portraits.is_empty(), "下回合只提示名单锁：" + fixture[0])
+		gs({"narrative": "客人道别。", "chat_flow_control": {"departed_chars": [CID, "other", "other_gs"]}})
+		check(sm_table.has("other") and gs_table.size() == 1 and not sm_table.has(CID) and not gs_table.has(CID) and slot().get("visitors", {}).is_empty(), "双源精准退场后保留他方：" + fixture[0])
+		if fixture[0] == "仅 GS":
+			api.free()
+	for response: Variant in [true, {"message": "合成回执正文"}, "合成回执正文"]:
+		fresh()
+		force()
+		world.scene_presence_overrides = {"other_gs": {"node": "合成隐私地点"}}
+		schedule.arrival_reply = response
+		schedule.accept_arrival = false
+		await mount()
+		turn({"narrative": "合成对话正文。"})
+		var line := last_log_line()
+		var ret := "true" if response is bool else type_string(typeof(response))
+		check("skip arrival_unconfirmed" in line and "card=" + VISIT + " cid=" + CID + " ret=" + ret in line, "宿主回执不证明到场")
+		check("sm_tbl=true sm_has=false sm_n=1 gs_tbl=true gs_has=false gs_n=1 same_tbl=false" in line, "双表未命中可诊断")
+		check(not "合成回执正文" in line and not "合成隐私地点" in line and not "合成对话正文" in line and not world.player_name in line, "不打印宿主对象、回执字符串或原文")
+		var disk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(filename("config.json")))
+		check(schedule.arrivals == [[CID]] and records().is_empty() and slot().get("visitors", {}).is_empty() and slot().get("next_eligible_total_mins") == 0 and disk.options.debug_force_next, "未确认不收费且持久归还强制开关")
+	fresh()
+	force()
+	# 既有 GS 覆盖也要硬排除，不向 SM 请求、覆盖或误认领它。
+	world.scene_presence_overrides = {CID: {"node": "合成外部覆盖"}}
+	await mount()
+	turn()
+	check(schedule.arrivals.is_empty() and records().is_empty() and world.scene_presence_overrides.has(CID), "双表保留名单取并集")
+	for takeover_mode: String in ["对象", "签名"]:
+		fresh()
+		force()
+		schedule.write_gs = true
+		world.scene_presence_overrides = {}
+		await mount()
+		turn()
+		var takeover: Dictionary = world.scene_presence_overrides[CID]
+		if takeover_mode == "对象":
+			takeover = takeover.duplicate(true)
+			world.scene_presence_overrides[CID] = takeover
+		else:
+			takeover.node = "合成外部接管地点"
+		director.call("_emergency_clear")
+		check(schedule.scene_presence_overrides.keys() == ["other"] and is_same(world.scene_presence_overrides.get(CID), takeover) and slot().get("visitors", {}).is_empty(), "清理未接管侧，保留已接管的" + takeover_mode)
+		check(pb() == BASE, "仍有外部覆盖时不提示告辞")
+	fresh()
+	force()
+	schedule.write_gs = true
+	world.scene_presence_overrides = {"other_gs": true}
+	await mount()
+	turn()
+	var epoch: int = director.get("_world_epoch")
+	var old_gs: Dictionary = world.scene_presence_overrides
+	var replacement := old_gs.duplicate(true)
+	world.scene_presence_overrides = replacement
+	turn()
+	check(director.get("_world_epoch") == epoch and slot().get("visitors", {}).has(CID), "双表仅一侧换引用时仍保留另一侧的在场绑定")
+	director.call("_emergency_clear")
+	check(not old_gs.has(CID) and not schedule.scene_presence_overrides.has(CID) and replacement.has(CID) and pb() == BASE, "不认领外来新表的同值条目")
+	fresh()
+	force()
+	schedule.write_gs = true
+	world.scene_presence_overrides = {"other_gs": true}
+	await mount()
+	turn()
+	var sm_copy := schedule.scene_presence_overrides.duplicate(true)
+	var gs_copy: Dictionary = world.scene_presence_overrides.duplicate(true)
+	director.free()
+	schedule.scene_presence_overrides = sm_copy
+	world.scene_presence_overrides = gs_copy
+	await mount()
+	check(sm_copy.keys() == ["other"] and gs_copy.keys() == ["other_gs"] and records().size() == 1 and slot().get("visitors", {}).is_empty(), "重启用账本分别核验异签名的两张恢复表")
+	fresh()
+	force()
+	await mount()
+	turn()
+	var legacy := state()
+	legacy.worlds[director.get("_world_key")].records[0].erase("presence_sources")
+	put_file(filename("state.json"), JSON.stringify(legacy))
+	var other_copy: Dictionary = schedule.scene_presence_overrides.duplicate(true)
+	world.scene_presence_overrides = other_copy
+	director.free()
+	await mount()
+	check(not schedule.scene_presence_overrides.has(CID) and other_copy.has(CID) and records().size() == 1, "旧账本签名只授权 SM，不扩展到 GS 同值对象")
+	fresh()
+	force()
+	schedule.write_gs = true
+	world.scene_presence_overrides = {"other_gs": true}
+	await mount()
+	check(DirAccess.make_dir_absolute(filename("state.json.tmp")) == OK, "制造双表到场的账本写入失败")
+	turn()
+	check(schedule.arrivals == [[CID]] and schedule.scene_presence_overrides.keys() == ["other"] and world.scene_presence_overrides.keys() == ["other_gs"] and records().is_empty() and root.get_meta("_gensokyo_director_cfg").debug_force_next, "双表回滚不留来访、不扣冷却、归还强制开关")
+	group("SM/GS 双源到场、日志脱敏、精准退场与双表恢复")
+
+func boundary_tests() -> void:
+	for route: String in ["node", "voluntary_move_to", "force_move_to", "monitor"]:
+		fresh()
+		force()
+		world.recent_history = ["合成开场", 2, 3, 4, 5]
+		await mount()
+		turn()
+		var epoch: int = director.get("_world_epoch")
+		var table := schedule.scene_presence_overrides
+		force(SOUND)
+		pb()
+		world.time_mins += 180
+		world.recent_history = ["合成移动回合"]
+		var data := {"narrative": "走到桥边。"}
+		if route in ["node", "monitor"]:
+			world.current_node = "test_bridge"
+		else:
+			data[route] = "test_bridge"
+		if route == "node":
+			# 移动时整表也可能替换；新表的同值对象没有归属证明。
+			schedule.scene_presence_overrides = table.duplicate(true)
+		if route == "monitor":
+			director.call("_process", 0.45)
+		gs(data)
+		check("skip R7 moved pool=not_evaluated" in last_log_line() and director.get("_world_epoch") == epoch, "移动优先、不换代：" + route)
+		check(records().size() == 1 and records()[0].hist_len == 5 and not "trim_future" in FileAccess.get_file_as_string(filename("debug.log")), "不误裁移动前记录：" + route)
+		check(not table.has(CID) and schedule.scene_presence_overrides.has(CID) == (route == "node") and slot().get("visitors", {}).is_empty() and root.get_meta("_gensokyo_director_cfg").debug_force_next, "移动精确清场、保留外部覆盖，不抽卡：" + route)
+		turn()
+		check(records().size() == 2 and records()[1].card == SOUND, "移动后的正常回合可触发：" + route)
+	for boundary: String in ["短历史", "倒退", "轮询已处理", "轮询中有在途"]:
+		fresh()
+		force(SOUND)
+		await mount()
+		turn()
+		world.time_mins += 180
+		world.recent_history = ["开场", 2, 3, 4, 5]
+		force()
+		turn()
+		var epoch: int = director.get("_world_epoch")
+		force()
+		if boundary != "轮询已处理":
+			pb()
+		if boundary == "倒退":
+			world.time_mins -= 1
+			world.current_node = "test_other_node"
+		else:
+			world.recent_history = ["开场"]
+		if boundary.begins_with("轮询"):
+			director.call("_process", 0.45)
+		if boundary != "轮询已处理":
+			var data := {"narrative": "迟来的回复。"}
+			if boundary in ["倒退", "轮询中有在途"]:
+				data.force_move_to = "test_stale_destination"
+			gs(data)
+			check(director.get("_turn_epoch") != director.get("_world_epoch") and "skip R7 reload pool=not_evaluated" in last_log_line(), "在途旧结算拦截且不把回退改判移动：" + boundary)
+			gs(data)
+		check(director.get("_world_epoch") == epoch + 1 and records().size() == 1 and records()[0].card == SOUND and not schedule.scene_presence_overrides.has(CID) and root.get_meta("_gensokyo_director_cfg").debug_force_next, "读档当下换代、裁未来、清到场且不抽卡：" + boundary)
+		world.time_mins = 660
+		turn()
+		check(records().size() == 2 and records()[1].card == VISIT and schedule.arrivals == [[CID], [CID]] and "trigger " + VISIT in last_log_line(), "读档稳定后第一个正常回合放行：" + boundary)
+	group("跨区历史清空、同地回档、轮询交接与在途令牌")

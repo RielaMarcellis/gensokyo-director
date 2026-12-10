@@ -39,6 +39,7 @@ class World extends Node:
 	var recent_history: Variant = ["开场"]
 	var current_node: String = "human_village"
 	var current_sub_spot: String = ""
+	var scene_presence_overrides: Variant = null
 	var memory_hooks: Variant = []
 	var met_characters: Variant = []
 	var first_met_day: Variant = {}
@@ -49,13 +50,27 @@ class World extends Node:
 	func get_location_display_name(id: String) -> String:
 		return "馆主私室" if id == "test_inner" else id
 
-class Schedule extends Node:
-	var scene_presence_overrides: Dictionary = {"other": {"node": "外部安排"}}
+class ScheduleAPI extends Node:
 	var arrivals: Array = []
 	var accept_arrival: bool = true
+	var write_gs: bool = false
+	var arrival_reply: Variant = null
 
-	func try_sync_npc_arrival(ids: Array[String]) -> void:
+	func try_sync_npc_arrival(ids: Array[String]) -> Variant:
 		arrivals.append(ids.duplicate())
-		if accept_arrival:
+		if accept_arrival and write_gs:
+			var table: Dictionary = get_node("/root/GameState").get("scene_presence_overrides")
+			for cid: String in ids:
+				table[cid] = {"node": "合成到场地点", "reason": "合成到场缘由", "sub_spot": "", "until_total_mins": 2130}
+		return arrival_reply
+
+class Schedule extends ScheduleAPI:
+	var scene_presence_overrides: Dictionary = {"other": {"node": "外部安排"}}
+	var write_sm: bool = true
+
+	func try_sync_npc_arrival(ids: Array[String]) -> Variant:
+		var reply: Variant = super(ids)
+		if accept_arrival and write_sm:
 			for cid: String in ids:
 				scene_presence_overrides[cid] = {"node": "human_village", "until_total_mins": 2100}
+		return reply

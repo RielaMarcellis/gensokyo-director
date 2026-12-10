@@ -45,8 +45,9 @@ static func sample(gs: Node) -> Dictionary:
 		"played": gs.get("played_canon_id"), "companions": companions, "portraits": cast_ids})
 	return s
 
-static func discontinuity(prev: Dictionary, s: Dictionary) -> bool:
-	if s.total < prev.total or s.hist < prev.hist or s.day >= prev.day + 2:
+static func history_discontinuity(prev: Dictionary, s: Dictionary) -> bool:
+	# 仅用于未换区的观测；各地点的历史长度不能直接比较。
+	if s.hist < prev.hist or s.day >= prev.day + 2:
 		return true
 	if prev.hist == 0:
 		return false

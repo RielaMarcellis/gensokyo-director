@@ -2,8 +2,43 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界（L3，模板 B）
+
+- **基线与候选**：`SPEC.md v1.0`，起点 `89135cc`；候选为下列 Diff 和已挂载验证的 `dist/gensokyo_director_phase12_test.pck`。本人批准：**待本人核验**。
+- **到场确认**：旧实现只查 `ScheduleManager` 表。`CastSyncFixPatch.gd:367–372,397–404` 读取 SM 表、使用同样的 `Array[String]` 调用且不依赖返回值；`ScheduleDateGuardUI.gd:346–355` 读取 `GameState` 表，存档只读样本也证实有同名顶层字典。小帮手 `features/summon.gd:168–198,281–329` 用自己的名册、离场冷却和立绘流程，`features/peek.gd:134–149` 只读立绘及同行；传送会清历史和整张覆盖表（`features/teleport.gd:1072–1079`）。未发现可用于导演的额外到场前置条件、返回契约或合规替代接口，不采用这些写法。
+- **精准清场与诊断**：排除两侧既有覆盖；一次原生调用后查双表，共用同表只绑一次。清理仅 `erase` 账本归属且对象身份与签名均相符的条目。新账本按来源保存签名，读档只在重建表上按账本核验后恢复绑定；旧账本仍只认 SM。`trigger` 和 `arrival_unconfirmed` 记录卡 ID、角色 ID、回执类型或布尔值、两表存在/命中/条数及是否同表；不记录返回正文或条目内容。两次旧包实机未命中的宿主写入位置，留待用新字段核对。
+- **移动与读档**：旧实现先按缩短的历史裁剪，再看移动；轮询还会把已处理的读档原因传给新回合。换世界或时间倒退优先按读档处理；地点变化或本回合 AI 移动信号走 `R7 moved`，不裁历史、不换代。同地点回退按双轴裁剪并换代，过期结算由 `_turn_epoch` 拦截，读档稳定后的正常回合不继承跳过原因。
+- **偏离申报**：无规格或配置变更；不写原版存档或立绘，不改名单锁和正史守护，不触碰游戏目录。未更新 README 或同步云盘。
+- **复现与离线真测**：先在旧运行时代码上跑首版新增用例，Phase 1 为 **384 项、41 失败**，复现漏认 GS 到场、移动误裁及读档首回合误跳过。修复后使用官方便携 Godot `4.7.2`，四组 `--headless --script` 均退出 `0`。启动时有 Windows 根证书库读取提示，不影响离线测试，无脚本错误。
+
+  | 入口 | 实测 | 原始日志（`build/phase2/`） |
+  | :--- | :--- | :--- |
+  | `tests/phase1.gd` | 10 组，396 项，0 失败（含双表接管、重启及写盘失败回滚） | `phase12-fix-phase1.log` |
+  | `tests/phase2.gd` | 7 组，185 项，0 失败 | `phase12-fix-phase2.log` |
+  | `tests/sim_1000.gd` | 3 × 1000 回合，23691 项，0 失败；低/中/高分别触发 12/24/36 次 | `phase12-fix-sim_1000.log` |
+  | `tests/pck_smoke.gd` | 10 项，0 失败；隔离工程只从实包装载，验证 GS 单侧到场、换区、诊断及卸载 | `phase12-fix-pck_smoke.log` |
+
+- **成品与隐私**：`python tools/pack_pck.py` 重打并读回校验 6 份运行时脚本，`53888 bytes`，`privacy_hits=0`（`build/phase2/phase12-fix-pack.log`）。SHA256：`b11bccccbd3a4049b0e0cc07a518979f6a0a86f5454f2196979876eb3368fc00`。7 个 Git 改动文件和 6 份验证日志扫描无路径、用户名或凭据命中。PCK 按仓库约定保留在 `dist/`，不入 Git。
+- **独立盲审**：Gemini 3.5 Flash，第 1 轮，`PASS（findings: []）`，绑定上述 PCK SHA256 及相对 `89135cc` 的运行时和测试 Diff。完整游戏复测待本人。
+- **本地提交**：Git 写权限的审批请求未成功，回执所列改动尚未提交；开放本仓 `.git` 写权限后提交，不影响使用测试包复测。
+
+### 改动范围（`git diff --name-only`，相对 `89135cc`）
+
+```text
+LOG.md
+mods/autoloads/GensokyoDirector.gd
+mods/gensokyo_director/store.gd
+mods/gensokyo_director/world.gd
+tests/host.gd
+tests/pck_smoke.gd
+tests/phase1.gd
+```
+
+---
 
 ## 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK（L3，模板 B）
 

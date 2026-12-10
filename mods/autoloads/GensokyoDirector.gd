@@ -18,16 +18,16 @@ const OPT_META: Array[Dictionary] = [
 var _store: Store = Store.new()
 var _mm: Node
 var _world_epoch: int = 0
+var _epoch_reason: String = ""
 var _world_key: String = ""
 var _last: Dictionary = {}
-var _bound_table: Variant = null
+var _bound_tables: Dictionary = {}
 var _director_visitors: Dictionary = {}
-var _live_entries: Dictionary = {}  # 同一覆盖表内，区分同值但已被外部替换的对象。
+var _live_entries: Dictionary = {}  # cid -> 每张物理表的原始条目与签名。
 var _turn_token: int = 0
 var _settled_token: int = 0
 var _turn_epoch: int = 0
 var _turn_skip: String = ""
-var _boundary: String = ""
 var _pending_pick: Dictionary = {}
 var _departure: Array[String] = []
 var _stays: Dictionary = {}  # 与独立槽位共用；姓名不落盘。
@@ -79,26 +79,63 @@ func _enabled() -> bool:
 		root.set_meta(CFG_META, cfg.duplicate())
 	return cfg.enabled
 
-func _overrides() -> Variant:
-	var sm: Node = get_node_or_null("/root/ScheduleManager")
-	if sm != null and "scene_presence_overrides" in sm:
-		var v: Variant = sm.get("scene_presence_overrides")
-		if v is Dictionary:
-			return v
-	return null
+func _presence_tables() -> Dictionary:
+	var tables := {}
+	for side: String in ["sm", "gs"]:
+		var host := get_node_or_null("/root/ScheduleManager" if side == "sm" else "/root/GameState")
+		if host != null and "scene_presence_overrides" in host:
+			var value: Variant = host.get("scene_presence_overrides")
+			if value is Dictionary:
+				tables[side] = value
+	return tables
+
+static func _has_table(tables: Dictionary, table: Dictionary) -> bool:
+	for current: Dictionary in tables.values():
+		if is_same(current, table):
+			return true
+	return false
+
+static func _tables_replaced(previous: Dictionary, tables: Dictionary) -> bool:
+	# 同时支持两侧时，单侧换引用不能证明读档；保留同一物理表即仍有连续性。
+	var replaced := false
+	for side: String in tables:
+		if _has_table(previous, tables[side]):
+			return false
+		replaced = replaced or previous.has(side)
+	return replaced
+
+static func _has_presence(tables: Dictionary, cid: String) -> bool:
+	for table: Dictionary in tables.values():
+		if table.has(cid):
+			return true
+	return false
 
 static func _signature(value: Variant) -> String:
 	# 用同一 JSON 表示比较原版条目，账本不保存原始地点文本。
 	return JSON.stringify(JSON.parse_string(JSON.stringify(value))).md5_text()
 
-func _matches(table: Dictionary, cid: String, signature: String) -> bool:
-	return (not _live_entries.has(cid) or is_same(table[cid], _live_entries[cid])) and _signature(table[cid]) == signature
+func _bind_entry(cid: String, table: Dictionary, signature: String) -> void:
+	var bindings: Array = _live_entries.get_or_add(cid, [])
+	for binding: Dictionary in bindings:
+		if is_same(binding.table, table):
+			return
+	bindings.append({"table": table, "entry": table[cid], "signature": signature})
 
-func _erase_owned(table: Variant, cid: String, signature: String) -> bool:
-	if table is Dictionary and table.has(cid) and _matches(table, cid, signature):
-		table.erase(cid)
-		return true
+static func _matches(binding: Dictionary, cid: String) -> bool:
+	var table: Dictionary = binding.table
+	return table.has(cid) and is_same(table[cid], binding.entry) and _signature(table[cid]) == binding.signature
+
+func _has_live_visit(cid: String) -> bool:
+	for binding: Dictionary in _live_entries.get(cid, []):
+		if _has_table(_bound_tables, binding.table) and _matches(binding, cid):
+			return true
 	return false
+
+func _erase_owned(cid: String) -> void:
+	for binding: Dictionary in _live_entries.get(cid, []):
+		if _matches(binding, cid):
+			binding.table.erase(cid)
+	_live_entries.erase(cid)
 
 func _name_for(cid: String) -> String:
 	var db: Node = get_node_or_null("/root/CardDB")
@@ -114,11 +151,9 @@ func _departed_name(cid: String) -> void:
 func _release(cid: String, why: String, stamp: Dictionary, notify: bool = true) -> void:
 	if not _director_visitors.has(cid):
 		return
-	var signature: String = _director_visitors[cid]
-	var replaced: bool = _bound_table is Dictionary and _bound_table.has(cid) and not _matches(_bound_table, cid, signature)
-	_erase_owned(_bound_table, cid, signature)
+	_erase_owned(cid)
+	var replaced := _has_presence(_bound_tables, cid)
 	_director_visitors.erase(cid)
-	_live_entries.erase(cid)
 	_stays.erase(cid)
 	_store.close_visit(_store.slot(_world_key), cid, stamp)
 	_store.dirty = true
@@ -138,30 +173,42 @@ func _reset_notes() -> void:
 	_departure = []
 	_offered = []
 
-func _adopt_loaded(s: Dictionary, table: Variant, notify: bool) -> void:
+func _adopt_loaded(s: Dictionary, previous_tables: Dictionary, notify: bool) -> void:
 	var bucket: Dictionary = _store.slot(_world_key)
+	var prior := _director_visitors.keys()
+	for cid: String in prior:
+		_erase_owned(cid)
 	_store.trim(bucket, s.total, s.hist)
-	_live_entries.clear()
 	_director_visitors = bucket.visitors
 	bucket.stays = {}
 	_stays = bucket.stays
-	# 存档会重建整张覆盖表，还可能把早先已经告辞的人读回来。只认该时刻
-	# 尚未告辞的历史来访，且核对原条目签名；不凭 ID 认领同名外部条目。
+	# 读档可重建覆盖表。只在新表上从该世界未告辞的记录恢复绑定，
+	# 原表中被替换过的同名条目不能因读档而重新认领。
 	if not _director_visitors.is_empty():
 		_director_visitors.clear()
 		_store.dirty = true
-	_bound_table = table
-	for r: Dictionary in bucket.records:
-		if r.has("presence") and not r.has("left"):
+	for i: int in range(bucket.records.size() - 1, -1, -1):
+		var r: Dictionary = bucket.records[i]
+		if r.has("presence") and not r.has("left") and not _director_visitors.has(r.cid):
 			_director_visitors[r.cid] = r.presence
+			var sources: Dictionary = r.get("presence_sources", {"sm": r.presence})
+			for side: String in sources:
+				var table: Variant = _bound_tables.get(side)
+				if table is Dictionary and not _has_table(previous_tables, table) and table.get(r.cid) is Dictionary and _signature(table[r.cid]) == sources[side]:
+					_bind_entry(r.cid, table, sources[side])
 	_release_all("load", s, notify)
+	if notify:
+		for cid: String in prior:
+			if not _has_presence(_bound_tables, cid):
+				_departed_name(cid)
 
-func _observe(s: Dictionary) -> String:
+func _observe(s: Dictionary, move_signal: bool = false) -> String:
 	if not _store.load_state():
 		return "state_unwritable"
 	if s.is_empty():
 		return "R8 bad_game_state"
-	var table: Variant = _overrides()
+	var previous_tables := _bound_tables
+	_bound_tables = _presence_tables()
 	var reason: String = ""
 	if _world_epoch == 0 or s.key != _world_key:
 		var first: bool = _world_epoch == 0
@@ -171,35 +218,33 @@ func _observe(s: Dictionary) -> String:
 		_director_visitors = {}
 		_world_epoch += 1
 		_world_key = s.key
-		_bound_table = table
 		if s.created:
 			var returning: bool = _store.worlds.has(_world_key)
-			_adopt_loaded(s, table, first and returning)
+			_adopt_loaded(s, previous_tables, first and returning)
 			if not first or returning:
 				reason = "R7 load_or_switch"
 		else:
 			reason = "R1 not_created"
+		_epoch_reason = reason
 	elif not s.created:
 		return "R1 not_created"
-	elif World.discontinuity(_last, s) or not is_same(_bound_table, table):
-		_reset_notes()
-		# 松开旧对象，不拿旧世界的字典引用去删新字典的键。
-		if is_same(_bound_table, table):
-			_release_all("reload", s)
+	else:
+		var moved: bool = move_signal or s.location != _last.location
+		# 绝对时刻倒退一定是回档；正常换区可同时换表和重置局部历史。
+		if s.total < _last.total or (not moved and (World.history_discontinuity(_last, s) or _tables_replaced(previous_tables, _bound_tables))):
+			_reset_notes()
+			_adopt_loaded(s, previous_tables, true)
+			_world_epoch += 1
+			reason = "R7 reload"
+			_epoch_reason = reason
+		elif moved or s.spot != _last.spot:
+			_pending_pick = {}
+			_release_all("move", s)
+			reason = "R7 moved"
 		else:
-			for cid: String in _director_visitors:
-				if _erase_owned(_bound_table, cid, _director_visitors[cid]) and (not table is Dictionary or not table.has(cid)):
-					_departed_name(cid)
-		_adopt_loaded(s, table, true)
-		reason = "R7 reload"
-	elif s.location != _last.location or s.spot != _last.spot:
-		_pending_pick = {}
-		_release_all("move", s)
-		reason = "R7 moved"
-	elif table is Dictionary:
-		for cid: String in _director_visitors.keys():
-			if not table.has(cid) or not _matches(table, cid, _director_visitors[cid]):
-				_release(cid, "schedule_ended", s)
+			for cid: String in _director_visitors.keys():
+				if not _has_live_visit(cid):
+					_release(cid, "schedule_ended", s)
 	_last = s
 	if _store.dirty and not _store.flush():
 		return "state_unwritable"
@@ -211,9 +256,6 @@ func _on_pb_turn(payload: Dictionary, _player_action: String) -> Dictionary:
 	_turn_token += 1
 	var s: Dictionary = World.sample(get_node_or_null("/root/GameState"))
 	_turn_skip = _observe(s)
-	if _turn_skip.is_empty():
-		_turn_skip = _boundary
-	_boundary = ""
 	_turn_epoch = _world_epoch
 	var pick := _pending_pick
 	var departed := _departure
@@ -238,21 +280,20 @@ func _on_gs_turn(ai: Dictionary) -> void:
 		return
 	_settled_token = _turn_token
 	var s: Dictionary = World.sample(get_node_or_null("/root/GameState"))
-	var reason: String = _observe(s)
-	if reason.is_empty():
-		reason = _boundary if not _boundary.is_empty() else _turn_skip
-	_boundary = ""
-	if _turn_epoch != _world_epoch or (not s.is_empty() and not s.created):
-		_store.log_turn("skip " + (reason if not reason.is_empty() else "R7 stale_world"), {})
+	# 旧回合的移动信号不能解释新基线，也不能驱动清场或抽卡。
+	var moved := _turn_epoch == _world_epoch and (World.move_signal(ai.get("force_move_to")) or World.move_signal(ai.get("voluntary_move_to")))
+	var reason := _observe(s, moved)
+	if _turn_epoch != _world_epoch:
+		if reason != "state_unwritable":
+			reason = _epoch_reason if not _epoch_reason.is_empty() else "R7 stale_world"
+	elif reason.is_empty():
+		reason = _turn_skip
+	if not reason.is_empty():
+		_store.log_turn("skip " + reason, {})
 		return
-	var moved: bool = World.move_signal(ai.get("force_move_to")) or World.move_signal(ai.get("voluntary_move_to"))
 	var flow: Variant = ai.get("chat_flow_control", {})
 	var left: Variant = flow.get("departed_chars", []) if flow is Dictionary else null
-	if moved:
-		_pending_pick = {}
-		_release_all("move_signal", _last)
-		reason = "R7 moved"
-	elif left is Array:
+	if left is Array:
 		for cid: Variant in left:
 			if cid is String:
 				_release(cid, "departed", _last)
@@ -279,6 +320,14 @@ func _on_gs_turn(ai: Dictionary) -> void:
 		reason = _try_event(s, excluded, trace)
 	_store.log_turn("skip " + reason if not reason.is_empty() else "trigger " + str(_pending_pick.card.id), trace)
 
+func _arrival_diagnostics(card: String, cid: String, returned: String) -> String:
+	var fields := "card=%s cid=%s ret=%s" % [card, "-" if cid.is_empty() else cid, returned]
+	for side: String in ["sm", "gs"]:
+		var table: Variant = _bound_tables.get(side)
+		var has_table: bool = table is Dictionary
+		fields += " %s_tbl=%s %s_has=%s %s_n=%d" % [side, has_table, side, has_table and not cid.is_empty() and table.has(cid), side, table.size() if has_table else 0]
+	return fields + " same_tbl=" + str(_bound_tables.size() == 2 and is_same(_bound_tables.sm, _bound_tables.gs))
+
 func _set_force(value: bool) -> bool:
 	var cfg: Dictionary = _store.options
 	var old: bool = cfg.debug_force_next
@@ -301,8 +350,11 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary) -> String:
 	var sm := get_node_or_null("/root/ScheduleManager")
 	var snap := s.merged(social)
 	snap.departed = left
-	snap.reserved = _bound_table if _bound_table is Dictionary else {}
-	snap.can_arrive = _bound_table is Dictionary and sm != null and sm.has_method("try_sync_npc_arrival")
+	var reserved := {}
+	for table: Dictionary in _bound_tables.values():
+		reserved.merge(table)
+	snap.reserved = reserved
+	snap.can_arrive = not _bound_tables.is_empty() and sm != null and sm.has_method("try_sync_npc_arrival")
 	var pool := Rules.build_pool(snap, bucket, _store.content(Content.EVENTS))
 	trace.merge(pool)
 	var result := Rules.draw(pool, Rules.seed_for(s), cfg.debug_force_next, cfg.debug_card_id)
@@ -314,19 +366,27 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary) -> String:
 	if forced and not _set_force(false):
 		return "config_unwritable"
 	var cid: String = pick.cid
+	var sources := {}
 	if not cid.is_empty():
 		var arrivals: Array[String] = [cid]
-		get_node("/root/ScheduleManager").call("try_sync_npc_arrival", arrivals)
-		var table: Variant = _overrides()
-		if not table is Dictionary or not table.has(cid):
+		var reply: Variant = sm.call("try_sync_npc_arrival", arrivals)
+		_bound_tables = _presence_tables()
+		# 返回值只用于诊断；不把宿主回执的正文、数值或对象写进日志。
+		trace.arrival = _arrival_diagnostics(pick.card.id, cid, str(reply) if reply is bool else type_string(typeof(reply)))
+		for side: String in _bound_tables:
+			var table: Dictionary = _bound_tables[side]
+			if table.get(cid) is Dictionary:
+				sources[side] = _signature(table[cid])
+				_bind_entry(cid, table, sources[side])
+		if sources.is_empty():
 			if forced:
 				_set_force(true)
 			return "arrival_unconfirmed"
-		_bound_table = table
-		_director_visitors[cid] = _signature(table[cid])
-		_live_entries[cid] = table[cid]
+		_director_visitors[cid] = sources.get("sm", sources.get("gs"))
 		_stays[cid] = {"turns": 0, "budget": pick.budget, "due": false}
-	if not _store.record(bucket, s, pick, Rules.PACE[cfg.frequency][0]):
+	else:
+		trace.arrival = _arrival_diagnostics(pick.card.id, cid, "not_called")
+	if not _store.record(bucket, s, pick, Rules.PACE[cfg.frequency][0], sources):
 		if not cid.is_empty():
 			_release(cid, "write_rollback", s, false)
 		_store.flush()
@@ -340,10 +400,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary) -> String:
 func _emergency_clear() -> void:
 	if not _enabled():
 		return
-	var s: Dictionary = World.sample(get_node_or_null("/root/GameState"))
-	var change: String = _observe(s)
-	if not change.is_empty():
-		_boundary = change
+	_observe_between_hooks()
 	_release_all("button", _last)
 	if _store.dirty:
 		_store.flush()
@@ -360,10 +417,14 @@ func _process(delta: float) -> void:
 		_sidebar.hide()
 
 func _monitor() -> void:
-	var change: String = _observe(World.sample(get_node_or_null("/root/GameState")))
-	if not change.is_empty():
-		_boundary = change
+	_observe_between_hooks()
 	_ensure_panel()
+
+func _observe_between_hooks() -> void:
+	var change := _observe(World.sample(get_node_or_null("/root/GameState")))
+	# 读档已换代；移动只转交给已经发出去、尚未结算的回合。
+	if change == "R7 moved" and _turn_token != _settled_token:
+		_turn_skip = change
 
 func _ensure_panel() -> void:
 	var scene: Node = get_tree().current_scene

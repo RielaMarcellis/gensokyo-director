@@ -137,9 +137,16 @@ static func _valid_slot(s: Variant) -> bool:
 		if not r.cid.is_empty():
 			if not Content.identifier(r.cid) or not _signature_valid(r.get("presence")):
 				return false
+			if r.has("presence_sources"):
+				var sources: Variant = r.presence_sources
+				if not sources is Dictionary or sources.get("sm", sources.get("gs")) != r.presence:
+					return false
+				for side: Variant in sources:
+					if side not in ["sm", "gs"] or not _signature_valid(sources[side]):
+						return false
 			if not Content.finite(r.get("budget", 2)) or r.get("budget", 2) < 2 or r.get("budget", 2) > 8:
 				return false
-		elif r.has("presence") or r.has("left") or r.has("char_until"):
+		elif r.has("presence") or r.has("presence_sources") or r.has("left") or r.has("char_until"):
 			return false
 		if r.has("left") and (not r.left is Dictionary or not _whole(r.left.get("total_mins")) or not _whole(r.left.get("hist_len"))):
 			return false
@@ -234,13 +241,14 @@ static func today(s: Dictionary, day: int) -> int:
 			count += 1
 	return count
 
-func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, cooldown: int) -> bool:
+func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, cooldown: int, sources: Dictionary) -> bool:
 	var cid: String = pick.cid
 	s.records.append({"total_mins": stamp.total, "hist_len": stamp.hist, "day": stamp.day,
 		"card": pick.card.id, "cid": cid, "next_eligible_total_mins": stamp.total + cooldown,
 		"card_until": stamp.total + int(pick.card.cooldown_mins)})
 	if not cid.is_empty():
 		s.records.back()["presence"] = s.visitors[cid]
+		s.records.back()["presence_sources"] = sources
 		s.records.back()["budget"] = pick.budget
 		s.records.back()["char_until"] = stamp.total + Rules.CHAR_COOLDOWN
 	_rebuild(s)
@@ -259,4 +267,5 @@ func log_turn(outcome: String, pool: Dictionary) -> void:
 	var top: Array[String] = []
 	for r: Dictionary in ranked.slice(0, 3):
 		top.append("%s/%s:w=%.3f,F=%.3f,hook=%d,recovery=%.3f,k=%d,decay=%.3f" % [r.card.id, r.cid, r.weight, r.f, r.hooks, r.recovery, r.k, r.decay])
-	log_line("%s pool=%.3f stranger_scale=%.6f idle_weight=%.3f idle_only=%s top3=[%s] excluded=%s" % [outcome, pool.total, pool.scale, pool.idle, pool.idle_only, ";".join(top), JSON.stringify(pool.skipped)])
+	var arrival: String = pool.get("arrival", "")
+	log_line("%s pool=%.3f stranger_scale=%.6f idle_weight=%.3f idle_only=%s top3=[%s] excluded=%s" % [outcome, pool.total, pool.scale, pool.idle, pool.idle_only, ";".join(top), JSON.stringify(pool.skipped)] + (" " + arrival if not arrival.is_empty() else ""))

@@ -4,16 +4,20 @@ const Host = preload("res://tests/host.gd")
 const ENTRY := "res://mods/autoloads/GensokyoDirector.gd"
 const CID := "char_aya_th09"
 var failures := 0
+var checks := 0
 
 func _initialize() -> void:
 	call_deferred("run")
 
 func check(ok: bool, label: String) -> void:
+	checks += 1
 	if not ok:
 		failures += 1
 		print("FAIL ", label)
 
 func run() -> void:
+	var version := Engine.get_version_info()
+	check([version.major, version.minor, version.patch] == [4, 7, 2] and version.status == "stable", "官方 Godot 4.7.2")
 	if ResourceLoader.exists(ENTRY):
 		print("FAIL 隔离工程不应含运行时源码")
 		quit(1)
@@ -28,12 +32,15 @@ func run() -> void:
 	root.add_child(mm)
 	var gs := Host.World.new()
 	gs.name = "GameState"
+	gs.scene_presence_overrides = {"other_gs": {"node": "合成的外部安排"}}
+	gs.recent_history = [1, 2, 3, 4, 5]
 	root.add_child(gs)
 	var db := Host.Cards.new()
 	db.name = "CardDB"
 	root.add_child(db)
-	var sm := Host.Schedule.new()
+	var sm := Host.ScheduleAPI.new()
 	sm.name = "ScheduleManager"
+	sm.write_gs = true
 	root.add_child(sm)
 	var isolated := ProjectSettings.globalize_path("res://runs/%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
 	if DirAccess.make_dir_recursive_absolute(isolated) != OK:
@@ -66,12 +73,18 @@ func run() -> void:
 	mm.hooks.pb[1].call({}, "")
 	mm.hooks.gs[1].call({"narrative":"桥边有水声。"})
 	var arrival: Dictionary = mm.hooks.pb[1].call({}, "")
-	check(sm.arrivals == [[CID]] and "cast_sync_cast" in str(arrival), "成品到场与导演备注")
-	mm.hooks.gs[1].call({"force_move_to":"bridge"})
-	check(sm.scene_presence_overrides.keys() == ["other"], "成品换图只清来访者")
+	check(sm.arrivals == [[CID]] and gs.scene_presence_overrides.has(CID) and "cast_sync_cast" in str(arrival), "成品支持 GS 单侧到场与导演备注")
+	var epoch: int = node.get("_world_epoch")
+	gs.current_node = "bridge"
+	gs.recent_history = [6]
+	mm.hooks.gs[1].call({"narrative":"走到桥边。"})
+	check(gs.scene_presence_overrides.keys() == ["other_gs"] and node.get("_world_epoch") == epoch, "成品换图只清来访者且不换代")
+	var log_text := FileAccess.get_file_as_string(isolated.path_join("gensokyo_director_debug.log"))
+	check("sm_tbl=false sm_has=false sm_n=0 gs_tbl=true gs_has=true gs_n=2 same_tbl=false" in log_text, "成品输出双表诊断")
+	check("skip R7 moved pool=not_evaluated" in log_text and not "trim_future" in log_text, "成品换区缩短历史不裁记录")
 	for kind: String in ["events", "characters", "state"]:
 		check(FileAccess.file_exists(isolated.path_join("gensokyo_director_%s.json" % kind)), "成品生成双包与账本")
 	node.free()
 	check(mm.hooks.is_empty(), "成品卸载注销钩子")
-	print("PCK smoke: pack-only mount, bus, arrival, PB note, move cleanup, JSON and unload; %d failures" % failures)
+	print("PCK smoke: pack-only mount, bus, GS arrival, PB note, move cleanup, JSON and unload; %d checks, %d failures" % [checks, failures])
 	quit(0 if failures == 0 else 1)
