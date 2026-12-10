@@ -39,12 +39,26 @@
 
 ### 自定义事件卡字段速览（`gensokyo_director_events.json`）
 
-- `id`：唯一事件 ID（字符串）
-- `weight`：基础权重（数值）
-- `cooldown_mins`：单卡冷却（绝对游戏分钟，如 `180`）
-- `who_tags`：匹配的角色性格标签数组（如 `["爱热闹"]`、`["爱试药"]`）
-- `where` / `when`：允许的地点 / 时段过滤数组（留空表示全开放）
-- `note`：交给 AI 的导演备注模板（支持 `{who}`、`{messenger}` 等占位符）
+文件顶层包含 `defaults`（全局池参数与卡片默认值）与 `cards`（事件卡数组）。**MOD 启用严格白名单校验，请勿写入未定义字段，否则整份配置会被安全拒收并回退默认。**
+
+- **`defaults` 全局池参数与默认值**：
+  - `stranger_cap`（默认 `0.3`）：陌生人出现概率上限
+  - `idle_share`（默认 `0.15`）：轮空/静默份额
+  - `familiarity_half`（默认 `5.0`）、`familiarity_floor`（默认 `0.3`）：熟悉度权重衰减参数
+  - 卡片默认继承项：`type`（`"visitor_arrival"`）、`enabled`（`true`）、`base_weight`（`24.0`）、`salience`（`10`）、`cooldown_mins`（`90`）、`base_turns`（`5.0`，停留基础回合数）、`when`（`{}`）、`weight_modifiers`（`[]`）、`appointment`（`false`）
+- **单卡 `cards[]` 支持字段**：
+  - `id`：唯一 ASCII 标识符（必填，≤64 字符）
+  - `title`：卡片标题（字符串）
+  - `type`：`"visitor_arrival"`（角色来访）或 `"offstage"`（场外动静/传闻，纯导演备注，不调 `spawn_rumor`）
+  - `enabled` / `base_weight` / `salience` / `cooldown_mins` / `base_turns` / `appointment`：可覆盖 `defaults`
+  - `when`：触发条件对象，**仅支持 5 个键**：`need_met`（bool，仅限见过面的人）、`ids`（角色 ID 数组）、`any_tags`（命中任一性格标签）、`exclude_tags`（排除性格标签）、`locations`（地点 ID 数组）
+  - `weight_modifiers`：权重修正数组，项格式为 `{"if_tag": "标签名", "op": "add" | "factor", "val": 数值}`
+  - `director_note`：交给 AI 的导演备注模板（必填；**当前占位符仅支持 `{char_name}`**，不支持 `variants` 随机池）
+
+### 与现有 MOD 配合提示
+
+- **依赖名单锁补丁（`CastSyncFix`）**：导演会先写 `scene_presence_overrides`，并在备注中要求 AI 在 `cast_sync_cast` 中列出角色 ID，由名单锁统一对齐立绘与在场态；卸载或升级名单锁后建议重测一回合。
+- **异变终局配合**：红线锁默认拦截弹幕战、终局/特殊场景标记、私室/亲密场景与在场 ≥3 人，但不会自动感知外部异变扩展包 MOD 的自定义终局阶段；进入终局剧情前建议在右侧栏临时切至「低」频率或点击「暂停」。
 
 ---
 
