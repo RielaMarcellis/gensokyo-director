@@ -95,7 +95,6 @@ static func red_line(s: Dictionary, ai: Dictionary) -> String:
 
 # 只在有资格抽签时读人物卡，不把长备忘或人物侧写复制进每帧世界采样。
 const Content = preload("res://mods/gensokyo_director/director_content.gd")
-const CANON_TAGS := {"char_cirno_th06": ["爱热闹"], "char_eirin_th08": ["忙碌"], "char_aya_th09": ["正事"]}
 
 static func display_name(card: Dictionary, cid: String) -> String:
 	var raw: Variant = card.get("name", "")
@@ -128,9 +127,8 @@ static func social(gs: Node, db: Node, rules: Dictionary) -> Dictionary:
 		var native: Variant = cards[cid].get("tags", [])
 		var tags: Array = native.duplicate() if native is Array else []
 		var ex: Dictionary = rules.characters.get(cid, {})
-		for tag: String in CANON_TAGS.get(cid, []) + ex.get("tags", []):
-			if tag not in tags:
-				tags.append(tag)
+		if ex.has("tags"):
+			tags = ex.tags.duplicate()
 		var trait_mult := 1.0
 		for tag: Variant in tags:
 			if rules.trait_multipliers.has(tag):

@@ -2,12 +2,34 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-10 | v1.0 内容补全与 v1.1 前置探针 | 待本人核验 |
 | 2026-12-10 | Phase 3 · 盲审 5 项修复与成品 PCK | 已验收收口（v1.0，`68b5148`） |
 | 2026-12-10 | Phase 3 · 前端接线、全量真测与成品 PCK | 待本人核验 |
 | 2026-12-10 | Phase 3 · 后端接口与紧急清场 | 待本人核验 |
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-10 | v1.0 内容补全与 v1.1 前置探针（L1 内容/文档）
+
+- **交付**：更新 `user://mods/gensokyo_director_characters.json`（19 名角色标签，保留原有倍率与文文「正事」）与 `gensokyo_director_events.json`（原 4 张保底卡 + 4 张专属卡，共 8 张）；修正 `README.md` 的 `need_met` 语义与隐藏开关说明；新增 `research/v1_1_preflight.md` 四项探针报告。
+- **角色核对**：以游戏内嵌 `CardDB` 实测 37 张角色卡，原生卡均无 `tags` 字段；`char_reimu_th06` / `char_marisa_th06` / `char_suika_th075` / `char_eirin_th08` / `char_aya_th09` / `char_cirno_th06` 均与 `CardDB.characters` 对上。未发现 `char_kahureimu_th06`。
+- **无头校验**：Godot 4.7.2 无头直接调用 `director_content.gd` 的 `events()` / `characters()`，两份 JSON 均非空，`cards.size() == 8`，19 名角色全部通过，退出 `0`；无回退样卡。另用 `director_engine.gd` 的 `build_pool()` 跑合成局面：8 张卡全部进入候选，宴会卡只落在 `爱热闹` 标签角色，永琳/萃香/魔理沙卡各自只落在对应 `cid`。再用 `notes.gd` 实合成 4 张新卡：宴会/再战各 1 条自动记账提醒，永琳/魔理沙 0 条；永琳的 `money_delta = 150` / `stamina_delta = -15` / `stat_exp_gains` / 「玩家点头后」「拒绝或犹豫」「不改任何数值」全部保留，未被 500 字预算截断。
+- **探针结论**：`spawn_rumor` / `set_temp_mood` 原生结算实测生效，未清空日程覆盖表与记忆钩子；异变 MOD 阶段 0/1/2/3 与 `get_incident_data()` 引用语义已实测；`memory_hooks` 日期样本 28 条「明日(第N天)」、0 条裸「第N天」、22 条过去式「第N日」、241 条无日期；逐卡拒收与卡包合并给出最小改动方案。
+- **边界**：未修改任何 `.gd` 运行时脚本、`.pck` 或 `SPEC.md`；未提交。
+
+### 改动范围（`git diff --name-only`）
+
+```text
+LOG.md
+README.md
+```
+
+`git status --short` 另列本单新增未跟踪的 `research/v1_1_preflight.md`；另有一个本单前已存在的未跟踪文档，未触碰。
+
+- **本人批准**：待本人核验。
+
+---
 
 ## 2026-12-10 | Phase 3 · 盲审 5 项修复与成品 PCK（L3，模板 B）
 

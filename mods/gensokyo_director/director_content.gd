@@ -17,7 +17,11 @@ const CARDS := [
 		"director_note": "{char_name}路过时稍停一步，捎来一句与此地日常有关的口信。不虚构旧约，不替玩家答应新的差事。"},
 ]
 const TRAITS := {"忙碌": 0.7, "正事": 0.7, "爱热闹": 1.5}
-const EXCEPTIONS := {"char_aya_th09": {"tags": ["正事"]}}
+const EXCEPTIONS := {
+	"char_cirno_th06": {"tags": ["爱热闹"]},
+	"char_eirin_th08": {"tags": ["忙碌"]},
+	"char_aya_th09": {"tags": ["正事"]},
+}
 
 static func sample_events() -> Dictionary:
 	var defaults := POOL.duplicate(true)
