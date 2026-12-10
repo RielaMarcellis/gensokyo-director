@@ -3,6 +3,7 @@ extends "res://tests/phase1.gd"
 class Stage extends Control:
 	var _last_portraits: Variant = {}
 	var _portrait_row: HBoxContainer
+	var right_panel: Variant
 	var rendered_portraits: Dictionary = {}
 	var active_at_refresh: Dictionary = {}
 	var refreshes: int = 0
@@ -43,9 +44,12 @@ func _run() -> void:
 		await frequency_and_config_failure()
 		await ownership_and_stage_fallback()
 		await clear_write_failure()
+		await retained_cast_clear()
+		await paused_world_cleanup()
+		await paused_flush_retry()
 	else:
 		check(false, "缺少冻结的后端 UI API")
-	check(seen_groups == 6, "所有测试组均执行到末尾")
+	check(seen_groups == 9, "所有测试组均执行到末尾")
 	check(diagnostics.errors == 0, "测试运行期间无引擎或脚本错误")
 	OS.remove_logger(diagnostics)
 	print("Phase 3 backend: %d groups, %d checks, %d failures" % [seen_groups, checks, failures])
@@ -256,6 +260,14 @@ func ownership_and_stage_fallback() -> void:
 	check(unready.ok and not unready.portrait_synced and main._last_portraits == STAGE_PORTRAITS and main.refreshes == 0, "舞台行未挂载时清缓存但不调用刷新")
 	main.add_child(main._portrait_row)
 	await visit_fixture()
+	main._portrait_row.free()
+	var errors_before := diagnostics.errors
+	var freed: Dictionary = director.call("emergency_clear_visitors")
+	check(freed == {"ok": true, "cleared": [CID], "cleared_names": [TEST_NAME], "portrait_synced": false}, "舞台行已释放时仍返回清场回执")
+	check(world.active_portraits == GS_PORTRAITS and main._last_portraits == STAGE_PORTRAITS and main.refreshes == 0 and diagnostics.errors == errors_before, "舞台行已释放时只清有效缓存，不刷新或报脚本错")
+	main._portrait_row = HBoxContainer.new()
+	main.add_child(main._portrait_row)
+	await visit_fixture()
 	world.active_portraits = null
 	var invalid_gs: Dictionary = director.call("emergency_clear_visitors")
 	check(invalid_gs.ok and not invalid_gs.portrait_synced and world.active_portraits == null and main._last_portraits == STAGE_PORTRAITS and main.refreshes == 0, "宿主立绘为空时仍清有效舞台缓存但不强行刷新")
@@ -287,3 +299,78 @@ func clear_write_failure() -> void:
 	gs()
 	check(pb() == BASE, "失败重试不提前消耗或重复提示")
 	group("紧急清场写盘失败、重试与脱敏日志")
+
+func retained_cast_clear() -> void:
+	for takeover: String in ["同行接管", "同行接管且宿主已撤覆盖", "玩家扮演"]:
+		await visit_fixture()
+		var old_key: String = director.get("_world_key")
+		if takeover == "玩家扮演":
+			world.played_canon_id = CID
+		else:
+			world.companion_ids = [CID]
+		if takeover == "同行接管且宿主已撤覆盖":
+			world.scene_presence_overrides.erase(CID)
+			schedule.scene_presence_overrides.erase(CID)
+		var result: Dictionary = director.call("emergency_clear_visitors")
+		var old_slot: Dictionary = state().get("worlds", {}).get(old_key, {})
+		check(result == {"ok": true, "cleared": [], "cleared_names": [], "portrait_synced": false}, "原版留场不计入清离回执：" + takeover)
+		check(world.active_portraits == GS_PORTRAITS.merged({CID: "正常"}) and main._last_portraits == STAGE_PORTRAITS.merged({CID: "惊讶"}) and main.refreshes == 0, "原版留场保留游戏立绘及舞台缓存：" + takeover)
+		check(world.scene_presence_overrides == GS_OTHER and schedule.scene_presence_overrides == SM_OTHER and old_slot.get("visitors") == {} and old_slot.records[0].has("left") and clear_button().disabled, "原版留场仍释放导演归属并落盘：" + takeover)
+		check(pb() == BASE, "原版留场不注入退场提示：" + takeover)
+	group("紧急清场保留同行与玩家扮演角色")
+
+func paused_world_cleanup() -> void:
+	fresh()
+	config({"enabled": false})
+	var cold_config: String = FileAccess.get_file_as_string(filename("config.json"))
+	await mount()
+	director.call("_process", 0.45)
+	var cold_store: RefCounted = director.get("_store")
+	check(not director.call("get_ui_snapshot").enabled and not cold_store.loaded and not cold_store.dirty and director.get("_world_epoch") == 0, "暂停冷启动轮询不初始化账本")
+	check(DirAccess.get_files_at(case_dir) == PackedStringArray(["gensokyo_director_config.json"]) and FileAccess.get_file_as_string(filename("config.json")) == cold_config, "暂停冷启动轮询不写现有配置或新文件")
+	for reload: bool in [false, true]:
+		await visit_fixture()
+		var label := "同分钟读档" if reload else "换地图"
+		check(director.call("set_director_enabled", false), "暂停后测试" + label)
+		var disk: String = FileAccess.get_file_as_string(filename("state.json"))
+		var log_text: String = FileAccess.get_file_as_string(filename("debug.log"))
+		var epoch: int = director.get("_world_epoch")
+		var token: int = director.get("_turn_token")
+		if reload:
+			world.recent_history = []
+		else:
+			world.current_node = "test_bridge"
+		check(director.call("get_ui_snapshot").has_active_visitors and director.get("_world_epoch") == epoch and FileAccess.get_file_as_string(filename("state.json")) == disk, "快照不主动清场或写盘：" + label)
+		bus.disabled = true
+		director.call("_process", 0.45)
+		check(director.get("_world_epoch") == epoch and world.scene_presence_overrides.has(CID) and schedule.scene_presence_overrides.has(CID) and FileAccess.get_file_as_string(filename("state.json")) == disk and FileAccess.get_file_as_string(filename("debug.log")) == log_text, "F12 禁用时轮询零处理、零写入：" + label)
+		bus.disabled = false
+		director.call("_process", 0.45)
+		check(world.scene_presence_overrides == GS_OTHER and schedule.scene_presence_overrides == SM_OTHER and not director.call("get_ui_snapshot").has_active_visitors, "暂停轮询只清导演覆盖和账本：" + label)
+		var button: Button = clear_button()
+		check(button.is_visible_in_tree() and button.disabled and director.get("_turn_token") == token and schedule.arrivals == [[CID]], "暂停清理更新按钮，不运行回合：" + label)
+		check(world.active_portraits.has(CID) and main._last_portraits.has(CID) and main.refreshes == 0, "自动清理不改立绘：" + label)
+		if reload:
+			check(director.get("_world_epoch") == epoch + 1 and records().is_empty() and slot().get("visitors") == {}, "暂停同分钟读档换代并落盘裁剪未来记录")
+		else:
+			check(director.get("_world_epoch") == epoch and records()[0].has("left") and slot().get("visitors") == {}, "暂停换图落盘告辞，不作读档换代")
+	group("暂停只停结算，继续换地图与读档清理；F12 与冷启动边界")
+
+func paused_flush_retry() -> void:
+	await visit_fixture()
+	check(director.call("set_director_enabled", false), "暂停后测试清场写入恢复")
+	check(DirAccess.make_dir_absolute(filename("state.json.tmp")) == OK, "构造暂停时账本写入障碍")
+	var result: Dictionary = director.call("emergency_clear_visitors")
+	var store: RefCounted = director.get("_store")
+	var disk: String = FileAccess.get_file_as_string(filename("state.json"))
+	var log_text: String = FileAccess.get_file_as_string(filename("debug.log"))
+	check(not result.ok and store.dirty and not records()[0].has("left") and not director.call("get_ui_snapshot").has_active_visitors, "暂停清场成功但写盘失败，空来访账本仍待写")
+	check(DirAccess.rename_absolute(filename("state.json.tmp"), filename("paused_state_blocker")) == OK, "解除暂停时账本写入障碍")
+	bus.disabled = true
+	director.call("_process", 0.45)
+	check(store.dirty and FileAccess.get_file_as_string(filename("state.json")) == disk and FileAccess.get_file_as_string(filename("debug.log")) == log_text, "F12 禁用时不重试已解除障碍的写入")
+	bus.disabled = false
+	director.call("_process", 0.45)
+	check(not store.dirty and records()[0].has("left") and slot().get("visitors") == {}, "暂停下只靠轮询重试并落盘，不需点击或恢复回合")
+	check(not director.call("get_ui_snapshot").enabled and main.refreshes == 1 and clear_button().disabled, "重试不恢复导演或重复刷新舞台")
+	group("暂停时脏账本自动恢复，F12 禁用不写")

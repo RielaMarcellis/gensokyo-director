@@ -2,11 +2,47 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-10 | Phase 3 · 盲审 5 项修复与成品 PCK | 待本人核验 |
 | 2026-12-10 | Phase 3 · 前端接线、全量真测与成品 PCK | 待本人核验 |
 | 2026-12-10 | Phase 3 · 后端接口与紧急清场 | 待本人核验 |
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-10 | Phase 3 · 盲审 5 项修复与成品 PCK（L3，模板 B）
+
+- **交付**：针对 `commit:e2f2cb8` 盲审的 5 项发现，按 `SPEC.md v1.1` 修复；[完整 Diff](build/phase3/phase3-audit-fix.patch) 与[成品 PCK](dist/gensokyo_director.pck) 随附。本人批准：**待本人核验**。
+- **修复**：紧急清场只撤导演归属，保留同行／玩家角色的立绘、不报离场；暂停只停回合，已初始化账本仍清理地图／读档变化并重试写盘，F12 禁用不处理、暂停冷启动不写盘。脱树或已释放的 RightPanel 回退重挂，失效舞台行不刷新。日夜色板兼容 HTML 色串，宿主重涂后同快照只恢复标签字色；原布局、文案和日夜色值不变。打包先在同目录暂存并核验，成功才原子替换旧包。
+- **先红后绿**：修复前，后端 **324 项、15 失败**，UI **77 项、8 失败**，Python 打包回归 **2 项、2 失败**；修复后同用例全部通过。原始输出：`build/phase3/audit-red-*.log`、`build/phase3/audit-green-*.log`。
+- **Godot 4.7.2 无头真测：6 套、24692 项、0 失败**，均退出 `0`。引擎启动有 Windows 根证书库读取提示，套件无运行脚本错误。Python 打包回归另计 **2 项、0 失败**，覆盖已有成品保护与首次拒绝后无残留。
+
+  ```text
+  Phase 1: 10 groups, 398 checks, 0 failures
+  Phase 2: 7 groups, 185 checks, 0 failures
+  Phase 3 backend: 9 groups, 324 checks, 0 failures
+  Phase 3 UI: 5 groups, 77 checks, 0 failures
+  Simulation: 3 x 1000 turns, 23691 checks, 0 failures
+  PCK smoke: 17 checks, 0 failures
+  ```
+
+- **成品与隐私**：PCK v4／`flags=2`，7 份运行时脚本，**100756 字节**，`privacy_hits=0`，`extra_entries=0`。成品在无 `mods/` 源码的隔离工程实挂。打包与交付隐私结果见 [`audit-pack.log`](build/phase3/audit-pack.log) 和 [`audit-privacy.log`](build/phase3/audit-privacy.log)。
+- **SHA256**：`0425f12faded11259dbf11b2e2cc89787c97a47ab9465292fe1be789d6678990`
+- **待验收**：本候选的独立复审和第 2 轮游戏实机未跑；未提交，未写入游戏目录。
+
+### 改动范围（`git diff --name-only e2f2cb8`）
+
+```text
+LOG.md
+mods/autoloads/GensokyoDirector.gd
+mods/gensokyo_director/director_ui.gd
+tests/phase3_backend.gd
+tests/phase3_ui.gd
+tools/pack_pck.py
+```
+
+新增未跟踪的 `tests/test_pack_pck.py` 也已纳入完整 Diff，无须暂存。
+
+---
 
 ## 2026-12-10 | Phase 3 · 前端接线、全量真测与成品 PCK（L3，模板 B）
 

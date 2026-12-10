@@ -71,6 +71,7 @@ var _feedback_text: String = ""
 var _feedback_is_err: bool = false
 var _feedback_expire_ms: int = 0
 var _pal: Dictionary = {}
+var _label_colors: Dictionary[Label, Color] = {}
 
 
 func attach(director: Node) -> void:
@@ -99,6 +100,10 @@ func sync_ui(scene: Node, snapshot: Dictionary) -> void:
 
 	_expire_feedback_if_needed()
 	_apply_visibility()
+	# 绘卷会直接重涂侧栏标签；同快照也只补回改过的字色，不重建样式。
+	for label: Label in _label_colors:
+		if is_instance_valid(label) and label.get_theme_color("font_color") != _label_colors[label]:
+			label.add_theme_color_override("font_color", _label_colors[label])
 
 	var sig: String = _build_render_signature(snapshot)
 	if sig == _last_sig:
@@ -134,13 +139,14 @@ func cleanup() -> void:
 # ==============================================================================
 
 func _find_right_panel(scene: Node) -> VBoxContainer:
-	if scene == null or not is_instance_valid(scene):
+	if not is_instance_valid(scene):
 		return null
 	var rp_v: Variant = scene.get("right_panel")
-	if rp_v is VBoxContainer and is_instance_valid(rp_v):
+	if (typeof(rp_v) == TYPE_OBJECT and is_instance_valid(rp_v) and rp_v is VBoxContainer
+			and rp_v.is_inside_tree() and scene.is_ancestor_of(rp_v)):
 		return rp_v as VBoxContainer
 	var found: Node = scene.find_child("RightPanel", true, false)
-	if found is VBoxContainer and is_instance_valid(found):
+	if is_instance_valid(found) and found is VBoxContainer and found.is_inside_tree():
 		return found as VBoxContainer
 	return null
 
@@ -177,6 +183,7 @@ func _ensure_mounted(rp: VBoxContainer) -> bool:
 
 
 func _clear_node_refs() -> void:
+	_label_colors.clear()
 	_root_panel = null
 	_accent_bar = null
 	_root_margin = null
@@ -552,7 +559,7 @@ func _render_snapshot(snapshot: Dictionary) -> void:
 		badge_color = _pal["warn_fg"] as Color
 	elif enabled and char_created:
 		badge_color = _pal["ok_fg"] as Color
-	_header_badge_lbl.add_theme_color_override("font_color", badge_color)
+	_set_label_color(_header_badge_lbl, badge_color)
 
 	# 3. 控件 ①：总开关
 	var master_txt: String = "已启用" if enabled else "已暂停"
@@ -575,7 +582,7 @@ func _render_snapshot(snapshot: Dictionary) -> void:
 	var count_color: Color = _pal["fg_main"] as Color
 	if char_created and daily_cap > 0 and today_count >= daily_cap:
 		count_color = _pal["info_fg"] as Color
-	_count_val_lbl.add_theme_color_override("font_color", count_color)
+	_set_label_color(_count_val_lbl, count_color)
 
 	var next_txt: String = _format_next_status(enabled, char_created, today_count, daily_cap, cooldown_rem, next_day, next_time_mins, next_total_mins)
 	if _next_val_lbl.text != next_txt:
@@ -589,7 +596,7 @@ func _render_snapshot(snapshot: Dictionary) -> void:
 		next_color = _pal["info_fg"] as Color
 	else:
 		next_color = _pal["ok_fg"] as Color
-	_next_val_lbl.add_theme_color_override("font_color", next_color)
+	_set_label_color(_next_val_lbl, next_color)
 
 	# 临时来访者名牌
 	if _visitor_panel.visible != has_visitors:
@@ -839,13 +846,9 @@ func _detect_palette_signature() -> String:
 			var sig_s: String = str(sig_v)
 			if not sig_s.is_empty():
 				return "fw:" + sig_s
-		var preset_v: Variant = bridge.get("_ui_preset")
-		if preset_v is Dictionary:
-			var colors_v: Variant = (preset_v as Dictionary).get("colors")
-			if colors_v is Dictionary:
-				var pbg_v: Variant = (colors_v as Dictionary).get("paper_bg")
-				if pbg_v is Color:
-					return "fw_lum:" + ("light" if (pbg_v as Color).get_luminance() >= 0.45 else "dark")
+		var paper: Variant = _framework_paper(bridge)
+		if paper is Color:
+			return "fw_lum:" + ("light" if paper.get_luminance() >= 0.45 else "dark")
 	return "default_dark"
 
 
@@ -858,19 +861,23 @@ func _get_framework_bridge() -> Node:
 	return tree.root.get_node_or_null("GensokyoFrameworkBridge")
 
 
-func _resolve_palette() -> Dictionary:
-	var is_light: bool = false
-	var bridge: Node = _get_framework_bridge()
-	if bridge != null:
-		var preset_v: Variant = bridge.get("_ui_preset")
-		if preset_v is Dictionary:
-			var colors_v: Variant = (preset_v as Dictionary).get("colors")
-			if colors_v is Dictionary:
-				var pbg_v: Variant = (colors_v as Dictionary).get("paper_bg")
-				if pbg_v is Color and (pbg_v as Color).get_luminance() >= 0.45:
-					is_light = true
+func _framework_paper(bridge: Node) -> Variant:
+	var preset: Variant = bridge.get("_ui_preset")
+	var colors: Variant = preset.get("colors") if preset is Dictionary else null
+	var paper: Variant = colors.get("paper_bg") if colors is Dictionary else null
+	if paper is Color:
+		return paper
+	if paper is String:
+		var hex: String = paper.strip_edges()
+		if Color.html_is_valid(hex):
+			return Color.html(hex)
+	return null
 
-	if is_light:
+
+func _resolve_palette() -> Dictionary:
+	var bridge: Node = _get_framework_bridge()
+	var paper: Variant = _framework_paper(bridge) if bridge != null else null
+	if paper is Color and paper.get_luminance() >= 0.45:
 		# 宣纸和风浅色适配（主字明度 < 0.20，与浅底明度差 > 0.70）
 		return {
 			"is_dark": false,
@@ -967,6 +974,11 @@ func _mk_sb(
 	return sb
 
 
+func _set_label_color(label: Label, color: Color) -> void:
+	_label_colors[label] = color
+	label.add_theme_color_override("font_color", color)
+
+
 func _apply_static_theme() -> void:
 	if not is_instance_valid(_root_panel):
 		return
@@ -974,13 +986,13 @@ func _apply_static_theme() -> void:
 	var fg_main: Color = _pal["fg_main"] as Color
 	var fg_muted: Color = _pal["fg_muted"] as Color
 
-	_title_lbl.add_theme_color_override("font_color", fg_main)
-	_chevron_lbl.add_theme_color_override("font_color", fg_muted)
+	_set_label_color(_title_lbl, fg_main)
+	_set_label_color(_chevron_lbl, fg_muted)
 	_divider.color = _pal["divider"] as Color
-	_toggle_label.add_theme_color_override("font_color", fg_main)
-	_freq_title_lbl.add_theme_color_override("font_color", fg_muted)
-	_count_key_lbl.add_theme_color_override("font_color", fg_muted)
-	_next_key_lbl.add_theme_color_override("font_color", fg_muted)
+	_set_label_color(_toggle_label, fg_main)
+	_set_label_color(_freq_title_lbl, fg_muted)
+	_set_label_color(_count_key_lbl, fg_muted)
+	_set_label_color(_next_key_lbl, fg_muted)
 
 	# 标题栏交互样式（平时透明融入卡片，悬停轻提亮）
 	var hdr_norm: StyleBoxFlat = _mk_sb(Color(0.0, 0.0, 0.0, 0.0), Color(0.0, 0.0, 0.0, 0.0), 0, 5, 4, 2)
@@ -1007,7 +1019,7 @@ func _apply_static_theme() -> void:
 		"panel",
 		_mk_sb(_pal["warn_bg"] as Color, _pal["warn_accent"] as Color, 1, 5, 7, 4, 3)
 	)
-	_visitor_lbl.add_theme_color_override("font_color", _pal["warn_fg"] as Color)
+	_set_label_color(_visitor_lbl, _pal["warn_fg"] as Color)
 
 	# 紧急清场按钮（4 态完整区分）
 	var clr_norm: StyleBoxFlat = _mk_sb(_pal["warn_bg"] as Color, _pal["warn_accent"] as Color, 1, 6, 8, 4)
@@ -1106,10 +1118,10 @@ func _apply_feedback_style(is_err: bool) -> void:
 			"panel",
 			_mk_sb(_pal["info_bg"] as Color, _pal["info_accent"] as Color, 1, 5, 7, 4, 3)
 		)
-		_feedback_lbl.add_theme_color_override("font_color", _pal["info_fg"] as Color)
+		_set_label_color(_feedback_lbl, _pal["info_fg"] as Color)
 	else:
 		_feedback_panel.add_theme_stylebox_override(
 			"panel",
 			_mk_sb(_pal["ok_bg"] as Color, _pal["ok_accent"] as Color, 1, 5, 7, 4, 3)
 		)
-		_feedback_lbl.add_theme_color_override("font_color", _pal["ok_fg"] as Color)
+		_set_label_color(_feedback_lbl, _pal["ok_fg"] as Color)

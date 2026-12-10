@@ -185,6 +185,12 @@ static func _has_presence(tables: Dictionary, cid: String) -> bool:
 			return true
 	return false
 
+static func _kept_by_host(gs: Node, cid: String) -> bool:
+	if gs == null:
+		return false
+	var companions: Variant = gs.get("companion_ids")
+	return is_same(gs.get("played_canon_id"), cid) or (companions is Array and cid in companions)
+
 static func _signature(value: Variant) -> String:
 	# 用同一 JSON 表示比较原版条目，账本不保存原始地点文本。
 	return JSON.stringify(JSON.parse_string(JSON.stringify(value))).md5_text()
@@ -220,7 +226,8 @@ func _name_for(cid: String) -> String:
 
 func _departed_name(cid: String) -> String:
 	var full := _name_for(cid)
-	if full not in _departure:
+	# 清场前的世界观测也可能先释放已没有覆盖的来访者。
+	if full not in _departure and not _kept_by_host(get_node_or_null("/root/GameState"), cid):
 		_departure.append(full)
 	return full
 
@@ -479,11 +486,11 @@ func emergency_clear_visitors() -> Dictionary:
 		_release_all("button", _last, false)
 		var gs := get_node_or_null("/root/GameState")
 		var identity := World.identity(gs)
-		# 切档/读档后不拿旧账本改新舞台；同 cid 仍有他方覆盖，也不能请走。
+		# 不拿旧账本改新舞台，也不请走仍被原版或他方留场的角色。
 		if epoch == _world_epoch and identity.get("created", false) and identity.key == _world_key:
 			var tables := _presence_tables()
 			for cid: String in candidates:
-				if not _has_presence(tables, cid):
+				if not _has_presence(tables, cid) and not _kept_by_host(gs, cid):
 					cleared.append(cid)
 					names.append(_departed_name(cid))
 			result.portrait_synced = _sync_cleared_portraits(gs, cleared)
@@ -520,7 +527,7 @@ func _sync_cleared_portraits(gs: Node, cleared: Array[String]) -> bool:
 		return false
 	if "_portrait_row" in main:
 		var row: Variant = main.get("_portrait_row")
-		if not row is Control or not is_instance_valid(row) or not row.is_inside_tree() or row.is_queued_for_deletion():
+		if typeof(row) != TYPE_OBJECT or not is_instance_valid(row) or not row is Control or not row.is_inside_tree() or row.is_queued_for_deletion():
 			return false
 	main.call("_update_vn_stage")
 	return true
@@ -533,7 +540,9 @@ func _process(delta: float) -> void:
 	_monitor()
 
 func _monitor() -> void:
-	if _director_enabled():
+	# 用户开关只停回合；已启动的账本仍需清理和补写，F12 禁用则不处理。
+	var initialized := not _director_visitors.is_empty() or _store.dirty or _store.loaded
+	if _director_enabled() or (initialized and _framework_enabled()):
 		_observe_between_hooks()
 	_sync_director_ui()
 

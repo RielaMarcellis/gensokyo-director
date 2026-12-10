@@ -1,6 +1,10 @@
 extends "res://tests/phase3_backend.gd"
 ## 只替代宿主；点击、布局、样式与回写均运行生产脚本。
 
+class SkinBridge extends Node:
+	var _ui_preset: Dictionary = {"colors": {"paper_bg": "#F8F0DF", "text_main": "#2A1E16"}}
+	var _ui_preset_sig: String = JSON.stringify(_ui_preset)
+
 var card: Panel
 var ui: RefCounted
 
@@ -38,9 +42,11 @@ func _run() -> void:
 		controls()
 		await visitor_and_visibility()
 		await layout_and_lifecycle(native_button)
+		await skin_and_sidebar_restyle()
+		stale_right_panel_property()
 	else:
 		check(false, "生产 UI 没有挂载")
-	check(seen_groups == 3, "所有 UI 测试组均执行到末尾")
+	check(seen_groups == 5, "所有 UI 测试组均执行到末尾")
 	check(diagnostics.errors == 0, "运行期间无加载、解析或运行错误")
 	OS.remove_logger(diagnostics)
 	print("Phase 3 UI: %d groups, %d checks, %d failures" % [seen_groups, checks, failures])
@@ -182,3 +188,76 @@ func layout_and_lifecycle(native_button: Button) -> void:
 	await process_frame
 	check(not instance_ids.is_empty() and instance_ids.all(func(id: int) -> bool: return not is_instance_id_valid(id)), "退出后卡片及所有后代均释放")
 	group("窄栏、折叠、Diff 守卫、换场景与完整释放")
+
+func label_color(label: Label) -> Color:
+	return label.label_settings.font_color if label.label_settings != null else label.get_theme_color("font_color")
+
+func panel_color(panel: Control) -> Color:
+	return (panel.get_theme_stylebox("panel") as StyleBoxFlat).bg_color
+
+func contrast(fg: Color, bg: Color) -> float:
+	var a := fg.srgb_to_linear().get_luminance()
+	var b := bg.srgb_to_linear().get_luminance()
+	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
+
+func skin_and_sidebar_restyle() -> void:
+	current_scene = main
+	var bridge := SkinBridge.new()
+	bridge.name = "GensokyoFrameworkBridge"
+	root.add_child(bridge)
+	fresh()
+	await mount()
+	card = right.get_node("GensokyoDirectorCard")
+	ui = director.get("_ui")
+	var toggle: Label = ui.get("_toggle_label")
+	var count: Label = ui.get("_count_val_lbl")
+	var next: Label = ui.get("_next_val_lbl")
+	var status_panel: PanelContainer = ui.get("_status_panel")
+	check(panel_color(card) == Color("#F6EFE2F5") and panel_color(status_panel) == Color("#ECE2CE"), "默认日间 HTML 色串选中原有宣纸日间色板")
+	check(label_color(toggle) == Color("#1F1610") and label_color(next) == Color("#14522E"), "日间沿用原有主文字及就绪语义色")
+	var same_snapshot: Dictionary = director.call("get_ui_snapshot")
+	var ink := Color.html(bridge._ui_preset.colors.text_main)
+	var native_label := Label.new()
+	right.add_child(native_label)
+	# 绘卷遍历侧栏时直接覆盖 Label 的 font_color；不改变预设签名或导演快照。
+	for label: Label in [native_label, toggle, count, next]:
+		label.add_theme_color_override("font_color", ink)
+	check(label_color(native_label) == ink and contrast(label_color(toggle), panel_color(card)) >= 4.5, "宿主覆盖已发生，导演标签仍有足够对比")
+	director.call("_monitor")
+	check(director.call("get_ui_snapshot") == same_snapshot and label_color(count) == Color("#1F1610") and label_color(next) == Color("#14522E") and contrast(label_color(next), panel_color(status_panel)) >= 4.5, "同快照轮询后状态标签保留原有清晰语义色")
+	bridge._ui_preset.colors.paper_bg = "#171B24"
+	bridge._ui_preset_sig = ""
+	director.call("_monitor")
+	check(panel_color(card) == Color("#141926F5") and label_color(toggle) == Color("#F2EFE9"), "无预设签名的夜间 HTML 色串选中原有夜间色板")
+	bridge._ui_preset.colors.paper_bg = Color("#F8F0DF")
+	director.call("_monitor")
+	check(panel_color(card) == Color("#F6EFE2F5") and label_color(next) == Color("#14522E"), "无签名时也接受原生 Color 并切回日间")
+	bridge._ui_preset.colors.paper_bg = "#not-hex"
+	director.call("_monitor")
+	check(panel_color(card) == Color("#141926F5") and label_color(next) == Color("#CFF7E2"), "非法色串安全回退原有夜间色板")
+	bridge.free()
+	group("日夜色板与宿主重涂后的标签对比")
+
+func stale_right_panel_property() -> void:
+	var stale := right
+	main.right_panel = stale
+	main.remove_child(stale)
+	right = VBoxContainer.new()
+	right.name = "RightPanel"
+	main.add_child(right)
+	director.call("_monitor")
+	var mounted := right.get_node_or_null("GensokyoDirectorCard")
+	check(is_instance_valid(mounted) and mounted.is_visible_in_tree() and not stale.has_node("GensokyoDirectorCard"), "同场景丢弃脱树属性并挂到新 RightPanel")
+	root.add_child(stale)
+	director.call("_monitor")
+	check(is_instance_valid(mounted) and right.get_children() == [mounted] and not stale.has_node("GensokyoDirectorCard"), "同场景忽略位于其他树枝的旧属性")
+	stale.free()
+	right.free()
+	right = VBoxContainer.new()
+	right.name = "RightPanel"
+	main.add_child(right)
+	var errors_before := diagnostics.errors
+	director.call("_monitor")
+	var remounted := right.get_node_or_null("GensokyoDirectorCard")
+	check(is_instance_valid(remounted) and remounted.is_visible_in_tree() and right.get_child_count() == 1 and diagnostics.errors == errors_before, "同场景属性已释放时无脚本错，回退到新 RightPanel")
+	group("同场景 RightPanel 脱树、移走及释放后的重挂")

@@ -1,4 +1,4 @@
-"""只收运行时源码；写盘后重新读取最终 PCK 的目录、载荷和隐私检测结果。"""
+"""只收运行时源码；读回候选 PCK 核验目录、载荷和隐私后才替换成品。"""
 from __future__ import annotations
 
 import argparse
@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import struct
+from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = Path("dist/gensokyo_director.pck")
@@ -109,12 +110,22 @@ def main() -> None:
     args = parser.parse_args()
     sources_by_name = sources()
     out = ROOT / OUTPUT
-    if not args.verify_only:
-        out.parent.mkdir(exist_ok=True)
-        out.write_bytes(encode(sources_by_name))
-    raw = out.read_bytes()
     print(f"{OUTPUT.as_posix()}: PCK v4, Godot 4.7.2, flags=2, file_base=112")
-    verify(raw, sources_by_name)
+    if args.verify_only:
+        raw = out.read_bytes()
+        verify(raw, sources_by_name)
+    else:
+        out.parent.mkdir(exist_ok=True)
+        staged = NamedTemporaryFile(dir=out.parent, prefix=f".{out.name}.", suffix=".tmp", delete=False)
+        tmp = Path(staged.name)
+        try:
+            with staged:
+                staged.write(encode(sources_by_name))
+            raw = tmp.read_bytes()
+            verify(raw, sources_by_name)
+            os.replace(tmp, out)
+        finally:
+            tmp.unlink(missing_ok=True)
     print(f"Verified: {len(FILES)} runtime scripts, {len(raw)} bytes, privacy_hits=0, extra_entries=0")
     print("SHA256", hashlib.sha256(raw).hexdigest())
 
