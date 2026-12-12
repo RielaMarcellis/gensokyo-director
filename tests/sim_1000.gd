@@ -7,8 +7,8 @@ const TURNS := 1000
 class Probe extends "res://mods/autoloads/GensokyoDirector.gd":
 	var observed: Dictionary = {}
 	var outcome := "not_evaluated"
-	func _try_event(s: Dictionary, left: Array, trace: Dictionary) -> String:
-		var why := super(s, left, trace)
+	func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = false) -> String:
+		var why := super(s, left, trace, intimate)
 		observed = trace
 		outcome = why
 		return why
@@ -52,7 +52,7 @@ func populate() -> void:
 			world.char_episodic_memos[cid] = range([5, 0, 1, 2, 4, 7, 9, 14][i])
 	world.memory_hooks = ["约char_guest_03取杯子。", "约char_guest_36到桥头。"]
 
-func inspect_pool(p: Dictionary) -> void:
+func inspect_pool(p: Dictionary, frequency: String) -> void:
 	var total := 0.0
 	var capped := 0.0
 	for r: Dictionary in p.rows:
@@ -61,10 +61,11 @@ func inspect_pool(p: Dictionary) -> void:
 		check(is_finite(r.budget) and r.budget >= 2 and r.budget <= 8 and r.k >= 0 and r.k <= 10, "留场预算/窗口有界")
 		total += r.weight
 		if r.group == "stranger":
-			capped += r.weight
-	check(p.known == 0 or capped <= p.known * 0.30 + 0.00001, "生面孔等比上限")
-	check(p.scale >= 0 and p.scale <= 1 and is_finite(p.idle) and p.idle >= 0 and is_finite(p.total) and p.total > 0 and is_equal_approx(total + p.idle, p.total), "实际单池包含留白且账实相符")
-	check(is_equal_approx(p.idle / p.total, 0.15), "每个合法池的留白概率")
+			capped += r.pre_scene
+	var bonus := 1.2 * (1.0 - 8.0 / 12.0)  # populate() 独立设定八名熟人，均在公共区。
+	check(is_equal_approx(p.early_bonus, bonus) and is_equal_approx(capped, minf(p.strangers, maxf(p.known, 40.0) * (0.30 + bonus))), "公共区早期生面孔按实际熟人数精确封顶")
+	check(p.scale >= 0 and p.scale <= 1 and p.floor == 40.0 and is_equal_approx(total + p.floor, p.total), "每轮核对候选总权和固定空签")
+	check(is_equal_approx(p.p_roll, minf((1.0 - 0.67) * Kernel.gate_mult(frequency), 1.0)), "公共区样卡外门 (1 − 0.67) × gate_mult")
 
 func simulate(frequency: String, steps: Array[int]) -> void:
 	fresh()
@@ -76,45 +77,61 @@ func simulate(frequency: String, steps: Array[int]) -> void:
 	var probe: Probe = director as Probe
 	var elapsed := 0
 	var gates := 0
-	var draws := {"known":0, "stranger":0, "offstage":0, "idle":0}
+	var draws := {"known":0, "stranger":0, "offstage":0, "gate":0, "floor":0}
 	var last_day := {}
 	var card_next := {}
 	var char_next := {}
-	var next := 0
+	var remaining := 0
+	var previous_day := 0
+	var intervals := {"low":8, "medium":5, "high":3}
 	for step: int in steps:
 		world.day = 1 + floori(float(elapsed) / 1440)
 		world.time_mins = elapsed % 1440
 		world.recent_history.append(elapsed)
 		var now: int = world.day * 1440 + world.time_mins
+		if world.day != previous_day:
+			remaining = maxi(0, intervals[frequency] - 5)
+			previous_day = world.day
+		var occupied: bool = not probe.get("_director_visitors").is_empty()
 		probe.outcome = "not_evaluated"
 		probe.observed = {}
 		turn()
-		if probe.outcome in ["cooldown", "daily_limit"]:
+		if occupied:
 			gates += 1
-			check(now < next if probe.outcome == "cooldown" else last_day.get(world.day, 0) >= Kernel.PACE[frequency][1], "硬门控跳过有账可依")
+			check(probe.outcome in ["visitor_present", "visitor_departed"] and probe.observed.is_empty(), "在场及告辞轮不进池、不扣冷却")
+			if probe.outcome == "visitor_departed":
+				remaining = intervals[frequency]  # 即便今天才退场，也从零个空闲回合开始。
+		elif remaining > 0:
+			gates += 1
+			check(probe.outcome == "cooldown" and probe.observed.is_empty(), "还差空闲回合时不抽签")
+			remaining -= 1
+		elif probe.outcome == "daily_limit":
+			gates += 1
+			check(last_day.get(world.day, 0) >= Kernel.PACE[frequency][1], "硬门控跳过有账可依")
 		else:
 			check(not probe.observed.is_empty(), "合法回合必须经过实际生产抽签器")
-			inspect_pool(probe.observed)
-			if probe.outcome == "idle":
-				draws.idle += 1
+			inspect_pool(probe.observed, frequency)
+			if probe.outcome in ["gate", "floor"]:
+				draws[probe.outcome] += 1
 			else:
 				check(probe.outcome.is_empty(), "模拟不应有其他拦截")
 				var r: Dictionary = probe.get("_pending_pick")
 				draws[r.group] += 1
-				check(now >= next and now >= int(card_next.get(r.card.id, 0)) and now >= int(char_next.get(r.cid, 0)), "不得在全局、单卡或单人硬冷却内连庄")
+				check(remaining == 0 and now >= int(card_next.get(r.card.id, 0)) and now >= int(char_next.get(r.cid, 0)), "不得在全局、单卡或单人硬冷却内连庄")
 				last_day[world.day] = 1 + int(last_day.get(world.day, 0))
 				check(last_day[world.day] <= Kernel.PACE[frequency][1], "游戏日限额")
-				next = now + int(Kernel.PACE[frequency][0])
+				remaining = intervals[frequency]
 				card_next[r.card.id] = now + int(r.card.cooldown_mins)
 				if r.cid != "":
 					char_next[r.cid] = now + Kernel.CHAR_COOLDOWN
+		check(probe.get_ui_snapshot().cooldown_remaining_turns == remaining, "每回合面板计数与独立时间轴相符")
 		elapsed += step
 	var hits: int = draws.known + draws.stranger + draws.offstage
-	var legal: int = hits + draws.idle
+	var legal: int = hits + draws.gate + draws.floor
 	check(elapsed == DAYS * 1440 and legal + gates == TURNS, "1000 回合归类完整，覆盖整日")
 	check(records().size() == hits and legal > 0 and hits > 0, "输出分母与磁盘事件账一致")
 	print("%s: turns=%d days=%d triggers=%d avg/day=%.3f legal_draws=%d pace_skips=%d" % [frequency, steps.size(), DAYS, hits, float(hits)/DAYS, legal, gates])
-	print("  legal_draws: known=%d (%.2f%%), stranger=%d (%.2f%%), idle=%d (%.2f%%), offstage=%d (%.2f%%)" % [draws.known, 100.0*draws.known/legal, draws.stranger, 100.0*draws.stranger/legal, draws.idle, 100.0*draws.idle/legal, draws.offstage, 100.0*draws.offstage/legal])
+	print("  legal_draws: known=%d, stranger=%d, gate=%d, floor=%d, offstage=%d" % [draws.known, draws.stranger, draws.gate, draws.floor, draws.offstage])
 	group(frequency + "：成对分钟与实际总线结算")
 
 func _run() -> void:

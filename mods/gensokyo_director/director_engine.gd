@@ -1,17 +1,105 @@
 extends RefCounted
 ## 只收快照、只返回值。无需节点、单例、文件或系统时钟；随机流属于本次调用。
+##
+## v1.1 抽签管线（顺序即公式；gensokyo_director_card_tester.py 逐行复刻，改这里必须同步改那里）：
+##   ① 硬排除（权重置 0）：卡停用 / time_slots / 卡冷却 / locations / 角色 enabled=false /
+##      played·companions·active_portraits·departed / 不可到场 / 角色冷却 / 洗浴同性过滤 / when 条件
+##   ② v1.0 社交权重：熟悉度 F、好感乘子、memory_hooks、weight_modifiers、平滑冷却恢复 × 0.65^k 连庄衰减
+##   ③ roam_plan 顺路：snap.roaming_here 命中者 ×ROAM_MULT
+##   ④ salience 显著度窗口（Δ = DELTA）
+##   ⑤ 生面孔封顶：生面孔总权 ≤ (stranger_cap + 开局破冰加成) × max(熟人总权, W_floor)；加成仅 public 场景
+##      （v1.1 修正：v1.0 在熟人全冷却时不封顶，会把生面孔整池放出；参照下限取空签权重后连续且不再失控）
+##   ⑥ 场景 × 关系乘子；offstage 乘同一场景系数（同量纲对齐）
+##   ⑦ CK3 外门：P_roll = clamp((1 - idle_share) × scene_quiet × GATE_MULT[frequency], 0, 1)（force 跳过）
+##      v1.2 UX：频率档位乘外门系数，让 low / medium / high 在“被拦截多、冷却不是瓶颈”的真实游玩里也拉开差距
+## 节奏口径（GensokyoDirector 负责，引擎只读 idle_turns）：v1.2 UX 起，赶路（R7 moved）与人多（R6 crowded）回合
+## 虽不抽签，也计 1 个空闲回合；R2–R5、读档换代、导演访客在场回合仍不计。arrival_draw 打开时，到达新地点的回合照常抽签。
+##   ⑧ 进池后加入固定底噪空签 W_floor（force 跳过）
+##
+## v1.2 Phase 1A 新增（参数全部由快照传入，常数的单一真相源在 store.gd OPTION_DEFAULTS）：
+##   M4 ①' 亲密回合放行：snap.intimacy_partner_only == true 时只留 is_lover 的角色，场外动静与其余人一律剔除
+##   M2 ②' 未探索偏远区角色 × m_explore（remote_info）；远客冷却中直接剔除
+##   M2 ⑥' 远客池封顶：未探索偏远区角色合计权重 ≤ cap × 全部结果（含空签）
+## v1.2 Phase 1B 新增（snap.world 由 GensokyoDirector._world_snapshot() 组装，常数来自 store.gd OPTION_DEFAULTS.world / taste）：
+##   M1 硬排除：when.seasons 季节门控；is_character_eligible()（生病 / 刚离场 / 弹幕对手 / 积怨 / 正式赴约 / 异变黑幕）
+##   M1 世界乘子 M_world = clamp(M_season × M_incident × M_rumor, m_min, m_max)，乘在 roam 之后
+##   M3 饮食卡在异变高危期（stage ≥ suppress_stage）或负好感时 × suppress_mult（在 M_world 钳制之外）
 
-const PACE := {"low": [360, 1], "medium": [180, 2], "high": [90, 3]}
+const VERSION := "1.2-ux"
+## [退场后有效空闲回合, 每日上限]。空闲回合计数规则见 idle_next()。
+const PACE := {"low": [8, 1], "medium": [5, 2], "high": [3, 3]}
+## v1.2 UX：频率档位的外门系数（乘在 P_roll 上后钳到 1）。未知档位或旧调用方不传频率时按 1.0。
+## medium = 1.0 是校准锚点（v1.1 的五场景单抽率、medium 日均 / 首次 / 二次回合全部按它标定，不动）；
+## high 1.25：「理想化校准 high 日均 ≤ 2.95、退场→下一位 6~8 回合」两条既有硬指标下留 0.02 余量的取值（1.35 时日均 2.955 越线）。
+## 注意：本字面量须保持 JSON 兼容，card_tester.py 会直接解析比对。
+const GATE_MULT := {"low": 0.85, "medium": 1.0, "high": 1.25}
+## 跨天重置后的空闲回合初值：中频(5)/高频(3)醒来即解封，低频(8)保留 3 回合早上缓冲避免唯一 1 次全挤在清晨。
+const NEW_DAY_IDLE := 5
 const CHAR_COOLDOWN := 180
 const DELTA := 10.0
+const STREAK_DECAY := 0.65
+const ROAM_MULT := 2.0
+## 固定底噪空签权重（拟合定稿值，允许区间 24 ~ 60；events.pool.w_floor 可覆写）。
+const W_FLOOR := 40.0
+## 开局破冰（仅公共区）：已相识人数少时放宽生面孔封顶系数，随熟人数线性衰减，≥ EARLY_KNOWN_THRESHOLD 人归零。
+## 私室 / 自家主卧 / 浴池 / 私汤一律不加成，避免开局把陌生人送进卧室或私汤。
+## 实际封顶 = stranger_cap + EARLY_STRANGER_BONUS × clamp(1 - 熟人数 / EARLY_KNOWN_THRESHOLD, 0, 1)
+const EARLY_KNOWN_THRESHOLD := 12.0
+const EARLY_STRANGER_BONUS := 1.2
+const DEFAULT_GENDER := "female"
+const TIME_SLOTS := ["morning", "noon", "afternoon", "evening", "night"]
+## 场景 × 关系乘子。quiet 为外门安静度；owner/circle 只在 other_private 判出，其余场景填同档熟人值占位。
+## 拟合定稿：home_bedroom 普通熟人 0.6 → 0.4（late 档伴侣+高好感熟人须占主导；与 private_bath 熟人档同值）。
+## 注意：本字面量须保持 JSON 兼容（键加引号、无尾逗号、无注释），card_tester.py 会直接解析比对。
+const SCENES := {
+	"public": {"quiet": 1.0, "owner": 1.0, "lover": 1.0, "circle": 1.0, "known": 1.0, "stranger": 1.0, "offstage": 1.0},
+	"other_private": {"quiet": 0.5, "owner": 3.0, "lover": 1.5, "circle": 1.0, "known": 0.05, "stranger": 0.05, "offstage": 0.5},
+	"home_bedroom": {"quiet": 0.5, "owner": 0.4, "lover": 1.5, "circle": 0.4, "known": 0.4, "stranger": 0.05, "offstage": 0.5},
+	"public_bath": {"quiet": 0.6, "owner": 0.8, "lover": 1.0, "circle": 0.8, "known": 0.8, "stranger": 0.3, "offstage": 0.6},
+	"private_bath": {"quiet": 0.3, "owner": 0.4, "lover": 1.5, "circle": 0.4, "known": 0.4, "stranger": 0.02, "offstage": 0.3}
+}
 
 static func seed_for(s: Dictionary) -> int:
 	return hash("%s|%d|%d|%d" % [s.key, s.day, s.mins, s.hist])
 
-static func pace_block(s: Dictionary, next: int, today: int, frequency: String) -> String:
-	if s.total < next:
+# ---------------------------------------------------------------------------
+# 全局节奏：退场后有效空闲回合计数（替代 v1.0 的分钟冷却）
+# ---------------------------------------------------------------------------
+
+static func pace_of(frequency: String) -> Array:
+	return PACE.get(frequency, PACE.medium)
+
+## idle_turns：自上一位导演访客告辞结算（或无访客的场外动静结算 / 跨天）之后累计的有效空闲回合。
+static func pace_block(idle_turns: int, today: int, frequency: String) -> String:
+	var pace := pace_of(frequency)
+	if idle_turns < int(pace[0]):
 		return "cooldown"
-	return "daily_limit" if today >= PACE[frequency][1] else ""
+	return "daily_limit" if today >= int(pace[1]) else ""
+
+## 面板只读显示：全局剩余空闲回合。
+static func idle_left(idle_turns: int, frequency: String) -> int:
+	return maxi(0, int(pace_of(frequency)[0]) - idle_turns)
+
+## 每个 GS_TURN 结束时调用一次，返回新的空闲计数。
+##   "idle"      ：无导演访客在场、未踩红线、本回合没有抽中任何事件 → +1
+##   "triggered" ：本回合抽中访客或场外动静 → 归零（访客退场后才开始重新数；场外动静下回合起算）
+##   "new_day"   ：游戏内 day 变更 → 设为 NEW_DAY_IDLE（中/高频醒来即解封，低频留 3 回合清晨缓冲）
+##   "visitor"   ：导演访客在场，含告辞结算当回合 → 不变
+##   "redline"   ：踩中「绝不打扰」红线被跳过 → 不变
+##   其他未知值   ：保守不变
+static func idle_next(idle_turns: int, kind: String) -> int:
+	match kind:
+		"idle":
+			return idle_turns + 1
+		"triggered":
+			return 0
+		"new_day":
+			return NEW_DAY_IDLE
+	return idle_turns
+
+# ---------------------------------------------------------------------------
+# v1.0 已验证内核（未改动）
+# ---------------------------------------------------------------------------
 
 static func familiarity(count: int, half: float = 5.0) -> float:
 	return float(count) / (count + half) if count > 0 and half > 0.0 else 0.0
@@ -115,21 +203,179 @@ static func recovery(now: int, until: int) -> float:
 		return 1.0
 	return 0.0 if now < until else 1.0 - 0.75 * exp(-(now - until) / 180.0)
 
-static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary) -> String:
+# ---------------------------------------------------------------------------
+# v1.1 快照读取小工具（全部容错：缺键/类型不符一律按保守默认值处理，绝不报错）
+# ---------------------------------------------------------------------------
+
+static func _s(v: Variant) -> String:
+	if v is String or v is StringName:
+		return str(v)
+	return ""
+
+static func _num(v: Variant) -> bool:
+	return (v is float or v is int) and is_finite(float(v))
+
+static func _dict(v: Variant) -> Dictionary:
+	if v is Dictionary:
+		return v
+	return {}
+
+static func _list(v: Variant) -> Array:
+	if v is Array:
+		return v
+	if v is PackedStringArray:
+		return Array(v)
+	return []
+
+static func gender_of(v: Variant) -> String:
+	var g := _s(v).strip_edges().to_lower()
+	return g if g == "female" or g == "male" else DEFAULT_GENDER
+
+static func scene_of(s: Dictionary) -> String:
+	var scene := _s(s.get("scene_type"))
+	return scene if SCENES.has(scene) else "public"
+
+## 只在 public 场景返回正值；熟人数只数 enabled 且 known 的角色。
+static func early_bonus(people: Dictionary, scene: String) -> float:
+	if scene != "public":
+		return 0.0
+	var n := 0
+	for key: Variant in people:
+		var p := _dict(people[key])
+		if p.get("known", false) == true and p.get("enabled", true) == true:
+			n += 1
+	return EARLY_STRANGER_BONUS * clampf(1.0 - float(n) / EARLY_KNOWN_THRESHOLD, 0.0, 1.0)
+
+static func gate_mult(frequency: String) -> float:
+	var v: Variant = GATE_MULT.get(frequency, 1.0)
+	return maxf(float(v), 0.0) if _num(v) else 1.0
+
+static func roll_chance(idle_share: float, quiet: float, gate: float = 1.0) -> float:
+	return clampf((1.0 - clampf(idle_share, 0.0, 1.0)) * clampf(quiet, 0.0, 1.0) * maxf(gate, 0.0), 0.0, 1.0)
+
+static func floor_weight(options: Dictionary) -> float:
+	var v: Variant = options.get("w_floor", W_FLOOR)
+	return clampf(float(v), 0.0, 1000.0) if _num(v) else W_FLOOR
+
+## 洗浴同性过滤生效时返回允许的性别集合；不生效（非洗浴 / 场上只有主角）返回空数组。
+static func bath_genders(s: Dictionary) -> Array:
+	var out: Array = []
+	if s.get("bath_same_gender", false) != true:
+		return out
+	for g: Variant in _list(s.get("present_npc_genders")):
+		var norm := gender_of(g)
+		if norm not in out:
+			out.append(norm)
+	return out
+
+## 他人私室的房主社交圈：房主 close_to 名单 ∪ close_to 名单里有房主的人 ∪ 与房主同 bind_node 的居民（不含房主本人）。
+static func owner_circle(s: Dictionary, scene: String) -> Dictionary:
+	var out := {}
+	if scene != "other_private":
+		return out
+	var owner := _s(s.get("room_owner_id"))
+	if owner.is_empty():
+		return out
+	var people: Dictionary = _dict(s.get("people"))
+	var op := _dict(people.get(owner))
+	for f: Variant in _list(op.get("close_to")):
+		var fid := _s(f)
+		if not fid.is_empty():
+			out[fid] = true
+	var node := _s(op.get("bind_node"))
+	for key: Variant in people:
+		var p := _dict(people[key])
+		var pid := _s(key)
+		if pid.is_empty():
+			continue
+		if owner in _list(p.get("close_to")):
+			out[pid] = true
+		if not node.is_empty() and _s(p.get("bind_node")) == node:
+			out[pid] = true
+	out.erase(owner)
+	return out
+
+## 关系档位优先级：owner > lover > circle > known / stranger；offstage 单列。
+static func relation_of(cid: String, p: Dictionary, owner: String, circle: Dictionary) -> String:
+	if cid.is_empty():
+		return "offstage"
+	if not owner.is_empty() and cid == owner:
+		return "owner"
+	if p.get("is_lover", false) == true:
+		return "lover"
+	if circle.has(cid):
+		return "circle"
+	return "known" if p.get("known", false) == true else "stranger"
+
+## 供 world.gd 使用的可选纯函数：从 ScheduleManager.daily_roam_plan 提取「此刻顺路到当前节点」的角色。
+## 只读每条记录的 node / start / end（读档 float 兼容转 int；start 含、end 不含），忽略其余键。
+## 兼容两种形状：{cid: 记录 或 [记录...]}；[ {cid|char_id|id: ..., node, start, end}, ... ]。
+static func roaming_here(plan: Variant, node: String, mins: int) -> Dictionary:
+	var out := {}
+	if node.is_empty():
+		return out
+	var pairs: Array = []
+	if plan is Dictionary:
+		var d: Dictionary = plan
+		for key: Variant in d:
+			var raw: Variant = d[key]
+			if raw is Array:
+				for r: Variant in raw:
+					pairs.append([_s(key), r])
+			else:
+				pairs.append([_s(key), raw])
+	elif plan is Array:
+		for r: Variant in plan:
+			var rd := _dict(r)
+			pairs.append([_s(rd.get("cid", rd.get("char_id", rd.get("id")))), r])
+	for pair: Array in pairs:
+		var pid: String = pair[0]
+		var rec := _dict(pair[1])
+		if pid.is_empty() or _s(rec.get("node")) != node:
+			continue
+		var st: Variant = rec.get("start")
+		var en: Variant = rec.get("end")
+		if _num(st) and _num(en) and int(st) <= mins and mins < int(en):
+			out[pid] = true
+	return out
+
+# ---------------------------------------------------------------------------
+# 抽签池
+# ---------------------------------------------------------------------------
+
+static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary, genders: Array) -> String:
 	var cond: Dictionary = card.when
 	if not card.enabled:
 		return "card_disabled"
+	# M4：亲密回合放行时只留已认证伴侣（is_lover，由 world.gd 的 lover_id / lover_ids / spouse_id / spouse_ids 判定）。
+	# 在场、同行、冷却、性别过滤等其余硬排除照常在下方生效。
+	if s.get("intimacy_partner_only", false) == true and (cid.is_empty() or p.get("is_lover", false) != true):
+		return "intimacy_partner_only"
+	var seasons := _list(cond.get("seasons"))
+	if not seasons.is_empty() and _s(_dict(s.get("world")).get("season")) not in seasons:
+		return "season"  # 季节未知（pending）时季节限定卡也不放行
+	var slot := _s(s.get("time_slot"))
+	for slots: Array in [_list(card.get("time_slots")), _list(cond.get("time_slots"))]:
+		if not slots.is_empty() and slot not in slots:
+			return "time_slot"
 	if s.total < int(b.card_until.get(card.id, -1)):
 		return "card_cooldown"
 	if cond.has("locations") and s.location not in cond.locations:
 		return "location"
 	if not cid.is_empty():
+		if p.get("enabled", true) != true:
+			return "char_disabled"
 		if cid == s.played or cid in s.companions or s.portraits.has(cid) or cid in s.departed:
 			return "cast_excluded"
 		if not s.can_arrive or s.reserved.has(cid):
 			return "arrival_unavailable"
 		if s.total < int(b.char_until.get(cid, -1)):
 			return "char_cooldown"
+		if not genders.is_empty() and gender_of(p.get("gender")) not in genders:
+			return "bath_gender"
+		var eligible := is_character_eligible(cid, card, s)
+		if not eligible.is_empty():
+			return eligible
 	if cond.has("ids") and cid not in cond.ids:
 		return "card_ids"
 	if cond.get("need_met", false) and not p.get("known", false):
@@ -142,6 +388,116 @@ static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String
 			return "card_tags"
 	return ""
 
+# ---------------------------------------------------------------------------
+# M2：未探索偏远区软压权
+# ---------------------------------------------------------------------------
+
+static func _f(v: Variant, fallback: float) -> float:
+	return float(v) if _num(v) else fallback
+
+## 标签自推导：命中的标签系数连乘后钳制；一个都没命中按 pending 规则回退中性 1.0。
+static func tag_factor(tags: Array, remote: Dictionary) -> float:
+	var table := _dict(remote.get("tag_factors"))
+	var f := 1.0
+	var hit := false
+	for t: Variant in tags:
+		if table.has(t) and _num(table[t]):
+			f *= float(table[t])
+			hit = true
+	if not hit:
+		return 1.0
+	return clampf(f, _f(remote.get("f_tags_min"), 0.0), _f(remote.get("f_tags_max"), INF))
+
+## remote 快照由 GensokyoDirector._remote_snapshot() 组装：store 配置 + visited_clusters + Phase 1B 异变上下文。
+## 返回 {"remote": bool, "mult": float, "cluster": String}。remote == true 表示「未踏足且未相识的偏远区角色」，
+## 只有这类角色参与远客封顶、远客冷却与来访理由。lore_mobility_floor >= 1 的设定特例（古明地恋）不算远客。
+##   m_explore = max(lore_floor, clamp(b_base × f_tags × m_crisis, m_floor, 1.0))
+##   m_crisis = crisis × (related_mult，仅异变中且所属区域在 related_clusters 内)
+static func remote_info(cid: String, p: Dictionary, remote: Dictionary) -> Dictionary:
+	var none := {"remote": false, "mult": 1.0, "cluster": ""}
+	if cid.is_empty() or remote.is_empty():
+		return none
+	var cluster := _s(_dict(remote.get("regions")).get(_s(p.get("bind_node")), ""))
+	if cluster.is_empty() or p.get("known", false) == true or _dict(remote.get("visited_clusters")).has(cluster):
+		return none
+	var lore := clampf(_f(_dict(remote.get("lore_mobility_floor")).get(cid), 0.0), 0.0, 1.0)
+	if lore >= 1.0:
+		return none
+	var crisis := maxf(_f(remote.get("crisis"), 1.0), 0.0)
+	if remote.get("incident_active", false) == true and cluster in _list(remote.get("related_clusters")):
+		crisis *= maxf(_f(remote.get("related_mult"), 1.0), 0.0)
+	var m := clampf(_f(remote.get("b_base"), 1.0) * tag_factor(_list(p.get("tags")), remote) * crisis,
+		clampf(_f(remote.get("m_floor"), 0.0), 0.0, 1.0), 1.0)
+	return {"remote": true, "mult": maxf(lore, m), "cluster": cluster}
+
+## 远客池占比上限：平时 cap_normal，异变期 cap_incident；钳到 [0, 0.95]。
+static func remote_cap(remote: Dictionary) -> float:
+	var key := "cap_incident" if remote.get("incident_active", false) == true else "cap_normal"
+	return clampf(_f(remote.get(key), 1.0), 0.0, 0.95)
+
+# ---------------------------------------------------------------------------
+# M1：统一可用性门控与世界状态软乘子
+# ---------------------------------------------------------------------------
+
+## 返回不可用原因，可用返回 ""。snap.ineligible 由 world.gd availability() 给出（只含探针已实锤的维度）；
+## 异变黑幕在这里结合卡面判断：卡面 allow_culprit == true 时放行。
+static func is_character_eligible(cid: String, card: Dictionary, s: Dictionary) -> String:
+	var why := _s(_dict(s.get("ineligible")).get(cid))
+	if not why.is_empty():
+		return why
+	var inc := _dict(_dict(s.get("world")).get("incident"))
+	if inc.get("active", false) == true and cid == _s(inc.get("culprit_id")) and card.get("allow_culprit", false) != true:
+		return "culprit"
+	return ""
+
+## 异变热度：age ≤ window 时为 boost；之后在 fade 天内线性回落到 1.0（fade = 0 则窗口一过即 1.0）。
+static func incident_heat(age: float, w: Dictionary) -> float:
+	var boost := _f(w.get("incident_boost"), 1.0)
+	var window := _f(w.get("incident_window_days"), 0.0)
+	var fade := _f(w.get("incident_fade_days"), 0.0)
+	if age <= window:
+		return boost
+	if fade <= 0.0 or age >= window + fade:
+		return 1.0
+	return boost + (1.0 - boost) * (age - window) / fade
+
+static func _incident_card(card: Dictionary, w: Dictionary) -> bool:
+	var tags := _list(w.get("incident_card_tags"))
+	for t: Variant in _list(_dict(card.get("when")).get("any_tags")):
+		if t in tags:
+			return true
+	return false
+
+## M_world = clamp(M_season × M_incident × M_rumor, m_min, m_max)。snap.world 为空（旧调用方）时恒 1.0。
+##   M_season ：卡面 season_affinity 命中 ×season_match，不命中 ×season_off；无此字段或季节 pending 为 1.0
+##   M_incident：异变活跃且卡面 when.any_tags 含 incident_card_tags 时 × incident_heat(age_days)
+##   M_rumor  ：候选角色持有 / 议论过某条活跃流言时 × rumor_holder_mult
+static func world_mult(card: Dictionary, cid: String, w: Dictionary) -> float:
+	if w.is_empty():
+		return 1.0
+	var m := 1.0
+	var affinity := _list(card.get("season_affinity"))
+	var season := _s(w.get("season"))
+	if not affinity.is_empty() and not season.is_empty():
+		m *= _f(w.get("season_match"), 1.0) if season in affinity else _f(w.get("season_off"), 1.0)
+	var inc := _dict(w.get("incident"))
+	if inc.get("active", false) == true and _incident_card(card, w):
+		m *= incident_heat(_f(inc.get("age_days"), 0.0), w)
+	if not cid.is_empty() and _dict(w.get("rumor_holders")).has(cid):
+		m *= _f(w.get("rumor_holder_mult"), 1.0)
+	return clampf(m, _f(w.get("m_min"), 0.0), _f(w.get("m_max"), INF))
+
+## M3 情绪 / 危机压制：只作用于 taste.card_ids 里的饮食卡。
+static func taste_suppress(card: Dictionary, affection: float, w: Dictionary) -> float:
+	var taste := _dict(w.get("taste"))
+	if card.get("id", "") not in _list(taste.get("card_ids")):
+		return 1.0
+	var inc := _dict(w.get("incident"))
+	var stage := int(_f(inc.get("stage"), 0.0)) if inc.get("active", false) == true else 0
+	if affection < 0.0 or stage >= int(_f(taste.get("suppress_stage"), 99.0)):
+		return clampf(_f(taste.get("suppress_mult"), 1.0), 0.0, 1.0)
+	return 1.0
+
 static func _skip(counts: Dictionary, why: String) -> void:
 	counts[why] = 1 + int(counts.get(why, 0))
 
@@ -151,36 +507,61 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 	ids.sort()  # JSON 对象的键顺序不参与抽签。
 	var hooks := hook_bonuses(s.get("hooks"), people)
 	var options: Dictionary = events.pool
+	var scene := scene_of(s)
+	var mults: Dictionary = SCENES[scene]
+	var roam := _dict(s.get("roaming_here"))
+	var circle := owner_circle(s, scene)
+	var owner := _s(s.get("room_owner_id")) if scene == "other_private" else ""
+	var genders := bath_genders(s)
+	var remote := _dict(s.get("remote"))
+	var remote_until := int(b.get("remote_until", -1))
+	var world := _dict(s.get("world"))
 	var candidates: Array[Dictionary] = []
 	var skipped := {}
 	var highest := -INF
 	for card: Dictionary in events.cards:
 		# 无署名场外动静只有一张签，不乘以全角色数，不占熟人或生面孔配额。
 		var targets: Array = [""] if card.type == "offstage" else ids
-		for cid: String in targets:
-			var p: Dictionary = people.get(cid, {})
-			var why := _blocked(s, b, card, cid, p)
+		for cid_raw: Variant in targets:
+			var cid := _s(cid_raw)
+			var p: Dictionary = people.get(cid_raw, {}) if not cid.is_empty() else {}
+			var why := _blocked(s, b, card, cid, p, genders)
 			if not why.is_empty():
 				_skip(skipped, why)
 				continue
-			var f := familiarity(p.get("memos", 0), options.familiarity_half)
-			var a: float = p.get("affection", 0.0)
-			var met: bool = p.get("known", false)
+			var far := remote_info(cid, p, remote)
+			if far.remote and s.total < remote_until:
+				_skip(skipped, "remote_cooldown")
+				continue
+			var memos_n := int(p.get("memos", 0)) if _num(p.get("memos", 0)) else 0
+			var deep_n := int(p.get("deep", 0)) if _num(p.get("deep", 0)) else 0
+			var f := familiarity(memos_n, options.familiarity_half)
+			var a: float = float(p.get("affection", 0.0)) if _num(p.get("affection", 0.0)) else 0.0
+			var met: bool = p.get("known", false) == true
 			var group := "offstage" if cid.is_empty() else "known" if met else "stranger"
-			var relation := tone(met, a, p.get("memos", 0), p.get("deep", 0))
+			var relation := tone(met, a, memos_n, deep_n)
 			var k: int = b.recent_cast.count(cid)
 			var recover := recovery(s.total, int(b.char_until.get(cid, -1)))
-			var decay := recover * pow(0.65, k)
+			var decay := recover * pow(STREAK_DECAY, k)
 			var w: float = card.base_weight
 			if not cid.is_empty():
 				w *= lerpf(options.familiarity_floor, 1.0, f) * (1.0 + 0.5 * clampf(a / 100.0, -1.0, 1.0))
 			w = modified_weight(w + hooks.get(cid, 0), card.weight_modifiers, p.get("tags", [])) * decay
+			var roaming: bool = not cid.is_empty() and roam.get(cid, false) == true
+			if roaming:
+				w *= ROAM_MULT
+			w *= float(far.mult)
+			var wm := world_mult(card, cid, world)
+			w *= wm * taste_suppress(card, a, world)
 			if w <= 0.0:
 				_skip(skipped, "zero_weight")
 				continue
 			highest = maxf(highest, card.salience)
+			var rel := relation_of(cid, p, owner, circle)
 			candidates.append({"card": card, "cid": cid, "name": p.get("name", ""), "group": group, "tone": relation,
 				"negative": a < 0, "f": f, "hooks": hooks.get(cid, 0), "k": k, "recovery": recover, "decay": decay,
+				"roam": roaming, "relation": rel, "scene_mult": float(mults[rel]),
+				"remote": far.remote, "explore": far.mult, "cluster": far.cluster, "world_mult": wm,
 				"budget": stay_budget(card.base_turns, p.get("trait_mult", 1.0), relation), "weight": w})
 	var known := 0.0
 	var strangers := 0.0
@@ -194,22 +575,62 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 			known += row.weight
 		elif row.group == "stranger":
 			strangers += row.weight
-	var cap := maxf(options.stranger_cap, 0.0)
-	var scale := minf(1.0, cap * known / strangers) if known > 0 and strangers > 0 else 1.0
+	var floor_w := floor_weight(options)
+	var bonus := early_bonus(people, scene)
+	var cap := maxf(options.stranger_cap, 0.0) + bonus
+	var reference := maxf(known, floor_w)
+	var scale := minf(1.0, cap * reference / strangers) if strangers > 0.0 else 1.0
 	var active := 0.0
+	var offstage := 0.0
 	for row: Dictionary in rows:
 		if row.group == "stranger":
 			row.weight *= scale
+		row["pre_scene"] = row.weight
+		row.weight *= row.scene_mult
 		active += row.weight
-	var share := clampf(options.idle_share, 0.0, 1.0)
-	# share=1 是直接判留白，不创造无穷大的权重。
-	var idle := active * share / (1.0 - share) if share < 1.0 else 0.0
+		if row.group == "offstage":
+			offstage += row.weight
+	# M2 远客池封顶：在场景乘子之后按最终结果占比封顶，参照含空签，远客独占池时也连续且不失控。
+	var remote_w := 0.0
+	for row: Dictionary in rows:
+		if row.remote:
+			remote_w += row.weight
+	var remote_scale := 1.0
+	if remote_w > 0.0:
+		var rcap := remote_cap(remote)
+		remote_scale = minf(1.0, rcap * (active - remote_w + floor_w) / ((1.0 - rcap) * remote_w))
+		if remote_scale < 1.0:
+			active -= remote_w * (1.0 - remote_scale)
+			for row: Dictionary in rows:
+				if row.remote:
+					row.weight *= remote_scale
+	var gate: float = gate_mult(_s(s.get("frequency")))
+	var p_roll: float = roll_chance(options.idle_share, mults.quiet, gate)
+	# idle / idle_only 保留 v1.0 键名供日志与旧调用方读取；idle 现在等于固定空签 W_floor。
 	return {"rows": rows, "known": known, "strangers": strangers, "scale": scale, "active": active,
-		"idle": idle, "idle_only": share == 1.0, "total": active + idle, "skipped": skipped}
+		"offstage": offstage, "scene": scene, "quiet": mults.quiet, "early_bonus": bonus, "gate_mult": gate, "p_roll": p_roll, "floor": floor_w,
+		"remote_weight": remote_w * remote_scale, "remote_scale": remote_scale,
+		"idle": floor_w, "idle_only": p_roll <= 0.0, "total": active + floor_w, "skipped": skipped}
 
-static func draw(pool: Dictionary, native_seed: int, force: bool = false, requested: String = "") -> Dictionary:
-	if pool.idle_only:
-		return {"reason": "idle_share"}
+## CK3 外门：独立子流，不消耗池内抽签的随机数。
+static func passes_gate(p_roll: float, native_seed: int) -> bool:
+	if p_roll >= 1.0:
+		return true
+	if p_roll <= 0.0:
+		return false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = native_seed
+	rng.state = rng.state ^ hash("gate")
+	return rng.randf() < p_roll
+
+## 返回 {"pick": row} 或 {"reason": "idle_share" | "gate" | "empty_pool" | "requested_card_ineligible" | "floor"}。
+## force 只供调试，跳过外门与空签；已进池的到场重试用 skip_gate，仍可能抽中空签。
+static func draw(pool: Dictionary, native_seed: int, force: bool = false, requested: String = "", skip_gate: bool = false) -> Dictionary:
+	if not force and not skip_gate:
+		if pool.idle_only:
+			return {"reason": "idle_share"}
+		if not passes_gate(float(pool.p_roll), native_seed):
+			return {"reason": "gate"}
 	var values: Array[float] = []
 	var choices: Array[Dictionary] = []
 	for row: Dictionary in pool.rows:
@@ -218,8 +639,9 @@ static func draw(pool: Dictionary, native_seed: int, force: bool = false, reques
 			choices.append(row)
 	if choices.is_empty():
 		return {"reason": "requested_card_ineligible" if force and not requested.is_empty() else "empty_pool"}
-	if not force and pool.idle > 0.0:
-		values.append(pool.idle)
+	var floor_w := float(pool.get("floor", 0.0))
+	if not force and floor_w > 0.0:
+		values.append(floor_w)
 	# 先按最大值等比归一，再下转 float32；整池极小的正权也不归零。
 	var largest: float = values.max()
 	var weights := PackedFloat32Array()
@@ -228,4 +650,11 @@ static func draw(pool: Dictionary, native_seed: int, force: bool = false, reques
 	var rng := RandomNumberGenerator.new()
 	rng.seed = native_seed
 	var i := rng.rand_weighted(weights)
-	return {"reason": "idle"} if i < 0 or i >= choices.size() else {"pick": choices[i]}
+	return {"reason": "floor"} if i < 0 or i >= choices.size() else {"pick": choices[i]}
+
+## 排查日志用：按最终权重降序取前 n 个候选（不改动池内顺序）。
+static func top_rows(pool: Dictionary, n: int = 3) -> Array:
+	var rows: Array = []
+	rows.assign(pool.get("rows", []))
+	rows.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.weight > y.weight or (x.weight == y.weight and str(x.card.id) + "|" + str(x.cid) < str(y.card.id) + "|" + str(y.cid)))
+	return rows.slice(0, maxi(0, n))

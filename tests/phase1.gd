@@ -153,6 +153,10 @@ func turn(data: Dictionary = {"narrative": "远处传来一阵脚步声。"}) ->
 	pb()
 	gs(data)
 
+func idle_turns(count: int) -> void:
+	for i: int in count:
+		turn()
+
 func note(payload: Dictionary) -> String:
 	var ctx: Array = payload.get("romance_and_memo_context", [])
 	return str(ctx.back()) if ctx.size() > 1 else ""
@@ -160,7 +164,7 @@ func note(payload: Dictionary) -> String:
 func budget(payload: Dictionary, term: String) -> void:
 	var text: String = note(payload)
 	var delta: int = JSON.stringify(payload).length() - JSON.stringify(BASE).length()
-	check(text.contains(term) and text.length() >= 200 and delta <= 500, "提示语义与实际增量：" + term)
+	check(text.contains(term) and text.length() >= 200 and delta <= 650, "提示语义与实际增量：" + term)
 	check(payload.player_action == BASE.player_action and payload.romance_and_memo_context[0] == "别的备注" and payload.affection_deltas == {}, "保留原协议")
 
 func clear_button() -> Button:
@@ -187,7 +191,7 @@ func mount_tests() -> void:
 	check(bus.hooks.is_empty(), "第一帧不挂")
 	await process_frame
 	await process_frame
-	check(bus.hooks.keys().size() == 2 and bus.hooks.gs[0] == director.name and bus.hooks.gs[2] >= 960 and bus.hooks.gs[2] <= 990, "模式 A 两钩子与优先级")
+	check(bus.hooks.keys().size() == 2 and bus.hooks.gs[0] == director.name and bus.hooks.pb[2] == 975 and bus.hooks.gs[2] == 1010, "模式 A 两钩子：GS 在名单锁 1000 之后")
 	var panel := right.get_node_or_null("GensokyoDirectorCard") as Panel
 	check(root.get_meta("_gensokyo_director_cfg").debug_force_next == false, "强制默认为关")
 	check(panel != null and panel.clip_contents and right.get_child_count() == 1 and clear_button() != null, "RightPanel 仅一个剪裁面板，含紧急按钮")
@@ -206,7 +210,7 @@ func turn_tests() -> void:
 	var disk: String = FileAccess.get_file_as_string(filename("state.json"))
 	gs({"force_move_to": "x"})
 	check(schedule.arrivals == [[CID]] and records().size() == 1 and FileAccess.get_file_as_string(filename("state.json")) == disk, "同令牌二入不清场、不重拉、不双扣")
-	check(slot().get("next_eligible_total_mins") == 2100 and slot().get("recent_cast") == [CID], "绝对冷却与最近出场落盘")
+	check(records()[0].idle_base == 0 and records()[0].idle_ticks == [] and director.get_ui_snapshot().cooldown_remaining_turns == 5 and slot().char_until[CID] == 2100 and slot().get("recent_cast") == [CID], "触发归零、尚欠五轮，个人分钟与最近出场落盘")
 	check(slot().get("visitors", {}).has(CID) and world.active_portraits == {}, "只记导演账本，不碰立绘")
 	var button: Button = clear_button()
 	check(not button.disabled, "拉人后紧急按钮立即可点，无需等下一次轮询")
@@ -219,6 +223,7 @@ func turn_tests() -> void:
 	check(pb() == BASE and world.memory_hooks.is_empty(), "退场只提示一次，不写记忆")
 	gs()
 	force(SOUND)
+	idle_turns(3)  # 退场后的前两轮已在上面结算。
 	world.time_mins = 660
 	turn()
 	check(records().size() == 2 and schedule.arrivals.size() == 1, "场外卡不拉人")
@@ -230,8 +235,8 @@ func guard_tests() -> void:
 		["character_created", false, {}], ["", null, {"narrative": "  "}], ["", null, {"narrative": "抱歉，我无法生成这段内容。"}],
 		["", null, {"trigger_danmaku": {}}], ["", null, {"ending_and_special_triggers": {"is_game_over": true}}],
 		["", null, {"ending_and_special_triggers": {"trigger_ending": "end"}}], ["", null, {"ending_and_special_triggers": {"trigger_special_scene": {"id": 1}}}],
-		["", null, {"family_updates": {"reproductive_intimacy": true}}], ["current_sub_spot", "卧室", {}], ["current_node", "test_inner", {}],
-		["active_portraits", {"a": 1, "b": 1, "c": 1}, {}], ["", null, {"voluntary_move_to": "桥头"}], ["", null, {"force_move_to": "桥头"}],
+		["", null, {"family_updates": {"reproductive_intimacy": true}}],
+		["active_portraits", {"a": 1, "b": 1, "c": 1, "d": 1, "e": 1}, {}], ["", null, {"voluntary_move_to": "桥头"}], ["", null, {"force_move_to": "桥头"}],
 		["time_mins", null, {}], ["day", -1, {}], ["recent_history", {}, {}], ["companion_ids", null, {}], ["active_portraits", [], {}],
 		["played_canon_id", CID, {}], ["companion_ids", [CID], {}], ["active_portraits", {CID: "立绘"}, {}]]
 	for c: Array in cases:
@@ -244,6 +249,13 @@ func guard_tests() -> void:
 		data.merge(c[2], true)
 		turn(data)
 		check(schedule.arrivals.is_empty() and records().is_empty() and root.get_meta("_gensokyo_director_cfg").debug_force_next, "红线或硬排除：%s %s" % [c[0], c[2].keys()])
+	for location: Array in [["current_sub_spot", "卧室"], ["current_node", "test_inner"]]:
+		fresh()
+		force()
+		world.set(location[0], location[1])
+		await mount()
+		turn()
+		check(schedule.arrivals == [[CID]] and records().size() == 1, "无亲密红线时，房间名或地点显示名不再硬拦")
 	fresh()
 	force()
 	await mount()
@@ -276,6 +288,7 @@ func load_tests() -> void:
 	force(SOUND)
 	await mount()
 	turn()
+	idle_turns(5)
 	world.recent_history.append("后来")
 	world.time_mins = 660
 	force()
@@ -286,7 +299,7 @@ func load_tests() -> void:
 	force(SOUND)
 	turn()
 	check(director.get("_world_epoch") == epoch + 1 and records().size() == 1 and records()[0].hist_len == 1 and slot().recent_cast.is_empty(), "同分钟仅按历史长度撤销未来并作废在途回合")
-	check(slot().next_eligible_total_mins == 2100 and schedule.scene_presence_overrides.keys() == ["other"], "恢复过去的冷却，清掉临时来访")
+	check(records()[0].idle_ticks.size() == 5 and director.get_ui_snapshot().cooldown_remaining_turns == 0 and schedule.scene_presence_overrides.keys() == ["other"], "恢复过去已走完的冷却，清掉未来的临时来访")
 	turn()
 	check(records().size() == 2, "读档回合让路，下一合法回合可用")
 	world.time_mins = 500
@@ -355,6 +368,7 @@ func disable_tests() -> void:
 	force()
 	await mount()
 	turn()
+	budget(pb(), "cast_sync_cast")  # 先开场，本用例才应当给出离场提示。
 	var b: Button = clear_button()
 	await process_frame
 	var card := right.get_node("GensokyoDirectorCard") as Panel
@@ -396,6 +410,7 @@ func file_tests() -> void:
 	force()
 	await mount()
 	turn()
+	pb()
 	director.free()
 	await mount()
 	turn()
@@ -425,24 +440,28 @@ func file_tests() -> void:
 	group("文件自愈、重启恢复、日志轮转与拉人失败")
 
 func pace_tests() -> void:
-	for pace: Array in [["low", 360, 1], ["medium", 180, 2], ["high", 90, 3]]:
+	for pace: Array in [["low", 8, 1], ["medium", 5, 2], ["high", 3, 3]]:
 		fresh()
 		force(SOUND, pace[0])
 		await mount()
+		if pace[0] == "low":
+			idle_turns(3)
 		for i: int in range(pace[2]):
-			world.time_mins = 480 + i * int(pace[1])
+			world.time_mins = 480 + i * 100  # 单卡仍需 90 游戏分钟。
 			force(SOUND, pace[0])
 			turn()
-			check(records().size() == i + 1 and slot().next_eligible_total_mins == 1440 + world.time_mins + int(pace[1]), "各档精确合法边界")
-			world.time_mins += int(pace[1]) - 1
+			check(records().size() == i + 1 and director.get_ui_snapshot().cooldown_remaining_turns == pace[1], "各档命中后设置精确空闲回合")
 			force(SOUND, pace[0])
-			turn()
-			check(records().size() == i + 1 and root.get_meta("_gensokyo_director_cfg").debug_force_next, "强制不绕过冷却")
-		world.time_mins += 1
+			idle_turns(pace[1])
+			check(records().size() == i + 1 and director.get_ui_snapshot().cooldown_remaining_turns == 0 and root.get_meta("_gensokyo_director_cfg").debug_force_next, "强制不绕过冷却，最后一个空闲回合也不触发")
+		world.time_mins += 100
 		turn()
 		check(records().size() == int(pace[2]), "同日额度不超支")
 		world.day = 2
 		world.time_mins = 0
+		if pace[0] == "low":
+			idle_turns(3)
+			check(records().size() == int(pace[2]), "低频跨日保留三个空闲回合，不能抢晨签")
 		turn()
 		check(records().size() == int(pace[2]) + 1, "零点后按游戏日结算")
 	fresh()
@@ -454,11 +473,11 @@ func pace_tests() -> void:
 	world.time_mins = 49
 	force(SOUND, "high")
 	turn()
-	check(records().size() == 1, "跨过零点不提前解除冷却")
+	check(records().size() == 1 and director.get_ui_snapshot().cooldown_remaining_turns == 0, "跨日全局计数归零，但不能提前解除单卡分钟锁")
 	world.time_mins = 50
 	turn()
 	check(records().size() == 2, "跨日冷却恰满时放行")
-	group("低中高三档绝对分钟冷却与每日上限")
+	group("三档空闲回合、单卡分钟边界与每日上限")
 
 func ownership_tests() -> void:
 	fresh()
@@ -466,6 +485,7 @@ func ownership_tests() -> void:
 	await mount()
 	turn()
 	var original: Dictionary = schedule.scene_presence_overrides.duplicate(true)
+	budget(pb(), "cast_sync_cast")  # 要读回的是已出场、尚未退场的那个时刻。
 	world.recent_history.append("后一天的来信")
 	world.time_mins += 20
 	turn({"narrative": "她挥挥手走远了。", "chat_flow_control": {"departed_chars": [CID]}})
@@ -477,9 +497,11 @@ func ownership_tests() -> void:
 	check(schedule.scene_presence_overrides.keys() == ["other"] and records().size() == 1 and slot().visitors.is_empty(), "读回离场前存档：清已恢复的本人条目，保留额度")
 	check(pb() == BASE, "读档清场提示不重放")
 	gs()
+	idle_turns(4)
 	world.time_mins += 180
 	force()
 	turn()
+	check(slot().visitors.has(CID) and schedule.arrivals.size() == 2, "接管测试前角色确已再次到场")
 	schedule.scene_presence_overrides[CID] = {"node": "外部接管"}
 	var b: Button = clear_button()
 	b.pressed.emit()
@@ -489,6 +511,7 @@ func ownership_tests() -> void:
 	force()
 	await mount()
 	turn()
+	pb()
 	var table: Dictionary = schedule.scene_presence_overrides
 	schedule.scene_presence_overrides = table.duplicate(true)
 	force(SOUND)
@@ -500,6 +523,7 @@ func ownership_tests() -> void:
 	await mount()
 	turn()
 	# 在临时文件的位置放目录，制造真实打开失败，不改权限也不碰外部目录。
+	idle_turns(5)
 	world.time_mins += 180
 	force()
 	check(DirAccess.make_dir_absolute(filename("state.json.tmp")) == OK, "制造原子写失败")
@@ -523,6 +547,7 @@ func ownership_tests() -> void:
 	await mount()
 	turn()
 	var counter: int = schedule.arrivals.size()
+	pb()
 	schedule.free()
 	var incomplete: Node = Node.new()
 	incomplete.name = "ScheduleManager"
@@ -534,6 +559,7 @@ func ownership_tests() -> void:
 	force()
 	await mount()
 	turn()
+	budget(pb(), "cast_sync_cast")
 	schedule.scene_presence_overrides.erase(CID)
 	budget(pb(), "刚刚已告辞")
 	check(slot().visitors.is_empty() and records().size() == 1, "原生日程自行移除覆盖时不留幽灵账本")
@@ -657,6 +683,7 @@ func arrival_table_tests() -> void:
 	world.scene_presence_overrides = {"other_gs": true}
 	await mount()
 	turn()
+	pb()
 	var sm_copy := schedule.scene_presence_overrides.duplicate(true)
 	var gs_copy: Dictionary = world.scene_presence_overrides.duplicate(true)
 	director.free()
@@ -670,6 +697,8 @@ func arrival_table_tests() -> void:
 	turn()
 	var legacy := state()
 	legacy.worlds[director.get("_world_key")].records[0].erase("presence_sources")
+	legacy.worlds[director.get("_world_key")].records[0].erase("pending")
+	legacy.worlds[director.get("_world_key")].records[0]["opened"] = {"total_mins": 1920, "hist_len": 1}
 	put_file(filename("state.json"), JSON.stringify(legacy))
 	var other_copy: Dictionary = schedule.scene_presence_overrides.duplicate(true)
 	world.scene_presence_overrides = other_copy
@@ -689,13 +718,13 @@ func arrival_table_tests() -> void:
 func boundary_tests() -> void:
 	for route: String in ["node", "voluntary_move_to", "force_move_to", "monitor"]:
 		fresh()
-		force()
+		config({"arrival_draw": false, "debug_force_next": true, "debug_card_id": VISIT, "frequency": "medium"})
 		world.recent_history = ["合成开场", 2, 3, 4, 5]
 		await mount()
 		turn()
 		var epoch: int = director.get("_world_epoch")
 		var table := schedule.scene_presence_overrides
-		force(SOUND)
+		config({"arrival_draw": false, "debug_force_next": true, "debug_card_id": SOUND, "frequency": "medium"})
 		pb()
 		world.time_mins += 180
 		world.recent_history = ["合成移动回合"]
@@ -713,13 +742,15 @@ func boundary_tests() -> void:
 		check("skip R7 moved pool=not_evaluated" in last_log_line() and director.get("_world_epoch") == epoch, "移动优先、不换代：" + route)
 		check(records().size() == 1 and records()[0].hist_len == 5 and not "trim_future" in FileAccess.get_file_as_string(filename("debug.log")), "不误裁移动前记录：" + route)
 		check(not table.has(CID) and schedule.scene_presence_overrides.has(CID) == (route == "node") and slot().get("visitors", {}).is_empty() and root.get_meta("_gensokyo_director_cfg").debug_force_next, "移动精确清场、保留外部覆盖，不抽卡：" + route)
+		idle_turns(5)
 		turn()
-		check(records().size() == 2 and records()[1].card == SOUND, "移动后的正常回合可触发：" + route)
+		check(records().size() == 2 and records()[1].card == SOUND, "移动后保留冷却，走完后的正常回合可触发：" + route)
 	for boundary: String in ["短历史", "倒退", "轮询已处理", "轮询中有在途"]:
 		fresh()
 		force(SOUND)
 		await mount()
 		turn()
+		idle_turns(5)
 		world.time_mins += 180
 		world.recent_history = ["开场", 2, 3, 4, 5]
 		force()

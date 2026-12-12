@@ -58,9 +58,17 @@ func controls() -> void:
 	var count: Label = ui.get("_count_val_lbl")
 	var status: Label = ui.get("_next_val_lbl")
 	var clear: Button = ui.get("_clear_btn")
+	var real: Dictionary = director.get_ui_snapshot()
+	for example: Array in [[false,false,2,true,3,"--"],[true,false,2,true,3,"访客在场"],
+		[true,false,2,false,3,"已暂停"],[true,true,2,false,3,"今日已满"],
+		[true,true,0,false,3,"余 3 回合"],[true,true,0,false,0,"就绪"]]:
+		ui.sync_ui(main, real.merged({"character_created":example[0],"enabled":example[1],"today_count":example[2],
+			"daily_cap":2,"has_active_visitors":example[3],"cooldown_remaining_turns":example[4]}, true))
+		check(status.text == example[5], "可见状态及优先级：" + example[5])
+	ui.sync_ui(main, real)
 	check(card.is_visible_in_tree() and card.size.x == 210 and card.custom_minimum_size.x == 0.0, "210 像素侧栏不被面板撑宽")
 	check(card.is_ancestor_of(count) and card.is_ancestor_of(status) and count.is_visible_in_tree() and status.is_visible_in_tree(), "次数与状态由面板内可见的只读 Label 显示")
-	check(master.text == "已启用" and status.text == "已就绪" and count.text == "0 / 2", "首挂显示真实就绪与默认额度")
+	check(master.text == "已启用" and status.text == "就绪" and count.text == "0 / 2", "首挂显示真实就绪与默认额度")
 	check(clear.disabled and clear.text == "清空临时在场", "空来访栏清场按钮置灰")
 	var empty_state: String = FileAccess.get_file_as_string(filename("state.json"))
 	emit_click(clear)
@@ -71,7 +79,7 @@ func controls() -> void:
 		check(button.text == preset[1] and button.tooltip_text.contains("每日上限 %d 次" % preset[2]), "频率控件保留标签与说明：" + preset[0])
 		emit_click(button)
 		check(config_options().frequency == preset[0] and root.get_meta("_gensokyo_director_cfg").frequency == preset[0] and director.call("get_ui_snapshot").frequency == preset[0], "点击频率写盘、更新 meta 和快照：" + preset[0])
-		check(count.text == "0 / %d" % preset[2] and status.text == "已就绪", "频率变更立即刷新只读额度：" + preset[0])
+		check(count.text == "0 / %d" % preset[2] and status.text == ("余 3 回合" if preset[0] == "low" else "就绪"), "切换频率立即反映新日门槛与额度：" + preset[0])
 	group("右侧挂载、就绪、置灰按钮与低中高频率")
 
 func visitor_and_visibility() -> void:
@@ -85,19 +93,19 @@ func visitor_and_visibility() -> void:
 	turn()
 	check(schedule.arrivals == [[CID]] and world.scene_presence_overrides.has(CID) and schedule.scene_presence_overrides.has(CID), "真实回合在两张覆盖表迎来导演来访者")
 	check(visitor.is_visible_in_tree() and visitor.text == "临时来访：射命丸文" and badge.text == "访·射命丸文", "到场立即显示来访名牌及角标")
-	check(not clear.disabled and clear.text == "清空临时在场（1）" and count.text == "1 / 2" and status.text == "第1日 11:00 · 余180分", "到场立即解锁清场并显示绝对冷却和次数")
+	check(not clear.disabled and clear.text == "清空临时在场（1）" and count.text == "1 / 2" and status.text == "访客在场", "到场立即解锁清场并显示访客在场和次数")
 	world.time_mins += 1
 	director.call("_monitor")
-	check(status.text == "第1日 11:00 · 余179分", "轮询跟随游戏时间更新只读冷却")
-	check(director.call("set_frequency", "low") and count.text == "1 / 1" and status.text == "今日已达上限", "外部设置档位也立即刷新，达到日上限优先于冷却")
-	check(director.call("set_frequency", "medium") and count.text == "1 / 2" and status.text == "第1日 11:00 · 余179分", "恢复档位立即离开日上限态")
+	check(status.text == "访客在场", "仅推进游戏分钟不改变回合制状态")
+	check(director.call("set_frequency", "low") and count.text == "1 / 1" and status.text == "访客在场", "外部设置档位也立即刷新，日上限只由计数显示，不掩盖在场状态")
+	check(director.call("set_frequency", "medium") and count.text == "1 / 2" and status.text == "访客在场", "恢复档位时额度和在场状态独立")
 	# 模拟名单锁与主场景已经把来访者画上舞台。
 	world.active_portraits[CID] = "正常"
 	main._last_portraits[CID] = "惊讶"
 	await process_frame
 	emit_click(master)
 	check(config_options().enabled == false and root.get_meta("_gensokyo_director_cfg").enabled == false, "实际点击总开关持久暂停并同步 meta")
-	check(card.is_visible_in_tree() and master.text == "已暂停" and status.text == "导演已暂停" and not clear.disabled, "暂停只改变状态，不藏面板，也不锁清场")
+	check(card.is_visible_in_tree() and master.text == "已暂停" and status.text == "访客在场" and not clear.disabled, "暂停只改变状态，不藏面板，也不锁清场")
 	director.call("set_external_hide_ui", true)
 	check(not card.is_visible_in_tree(), "外部隐藏同步生效，不等下一帧或轮询")
 	director.call("set_external_hide_ui", false)
@@ -124,7 +132,7 @@ func visitor_and_visibility() -> void:
 	check(world.scene_presence_overrides == GS_OTHER and schedule.scene_presence_overrides == SM_OTHER, "暂停时点击只移除两张表中的导演来访者")
 	check(world.active_portraits == GS_PORTRAITS and main._last_portraits == STAGE_PORTRAITS, "只清导演立绘，保留非导演 NPC")
 	check(main.refreshes == 1 and main.rendered_portraits == STAGE_PORTRAITS and main.active_at_refresh == GS_PORTRAITS, "清场后立即调用舞台刷新且只调用一次")
-	check(slot().visitors.is_empty() and records()[0].has("left") and clear.disabled and not visitor.is_visible_in_tree(), "清场写盘，立即禁用按钮和隐藏来访名牌")
+	check(slot().visitors.is_empty() and records()[0].has("left") and clear.disabled and not visitor.is_visible_in_tree() and status.text == "已暂停", "清场写盘，立即禁用按钮、隐藏名牌并恢复暂停态")
 	check(feedback.is_visible_in_tree() and feedback.text == "已请离：射命丸文" and badge.text == "已暂停", "显示清场内联反馈并恢复暂停角标")
 	# 前端按系统单调时钟过期，不使用受帧差钳制的 SceneTree 定时器。
 	var deadline := Time.get_ticks_msec() + 3650

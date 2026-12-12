@@ -51,6 +51,8 @@ func run() -> void:
 	var gs := Host.World.new()
 	gs.name = "GameState"
 	gs.scene_presence_overrides = {"other_gs": {"node": "合成的外部安排"}}
+	gs.day = 4.0
+	gs.time_mins = 740.0
 	gs.recent_history = [1, 2, 3, 4, 5]
 	root.add_child(gs)
 	var db := Host.Cards.new()
@@ -88,6 +90,7 @@ func run() -> void:
 		print("FAIL 包内脚本未接入总线")
 		quit(1)
 		return
+	check(mm.hooks.pb[2] == 975 and mm.hooks.gs[2] == 1010, "成品实际注册 PB 975 / GS 1010")
 	var card := right.get_node_or_null("GensokyoDirectorCard") as Panel
 	check(card != null and right.get_child_count() == 1 and card.get_class() == "Panel" and card.clip_contents and card.is_visible_in_tree(), "成品面板正确挂入 RightPanel")
 	var ui: RefCounted = node.get("_ui") if card != null else null
@@ -96,6 +99,8 @@ func run() -> void:
 	if failures:
 		quit(1)
 		return
+	var snapshot: Dictionary = node.get_ui_snapshot()
+	check(snapshot.cur_day == 4 and snapshot.cur_time_mins == 740 and snapshot.cur_total_mins == 6500, "成品用整数值浮点时钟采样面板")
 	var clear: Button = ui.get("_clear_btn")
 	check(clear.disabled, "成品空来访时清场置灰")
 	mm.hooks.pb[1].call({}, "")
@@ -109,10 +114,14 @@ func run() -> void:
 	mm.hooks.gs[1].call({"narrative":"走到桥边。"})
 	check(gs.scene_presence_overrides.keys() == ["other_gs"] and node.get("_world_epoch") == epoch, "成品换图只清来访者且不换代")
 	var log_text := FileAccess.get_file_as_string(isolated.path_join("gensokyo_director_debug.log"))
+	check("floor=40.000" in log_text and "scene=public" in log_text and "p_roll=" in log_text, "包内引擎的固定空签、场景与外门进入真实日志")
+	check("early_bonus=1.200" in log_text and "p_roll=0.3300" in log_text, "成品公共区开局有破冰加成，实际外门使用原生 0.67")
 	check("sm_tbl=false sm_has=false sm_n=0 gs_tbl=true gs_has=true gs_n=2 same_tbl=false" in log_text, "成品输出双表诊断")
-	check("skip R7 moved pool=not_evaluated" in log_text and not "trim_future" in log_text, "成品换区缩短历史不裁记录")
+	check("cleanup move" in log_text and "skip visitor_departed pool=not_evaluated" in log_text and not "trim_future" in log_text, "成品换区缩短历史不裁记录")
 	for kind: String in ["events", "characters", "state"]:
 		check(FileAccess.file_exists(isolated.path_join("gensokyo_director_%s.json" % kind)), "成品生成双包与账本")
+	gs.day += 1
+	check(node.set_frequency("low") and ui.get("_next_val_lbl").text == "余 3 回合", "成品低频新日将已累计五回合显示为余三回合")
 	node.free()
 	check(mm.hooks.is_empty(), "成品卸载注销钩子")
 	await process_frame

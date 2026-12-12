@@ -69,6 +69,7 @@ func visit_fixture() -> void:
 	turn()
 	check(schedule.arrivals == [[CID]] and world.scene_presence_overrides.has(CID) and schedule.scene_presence_overrides.has(CID), "生产钩子已在两张覆盖表拉人")
 	check(world.active_portraits == GS_PORTRAITS and main._last_portraits == STAGE_PORTRAITS and main.refreshes == 0, "正常到场不写两处立绘或调用刷新")
+	budget(pb(), "cast_sync_cast")
 	# 模拟名单锁和主场景已将来访者画上舞台；导演并不参与这一步。
 	world.active_portraits[CID] = "正常"
 	main._last_portraits[CID] = "惊讶"
@@ -102,8 +103,9 @@ func expect_snapshot(changes: Dictionary, label: String) -> void:
 	var expected := {
 		"enabled": true, "f12_enabled": true, "hidden_by_framework": false, "character_created": false,
 		"frequency": "medium", "today_count": 0, "daily_cap": 2, "cur_day": 0, "cur_time_mins": 0,
-		"cur_total_mins": 0, "next_eligible_total_mins": 0, "cooldown_remaining_mins": 0,
+		"cur_total_mins": 0, "next_eligible_total_mins": 0, "cooldown_remaining_mins": 0, "cooldown_remaining_turns": 0,
 		"next_eligible_day": 0, "next_eligible_time_mins": 0, "active_visitors": [], "has_active_visitors": false,
+		"last_skip": "",
 	}.merged(changes, true)
 	var actual: Dictionary = director.call("get_ui_snapshot")
 	check(actual == expected, "快照精确键和值：" + label)
@@ -131,10 +133,9 @@ func snapshots() -> void:
 	expect_snapshot({"character_created": true, "cur_day": 1, "cur_time_mins": 1400, "cur_total_mins": 2840}, "已创角未触发")
 	turn()
 	var cooling := {"character_created": true, "today_count": 1, "cur_day": 1, "cur_time_mins": 1400,
-		"cur_total_mins": 2840, "next_eligible_total_mins": 3020, "cooldown_remaining_mins": 180,
-		"next_eligible_day": 2, "next_eligible_time_mins": 140,
+		"cur_total_mins": 2840, "cooldown_remaining_turns": 5,
 		"has_active_visitors": true, "active_visitors": [{"cid": CID, "name": "射命丸文"}]}
-	expect_snapshot(cooling, "触发后来访、冷却跨午夜")
+	expect_snapshot(cooling, "触发后来访、回合冷却待退场")
 	var copy: Dictionary = director.call("get_ui_snapshot")
 	copy.active_visitors[0].name = "被调用方改写的副本"
 	copy.active_visitors.clear()
@@ -145,17 +146,17 @@ func snapshots() -> void:
 	var meta: Dictionary = root.get_meta("_gensokyo_director_cfg").duplicate()
 	var log_text: String = FileAccess.get_file_as_string(filename("debug.log"))
 	var epoch: int = director.get("_world_epoch")
-	expect_snapshot(cooling.merged({"cur_day": 2, "cur_time_mins": 30, "cur_total_mins": 2910, "today_count": 0, "cooldown_remaining_mins": 110}, true), "新一日、未结算，返回值不外泄引用")
+	expect_snapshot(cooling.merged({"cur_day": 2, "cur_time_mins": 30, "cur_total_mins": 2910, "today_count": 0, "cooldown_remaining_turns": 0}, true), "新一日、未结算，返回值不外泄引用")
 	check(director.get("_world_epoch") == epoch and FileAccess.get_file_as_string(filename("state.json")) == disk and FileAccess.get_file_as_string(filename("debug.log")) == log_text and root.get_meta("_gensokyo_director_cfg") == meta, "快照不观察世界、不刷盘、不记日志、不动 meta")
 	fresh()
 	force(SOUND, "low")
 	await mount()
+	idle_turns(3)
 	turn()
 	world.time_mins = 841
 	var at_cap := {"character_created": true, "frequency": "low", "daily_cap": 1, "today_count": 1,
-		"cur_day": 1, "cur_time_mins": 841, "cur_total_mins": 2281, "next_eligible_total_mins": 2280,
-		"next_eligible_day": 1, "next_eligible_time_mins": 840}
-	expect_snapshot(at_cap, "冷却已过，今日额度已用完")
+		"cur_day": 1, "cur_time_mins": 841, "cur_total_mins": 2281, "cooldown_remaining_turns": 8}
+	expect_snapshot(at_cap, "未经过空闲回合，今日额度已用完")
 	check(director.call("set_director_enabled", false), "为暂停后的冷启动落盘")
 	disk = FileAccess.get_file_as_string(filename("state.json"))
 	log_text = FileAccess.get_file_as_string(filename("debug.log"))
@@ -216,7 +217,7 @@ func frequency_and_config_failure() -> void:
 	bus.disabled = true
 	await mount()
 	expect_snapshot({"enabled": false, "f12_enabled": false, "character_created": true,
-		"frequency": "low", "daily_cap": 1, "cur_day": 1, "cur_time_mins": 480, "cur_total_mins": 1920}, "F12 冷启动仍反映已存用户偏好")
+		"frequency": "low", "daily_cap": 1, "cur_day": 1, "cur_time_mins": 480, "cur_total_mins": 1920, "cooldown_remaining_turns": 3}, "F12 冷启动只读显示日初低频差三回合")
 	check(not root.has_meta("_gensokyo_director_cfg") and right.get_child_count() == 0, "F12 冷启动不挂面板、不写 meta")
 	bus.disabled = false
 	for pair: Array in [["low", 1], ["medium", 2], ["high", 3]]:

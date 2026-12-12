@@ -46,6 +46,11 @@ class World extends Node:
 	var char_episodic_memos: Variant = {}
 	var char_deep_events: Variant = {}
 	var affection: Variant = {}
+	var lover_id: String = ""
+	var lover_ids: Array = []
+	var spouse_id: String = ""
+	var spouse_ids: Array = []
+	var danmaku_state: Dictionary = {}
 
 	func get_location_display_name(id: String) -> String:
 		return "馆主私室" if id == "test_inner" else id
@@ -67,6 +72,10 @@ class ScheduleAPI extends Node:
 class Schedule extends ScheduleAPI:
 	var scene_presence_overrides: Dictionary = {"other": {"node": "外部安排"}}
 	var write_sm: bool = true
+	var daily_roam_plan: Dictionary = {}
+	var active_rumors: Array = []
+	var sick_npcs: Dictionary = {}
+	var grudge_npcs: Array = []
 
 	func try_sync_npc_arrival(ids: Array[String]) -> Variant:
 		var reply: Variant = super(ids)

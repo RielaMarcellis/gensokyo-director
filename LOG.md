@@ -2,6 +2,12 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-12 | v1.2 UX 体验修补合入、Godot 回归与重打包（12 套 69,559 + 隔离冒烟 22 全绿，PCK SHA256 `5fff6774a1b6f347bd8b8df384f13eb585caccd80063398e2af4e34139362fdd`） | 已验收收口（v1.2.0） |
+| 2026-12-12 | v1.2 Phase 3 本地合入、真实存档拟合与实机回归 | 已并入 v1.2.0 收口 |
+| 2026-12-12 | v1.1 联合盲审一次性修复与最终收口 | 待本人核验 |
+| 2026-12-12 | v1.1 模块 ② 合入与全量验收收口 | 本地验收通过；待本人核验 |
+| 2026-12-12 | v1.1 B 批 · ④备注、①底盘与无头回归 | 待本人核验；GS 优先级 1 项未过 |
+| 2026-12-11 | v1.1 批次 A · 云端同步、③卡包、⑤世界快照 | 已验收 |
 | 2026-12-10 | v1.0 内容补全与 v1.1 前置探针 | 待本人核验 |
 | 2026-12-10 | Phase 3 · 盲审 5 项修复与成品 PCK | 已验收收口（v1.0，`68b5148`） |
 | 2026-12-10 | Phase 3 · 前端接线、全量真测与成品 PCK | 待本人核验 |
@@ -9,6 +15,308 @@
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-12 | v1.2 Phase 3 本地合入、真实存档拟合与实机回归（L3）
+
+**本地执行通过：既有 11 套 72,720/72,720，新增 v1.2 实测 63/63；真实存档拟合全部护栏达标，常数锁定；最终 PCK 221,118 字节，SHA256 `235451bd81139f8ff2c273b951010f65d95dcc35a1b1ce0030c6dc33ffbe985d`，成品冒烟 22/22。本人批准：待本人核验。** 本轮未降低既有通过标准；只按 v1.2 规格更新了公共区拥挤门槛、`_try_event` 签名与测试宿主字段。
+
+- 合入：8 个 `.gd` + 更新版 `card_tester.py`；`pack_pck.py` 补入两个 taste 脚本；`director_ui.gd` 零改动。修了一处 `store.gd:724` 的 GDScript 类型推断编译阻断（修复前 76/172，修复后 406/406），并把首次 apply 静默漏掉的两个文件补齐。
+- 实测：10 项 v1.2 清单见 [Phase 3 报告](research/v1_2_phase3_codex_report.md)。第 5 项实机 `mapped=32/74`（当前 CardDB 45 人，32 为交集，42 条外部条目不在本机阵容）；第 9 项纯逻辑通过，无头主菜单会话无法完成立绘提前弹出的实机观察，留待人工实机复核。
+- 拟合：low/medium/high 混合日均 0.997 / 1.919 / 2.593；远客平时 0.93%、异变 1.58%；世界乘子 1.495；饮食压制 0.5/0.5/1.0。全部达标，未调常数。
+- 隐私：最终 PCK 0；仓库与历史只有 `AGENTS.md` 规则正文的 2 处凭据文件名示例，属规则措辞，不是路径/凭据/存档内容；未改规则、未改写历史。
+- 改动范围（相对任务前工作树）：`mods/autoloads/GensokyoDirector.gd`、`mods/gensokyo_director/{director_content,director_engine,notes,store,world}.gd`、新增 `taste_bridge.gd` / `taste_fallback_db.gd`、`tools/gensokyo_director_card_tester.py`、`tools/pack_pck.py`、`tests/host.gd`、`tests/phase1.gd`、`tests/sim_1000.gd`、`tests/batch_a_world.gd`、`tests/batch_b_state.gd`、`tests/module7.gd`、`tests/module7_oracle.py`、新增 `tests/fixtures/` 与 `tests/v1_2_phase3.gd`、`research/v1_2_phase3_codex_report.md`。
+- `git diff --name-only`（相对 `HEAD 82b17a3`）另有任务前的 v1.1 未提交改动：`LOG.md`、`SPEC.md`、`director_ui.gd`、`tests/pck_smoke.gd`、`tests/phase2.gd`、`tests/phase3_backend.gd`、`tests/phase3_ui.gd`。`director_ui.gd` 本轮哈希未变（`c63a787e…`），不是本轮改的。
+- 未提交、未改 `README.md`；等本人核验后再提交、更新 README 与云盘归档。
+
+## 2026-12-12 | v1.1 联合盲审一次性修复与最终收口（L3）
+
+**本地复跑通过：Godot 4.7.2 共 11 套、72,318/72,318 项断言通过；公开版与个人隔离版均以原生 `0.67` 通过 70/70 项硬指标；打包单测 2/2。上述命令均退出 `0`。本人批准：待本人核验。** 本轮只重打成品、复跑和补回执，未改运行时代码、核心参数或测试期望。
+
+- **最终成品**：[dist/gensokyo_director.pck](dist/gensokyo_director.pck)，**140,296 字节**，SHA256 `1c8b930ae8daa4cd55a24dcf74a4afd3ea66936273ee659afac75b9651701ddb`。构建及成品读回均为 `privacy_hits=0 / extra_entries=0`；仅含 8 个运行时脚本，无 JSON。无 `mods/` 源码的隔离宿主直接挂载该包，烟测 22/22。
+- **读档范围**：3 份仓内脱敏样本各走完一次 PB/GS，整数值浮点时钟与面板一致，未触发 `R8 bad_game_state`。实时存档和游戏实机未跑；云盘同步本轮未执行。
+- **提交前**：仍有 2 份已被 Git 跟踪的旧 **v1.0 个人表**，须经本人确认后清理，清理前不整仓外发。本轮保留原表，未提交；v1.1 个人隔离双表均被 Git 忽略、未被跟踪、不在成品包内。
+
+<details>
+<summary>联合盲审清单：FIX-0～10、SYNC-1～4 和 Astra 读档复核</summary>
+
+| 项 | 本轮核对结果 |
+| :--- | :--- |
+| FIX-0 | 整数值浮点时钟正常采样；分数、NaN、无穷及异常值仍被拒。`batch_a_world`、`batch_b_state -- --samples`、成品 `pck_smoke` 通过。 |
+| FIX-1 | 换图、红线、拥挤、时钟异常、写盘受阻或备注无法注入等路径均静默撤回待开场访客；覆盖、停留、待开场签、告辞标记清空，后续不补告辞。已出场者正常告辞。`batch_b_state`、`phase2` 通过。 |
+| FIX-2 | 角色配置仅剔除单个坏条目，其余角色原样保留。`batch_a_content` 通过。 |
+| FIX-3 | 单角色好感、情节备忘或深度事件字段损坏时只跳过该人。`batch_a_world` 通过。 |
+| FIX-4 | 私汤唯一熟人被宿主拒绝时，重试只跳过外门，仍可能抽中空签；空签不收费。`batch_b_state` 通过。 |
+| FIX-5 | 跨午夜的访客退场后首个有效空闲回合只累计 1，重挂后进度仍在；普通新日仍按规格解封。`batch_b_state` 通过。 |
+| FIX-6 | 破冰加成仅公共区生效，随熟人数增加归零；非公共场景不放大。`module7` 双端快照、双版校验器、成品公共区日志均通过。 |
+| FIX-7 | `w_floor` 接受非负值、拒绝负值；内置样包留白率 `0.67`。`batch_a_content` 通过。 |
+| FIX-8 | 卡面与 `when.time_slots` 的时段交集为空时拒收该卡，理由为 `invalid_card`。`batch_a_content` 通过。 |
+| FIX-9 | 面板六态（`--`、访客在场、已暂停、今日已满、余 N 回合、就绪）文案和优先级通过 `phase3_ui`。 |
+| FIX-10 | 20 字场外卡无退场者时不追加 `AFTER`，仍满足备注下限。`batch_b_notes` 通过。 |
+| Astra 读档静默清理 | 冷启动重挂只给已开场者补告辞；按时钟或历史长度回到开场前，静默清覆盖、保留原触发账、不提示未来才出场的访客告辞。`batch_b_state` 两轴断言通过。 |
+| SYNC-1 | 本体四个伴侣字段的类型与行号见下表；`lover_ids: ["char_reimu_th06"]` 实测进入 `lover` 关系档，标签和挚友名单不代替伴侣字段。`batch_a_world` 通过。 |
+| SYNC-2 | 模拟器 8 处 `bind_node` 与仓内 CardDB 摘录一致；告辞占一回合、红线冻结停留、角色冷却从到场起算、时段边界与 `world.gd` 一致。中期混合作息 high 日均公开版 `2.409`、个人版 `2.364`，均在 `2.3～2.6`；公共区退场至再触发间隔分别为 `6.79`、`6.70` 回合。 |
+| SYNC-3 | 本地 `SPEC.md`（`v1.1-r1`）、[拟合基准](research/v1_1_formula_benchmark_and_targets.md) 与现行引擎口径一致；两版 `--engine` 常量核对通过，源码与成品均实测注册 `PB=975 / GS=1010`。本轮未覆写引擎、未回推核验修复前基线；云盘同步未跑。 |
+| SYNC-4 | v1.1 隔离双表未入 Git 或 PCK，Git 可见 JSON 无同内容副本；成品隐私与额外条目均为 0。旧 v1.0 个人表按本次要求仅提醒、不删除；可选文案未改。 |
+
+**SYNC-1 本体依据**：由 `research/_local_refs/core-src/game_state.gdc` 的字节码原始行号表定位，不把字符串提取行号当成源码行号。
+
+| 字段 | 类型 | 声明行 | 存盘行 | 读盘行 |
+| :--- | :--- | ---: | ---: | ---: |
+| `lover_id` | `String` | 137 | 3108 | 3263 |
+| `lover_ids` | `Array[String]` | 291 | 3054 | 3198 |
+| `spouse_id` | `String` | 138 | 3108 | 3266 |
+| `spouse_ids` | `Array[String]` | 140 | 3109 | 3268 |
+
+同文件 `char_relation_tags`（292 行）为关系标签字典，`platonic_ids`（354 行）为单独的挚友 ID 数组；导演只从上表四项认定伴侣。便于文本检索：同目录 `game_state.strings.txt` 的四个字段分别在 3563、3504、3564、3566 行。3 份脱敏样本的单值为空字符串、名单为空数组；非空名单行为由上述单测验证。
+
+</details>
+
+<details>
+<summary>全量实测命令、断言数与退出码</summary>
+
+| Godot 4.7.2 无头套件 | 通过 / 总断言 | 退出码 |
+| :--- | ---: | ---: |
+| `phase1` | 406/406 | 0 |
+| `phase2` | 196/196 | 0 |
+| `phase3_backend` | 368/368 | 0 |
+| `phase3_ui` | 83/83 | 0 |
+| `sim_1000`（三档各 1,000 回合） | 69,996/69,996 | 0 |
+| `batch_a_content -- --personal` | 90/90 | 0 |
+| `batch_a_world` | 106/106 | 0 |
+| `batch_b_notes` | 42/42 | 0 |
+| `batch_b_state -- --samples` | 221/221 | 0 |
+| `module7`（11 份快照、104 对候选） | 788/788 | 0 |
+| `pck_smoke`（最终包） | 22/22 | 0 |
+| **合计 11 套** | **72,318/72,318** | **全部 0** |
+
+`module7` 的 GDScript ↔ Python 最大绝对误差为 `1.42e-14`（小于 `1e-6`）。11 套启动时均报 `Failed to read the root certificate store.`，离线断言均执行到末尾。
+
+| Python 命令 | 实测结果 | 退出码 |
+| :--- | :--- | ---: |
+| 公开版 `card_tester --selftest` | 37/37 人、22/22 卡；21 条内置自测 OK，70/70 硬指标通过 | 0 |
+| 个人隔离版 `card_tester --selftest` | 69/69 人、27/27 卡；22 条内置自测 OK，70/70 硬指标通过 | 0 |
+| `python tools/pack_pck.py` | 8 个脚本；`privacy_hits=0 / extra_entries=0` | 0 |
+| `python -m unittest tests/test_pack_pck.py` | 2/2：隐私拒绝时保留旧包，首次失败不留包 | 0 |
+| `python tools/pack_pck.py --verify-only` | 直接读回最终包，大小、SHA256 与构建输出一致；`privacy_hits=0 / extra_entries=0` | 0 |
+
+逐套输出、打包读回和本体行号摘录存放在 [本轮本地验收记录](build/final_merge/joint-audit-acceptance-20261212/)。从仓库根目录运行，`$G` 指向指定的 Godot 4.7.2 控制台，双版均读取 JSON 原值，不从命令行覆写。
+
+```powershell
+$env:PYTHONUTF8 = '1'
+$env:PYTHONDONTWRITEBYTECODE = '1'
+& $G --version  # 4.7.2.stable.official.ed1daf0bf，退出 0
+foreach ($s in 'phase1','phase2','phase3_backend','phase3_ui','sim_1000','batch_a_content','batch_a_world','batch_b_notes','batch_b_state','module7') {
+    $a = @('--headless','--path','.','--script',"tests/$s.gd")
+    if ($s -eq 'batch_a_content') { $a += @('--','--personal') }
+    if ($s -eq 'batch_b_state') { $a += @('--','--samples') }
+    & $G @a; "$s : $LASTEXITCODE"
+}
+python tools/gensokyo_director_card_tester.py --events research/gensokyo_director_events_v1.1_public.json --chars research/gensokyo_director_characters_v1.1_public.json --engine mods/gensokyo_director/director_engine.gd --selftest
+python tools/gensokyo_director_card_tester.py --events research/_local_v1_1/gensokyo_director_events_v1.1_personal.json --chars research/_local_v1_1/gensokyo_director_characters_v1.1_personal.json --engine mods/gensokyo_director/director_engine.gd --selftest
+$T = New-Item -ItemType Directory -Force 'build/final_merge/joint-audit-acceptance-20261212/pack-test-temp'
+$env:TEMP = $env:TMP = $T.FullName
+python tools/pack_pck.py
+python -m unittest tests/test_pack_pck.py
+python tools/pack_pck.py --verify-only
+$H = "build/final_merge/joint-audit-pck-host-$PID"
+New-Item -ItemType Directory -Path "$H/tests" -Force | Out-Null
+Copy-Item -LiteralPath 'project.godot' -Destination $H
+Copy-Item -LiteralPath 'tests/host.gd','tests/pck_smoke.gd' -Destination "$H/tests"
+& $G --headless --path $H --script res://tests/pck_smoke.gd
+```
+
+</details>
+
+<details>
+<summary>改动范围：git diff --name-only（含前轮、共 17 个已跟踪文件）</summary>
+
+```text
+LOG.md
+SPEC.md
+mods/autoloads/GensokyoDirector.gd
+mods/gensokyo_director/director_content.gd
+mods/gensokyo_director/director_engine.gd
+mods/gensokyo_director/director_ui.gd
+mods/gensokyo_director/notes.gd
+mods/gensokyo_director/store.gd
+mods/gensokyo_director/world.gd
+tests/pck_smoke.gd
+tests/phase1.gd
+tests/phase2.gd
+tests/phase3_backend.gd
+tests/phase3_ui.gd
+tests/sim_1000.gd
+tools/gensokyo_director_card_tester.py
+tools/pack_pck.py
+```
+
+上表只有 `LOG.md` 在本轮修改。已存在但未跟踪的验收输入包括 `mods/gensokyo_director/indoor_spots_v1_1.gd`、公开双表、拟合基准和 CardDB 摘录，以及 `tests/batch_a_content.gd`、`tests/batch_a_world.gd`、`tests/batch_b_notes.gd`、`tests/batch_b_state.gd`、`tests/module7.gd`、`tests/module7_oracle.py`。重打的 `dist/gensokyo_director.pck` 和本地验收记录均在 Git 忽略目录。
+
+</details>
+
+---
+
+## 2026-12-12 | v1.1 模块 ② 合入与全量验收收口（L3）
+
+**本地验收通过：Godot 4.7.2 的 11 套无头测试共 31,242 项通过、0 失败；双版原生硬指标各 65/65；打包回归 2/2。所有套件及打包命令退出码均为 `0`。** 上轮唯一失败的钩子顺序已在源码总线和最新成品内分别实测：`PB=975 / GS=1010`。本轮未改运行时代码、核心系数或测试期望。**本人批准：待本人核验。**
+
+| 无头套件 | 通过 / 总数 | 验证要点 |
+| :--- | ---: | :--- |
+| `phase1`、`phase2` | 400/400、190/190 | 底盘与抽签回归 |
+| `phase3_backend`、`phase3_ui` | 332/332、77/77 | 后端与侧栏 |
+| `sim_1000` | 29,226/29,226 | 低、中、高各 1,000 回合 |
+| `batch_a_content -- --personal`、`batch_a_world` | 84/84、86/86 | 双版内容与世界快照 |
+| `batch_b_notes`、`batch_b_state` | 40/40、150/150 | 备注、状态与真实注册顺序 |
+| `module7` | 637/637 | GDScript ↔ Python：五场景、9 份快照、86 对候选；最大绝对误差 `0.0000000000000142`，小于 `1e-6` |
+| `pck_smoke` | 20/20 | 无 `mods/` 源码的宿主直接挂载本轮 `dist` 成品，验证侧栏、钩子、到场、备注、换图清理与卸载 |
+
+- **校验器与数据**：指定的 `research/gensokyo_director_card_tester.py` 不存在。另查 Git 非忽略范围时，首次发现 2 个同名脚本（唯一性检查退出 `1`）；将未跟踪的 v1.0 工具包原样移入 `research/_local_legacy/` 后，复验只剩 `tools/gensokyo_director_card_tester.py`（退出 `0`）。双版直接读取 JSON 原值 `0.67`，未覆写参数；个人版载入 69/69 人、27/27 卡，公开版 37/37 人、22/22 卡，分别通过内置自测和 65/65 项硬指标。
+- **最终成品**：[dist/gensokyo_director.pck](dist/gensokyo_director.pck)，**136,119 字节**；SHA256 `47a5238256d0ab70ffa58827717dc555b06403d101f231008deb9e625b351053`。构建及直接读回均为 8 个运行时脚本、`privacy_hits=0 / extra_entries=0`；无 JSON。打包单测另验隐私拒绝后保留旧成品、首次构建失败不留包。v1.1 个人双表在 Git 忽略区，非忽略 JSON 中无其内容副本。
+- **交接**：若整仓外发，须先排除已被 Git 跟踪的两份 **v1.0** 个人表；它们不在本次 PCK 中，本轮未删改 Git 历史。批次 A §2 的 5 项留待云端全仓盲审后统一处理；本轮未提交。
+
+<details>
+<summary>实测命令与逐套输出</summary>
+
+下列命令从仓库根目录执行，`$G` 指向指定的 Godot 控制台。套件逐一取退出码；[本轮逐套统计及成品读回记录](build/final_merge/closeout-20261212/)。Godot 启动时报告 `Failed to read the root certificate store.`；上述离线套件均执行到末尾。
+
+```powershell
+Test-Path -LiteralPath 'research/gensokyo_director_card_tester.py'  # False
+Test-Path -LiteralPath 'tools/gensokyo_director_card_tester.py' -PathType Leaf  # True
+git ls-files --cached --others --exclude-standard -- '*gensokyo_director_card_tester.py'
+git check-ignore -- research/_local_v1_1/gensokyo_director_events_v1.1_personal.json research/_local_v1_1/gensokyo_director_characters_v1.1_personal.json
+& $G --version  # 4.7.2.stable.official.ed1daf0bf
+foreach ($s in 'phase1','phase2','phase3_backend','phase3_ui','sim_1000','batch_a_content','batch_a_world','batch_b_notes','batch_b_state','module7') {
+    $a = @('--headless','--path','.','--script',"tests/$s.gd")
+    if ($s -eq 'batch_a_content') { $a += @('--','--personal') }
+    & $G @a; "$s : $LASTEXITCODE"
+}
+python tools/gensokyo_director_card_tester.py --events research/_local_v1_1/gensokyo_director_events_v1.1_personal.json --chars research/_local_v1_1/gensokyo_director_characters_v1.1_personal.json --engine mods/gensokyo_director/director_engine.gd --selftest
+python tools/gensokyo_director_card_tester.py --events research/gensokyo_director_events_v1.1_public.json --chars research/gensokyo_director_characters_v1.1_public.json --engine mods/gensokyo_director/director_engine.gd --selftest
+python tools/pack_pck.py
+python -m unittest tests/test_pack_pck.py
+# 在新目录里只放工程描述、测试宿主与冒烟脚本；PCK 从原 dist 路径挂载。
+$H = "build/final_merge/closeout-pck-host-$PID"
+New-Item -ItemType Directory -Path "$H/tests" -Force | Out-Null
+Copy-Item -LiteralPath 'project.godot' -Destination $H
+Copy-Item -LiteralPath 'tests/host.gd','tests/pck_smoke.gd' -Destination "$H/tests"
+& $G --headless --path $H --script res://tests/pck_smoke.gd
+python tools/pack_pck.py --verify-only
+```
+
+</details>
+
+<details>
+<summary>改动范围：git diff --name-only（整个工作树，17 个已跟踪文件）</summary>
+
+```text
+LOG.md
+SPEC.md
+mods/autoloads/GensokyoDirector.gd
+mods/gensokyo_director/director_content.gd
+mods/gensokyo_director/director_engine.gd
+mods/gensokyo_director/director_ui.gd
+mods/gensokyo_director/notes.gd
+mods/gensokyo_director/store.gd
+mods/gensokyo_director/world.gd
+tests/pck_smoke.gd
+tests/phase1.gd
+tests/phase2.gd
+tests/phase3_backend.gd
+tests/phase3_ui.gd
+tests/sim_1000.gd
+tools/gensokyo_director_card_tester.py
+tools/pack_pck.py
+```
+
+上表仅 `LOG.md` 由本次收尾编辑。另有已参与本轮验收的未跟踪文件：`mods/gensokyo_director/indoor_spots_v1_1.gd`、`research/gensokyo_director_events_v1.1_public.json`、`research/gensokyo_director_characters_v1.1_public.json`、`tests/batch_a_content.gd`、`tests/batch_a_world.gd`、`tests/batch_b_notes.gd`、`tests/batch_b_state.gd`、`tests/module7.gd`、`tests/module7_oracle.py`。重新生成的 `dist/gensokyo_director.pck` 为 Git 忽略产物。
+
+</details>
+
+---
+
+## 2026-12-12 | v1.1 B 批 · ④备注 → ①底盘（L3）
+
+**验收结论：10 套无头脚本实跑，9 套退出 0；28,669 项中 28,668 通过、1 失败。** 唯一失败是总线实际注册 `PB=975 / GS=975`，本批要求 `PB=975 / GS=1010`。仓内 `SPEC.md` §2.1 仍为 `960~990`，而且本批禁止改规格。请规格持有人先把该条同步为 `1010`（在 SceneCastSync `1000` 之后、DirectorModeFW `9999` 之前），或本人明确豁免这一次“先升规格”的顺序；随后由本地负责方改 GS 注册值、同步 Phase 1 的旧范围断言并复验。当前不能签收防立绘抢跑。
+
+- **④ 备注**：实际 PB 序列化增量上限 650 字符，计入新建字段、引号及转义，超限舍整句。按实时场景、时段、事务和备忘选变体；只有室内来访注入原句。事务按角色避开前两次来访用过的项，只有实际送入备注才记标识；原生备忘取最新正文前 30 字；约定按归属、窄日期、完成标记与同角色日程筛选。相邻独立占位符各自成句，内嵌缺项连整句去掉；不落盘私人正文。
+- **① 底盘**：全局间隔只数合法空闲回合，在场、告辞、红线、移动及重复结算均不扣；跨日归零，单卡/单人继续按分钟。旧账本 `next_eligible_total_mins` 保留读取：首次观测按尚余的旧间隔比例向上折算，回到迁移前重新折算。写盘失败不扣回合。三个只读状态已在实际侧栏控件上验证。到场未确认从同池剔除该人所有卡签，最多首抽加三次重试，种子递增，不重开留白门。PB 与 GS 不再按房间名拦人；亲密信号为 `true` 仍拦，私室内的战斗、结局及拥挤红线也保留。
+- **内容与②对接**：`Store.content()` 已把卡包增删及同秒同长度改写纳入缓存，拒收日志只记包序号、卡序号、受限 ID 与原因。23:53 双版事件表复验：public 22 卡 / 37 人，personal 27 卡 / 69 人，零误拒、零样卡回退。②仍接收 `sample + social` 的时段、场景、房主、顺路名单、浴区、在场性别及每人十字段；未修改算法或模拟器。
+- **实测明细**（通过/总数）：`batch_a_content -- --personal` 84/84，`batch_a_world` 86/86，`batch_b_notes` 40/40，`batch_b_state` **99/100（退出 1）**，`phase1` 399/399，`phase2` 186/186，`phase3_backend` 332/332，`phase3_ui` 77/77，`sim_1000` 27,348/27,348（三档各 1,000 回合），`pck_smoke` 17/17。施工前的定向复现：④ 19 项失败、① 44 项失败。原分钟门控、私室禁入、500 字及分钟面板用例仅迁移受新合同影响的部分，保留分钟级单卡/角色、幂等、精准清场、只读、失败恢复断言。
+
+  ```powershell
+  # $G 为本机 Godot 4.7.2 控制台。每个脚本单独检查退出码。
+  & $G --headless --path . --script tests/batch_a_content.gd -- --personal
+  foreach ($s in 'batch_a_world','batch_b_notes','batch_b_state','phase1','phase2','phase3_backend','phase3_ui','sim_1000') { & $G --headless --path . --script "tests/$s.gd"; "$s : $LASTEXITCODE" }
+  & $G --headless --path build/batch_b/pck/sandbox/hosts/game --script res://tests/pck_smoke.gd
+  ```
+
+  [逐套输出和测试包清单](build/batch_b/)；无源码隔离工程挂载本批测试包，包内 8 个脚本读回相符，隐私命中 0、额外条目 0；未替换正式包。**⑦待 Claude 的②及拟合报告合入后**，再联跑五场景和 3,000 模拟日五组指标，核验正式 PCK 并交 L3 盲审。
+
+**改动范围（`git diff --name-only`，整个工作树）：**
+
+```text
+LOG.md
+SPEC.md
+mods/autoloads/GensokyoDirector.gd
+mods/gensokyo_director/director_content.gd
+mods/gensokyo_director/director_ui.gd
+mods/gensokyo_director/notes.gd
+mods/gensokyo_director/store.gd
+mods/gensokyo_director/world.gd
+tests/phase1.gd
+tests/phase2.gd
+tests/phase3_backend.gd
+tests/phase3_ui.gd
+tests/sim_1000.gd
+tools/pack_pck.py
+```
+
+本批另新增未跟踪的 `tests/batch_b_notes.gd`、`tests/batch_b_state.gd`。上述 `SPEC.md`、`director_content.gd`、`world.gd`、`pack_pck.py` 差异均在 B 开工前已存在；`phase2.gd`、`LOG.md` 叠加在 A 的改动上。**本人批准：待本人核验。未提交。**
+
+---
+
+## 2026-12-11 | v1.1 批次 A · 第 0 步 → ③ → ⑤（L3）
+
+- **同步**：public 双表原样进入 `research/`；personal 双表仅在 Git 忽略的 `research/_local_v1_1/` 校验。public **22 卡 / 37 人**、personal **27 卡 / 69 人**，全部载入，零误拒、零样卡回退。云端地点脚本原样独立引入，PCK 清单仅增加这一项依赖。
+- **③**：`events_report(doc)` 返回好卡和 `rejected`（序号、受限 ID、原因）。生产主文件入口已逐卡隔离；全坏保留空池，仅文档或 defaults 损坏才整表回退。`load_event_packs(doc, packs_dir)` 按文件名升序叠加，后包有效同 ID 卡原位覆写，坏卡不抹掉前包好卡。卡面 `time_slots` 同步给 `when.time_slots`，两者并存取交集；`variants` 保留给④。
+- **⑤ → ②**：按生产入口的 `World.sample(gs).merged(World.social(gs, db, rules))` 核对。`time_slot`、`scene_type`、`room_owner_id` 均为字符串；`roaming_here` 为 `cid → true`；`bath_same_gender` 为布尔；`present_npc_genders` 为 `Array[String]`，洗浴只数在场 NPC，不数玩家。`people[cid]` 的 `enabled / gender / close_to / bind_node / is_lover / known / affection / memos / tags / agenda` 十项实测通过。另验 `indoor_state` 三态、五类场景、15 间有主私室、动态收卡/恢复，以及 `daily_roam_plan` 浮点分钟的左闭右开边界。
+- **先红后绿**：施工前，③初版复现 15 项中 9 项失败，⑤初版复现 68 项中 61 项失败。`phase2.gd` 旧断言要求一张坏卡整表回退，与当前 `SPEC.md` §3.3 相反；现分别断言“文档损坏仍回退”和“每张坏卡被拒、同表好卡保留”，重复 ID、非法条件与角色表回退仍有断言。
+- **实测**：Godot **4.7.2**，8 套均退出 `0`，**24,863 项通过，0 失败**：③ 84、⑤ 86、Phase 1 398、Phase 2 186、Phase 3 后端 324、UI 77、千回合模拟 23,691、隔离 PCK 冒烟 17。Python 打包回归另计 2/2。测试 PCK 读回 8 份运行时脚本，隐私命中 0、额外条目 0；未覆盖发布包。输出见 [无头日志及包清单](build/batch_a/)。
+
+  ```powershell
+  # $G 为本机 Godot 4.7.2 控制台。内容套件末尾参数启用本地 personal 双表验收。
+  & $G --headless --path . --script tests/batch_a_content.gd -- --personal
+  foreach ($s in 'batch_a_world','phase1','phase2','phase3_backend','phase3_ui','sim_1000') { & $G --headless --path . --script "tests/$s.gd" }
+  & $G --headless --path build/batch_a/pck-34648/sandbox/hosts/game --script res://tests/pck_smoke.gd
+  python -B -m unittest discover -s tests -p test_pack_pck.py
+  ```
+
+- **④①接手**：④在 PB 用当回合的 `indoor_state`，仅室内来访加轻提示；依条件应用变体、独立省略空占位并守备注预算。①把 `Store.content(EVENTS)` 接到 `load_event_packs`，缓存纳入目录增删改，再将 `rejected` 安全写入轮转日志；当前游戏只自动读取主表。①同时移除 PB、GS 的旧房间硬拦截，保留亲密红线，接退场后空闲冷却。②算法与拟合不在本次验收范围。
+
+**改动范围（`git diff --name-only`）**：
+
+```text
+LOG.md
+SPEC.md
+mods/gensokyo_director/director_content.gd
+mods/gensokyo_director/world.gd
+tests/phase2.gd
+tools/pack_pck.py
+```
+
+`SPEC.md` 是开工前已有差异，非本批修改。下列为 `git status --short` 补列的本批新增文件，未暂存：
+
+```text
+mods/gensokyo_director/indoor_spots_v1_1.gd
+research/gensokyo_director_characters_v1.1_public.json
+research/gensokyo_director_events_v1.1_public.json
+tests/batch_a_content.gd
+tests/batch_a_world.gd
+```
+
+**本人批准：批次 A 已验收。** 本批未提交。
+
+---
 
 ## 2026-12-10 | v1.0 内容补全与 v1.1 前置探针（L1 内容/文档）
 

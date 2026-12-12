@@ -82,35 +82,51 @@ func pool_math() -> void:
 	var s := snapshot()
 	var b := empty_index()
 	var evt := pack([card("v")])
+	# 非开局的固定底噪测试：11 位同伴已相识但不能进池，与原来的三张有效签完全相同。
+	for i: int in 11:
+		var cid := "companion_%d" % i
+		s.people[cid] = person(cid, true)
+		s.companions.append(cid)
 	s.people.c.affection = 100
 	var orig := s.duplicate(true)
 	var pool := Rules.build_pool(s, b, evt)
 	check(s == orig and b == empty_index(), "纯函数不改输入")
 	check(pool.rows.size() == 3, "无隐藏门槛，所有卡人组合位于同池")
-	close_to(pool.strangers * pool.scale, pool.known * 0.30, "生面孔上限以熟人权重为分母")
+	close_to(pool.strangers * pool.scale, 40.0 * 0.30, "少量熟人时用固定底噪作为封顶参照下限")
 	close_to(pool.rows[2].weight / pool.rows[1].weight, 1.5, "封顶保留个体比例")
-	close_to(pool.idle / pool.total, 0.15, "留白是整个池子的份额")
+	close_to(pool.p_roll, 0.33, "样卡公共区外门：1 − idle_share")
+	close_to(pool.total - pool.active, 40.0, "入池后空签是固定权重，不是固定比例")
+	# 让熟人总权超过底噪，且新人足够多，才能检出 cap > 1 被错误钳位。
+	s.people.a.memos = 50
+	evt.cards[0].base_weight = 200.0
+	for i: int in 8:
+		s.people["extra_%d" % i] = person("远客")
 	evt.pool.stranger_cap = 1.5
 	pool = Rules.build_pool(s, b, evt)
 	close_to(pool.strangers * pool.scale, pool.known * 1.5, "上限相对熟人权，不是强制至多一倍")
+	s = orig.duplicate(true)
 	var tiny := Rules.build_pool(s, b, pack([card("tiny", {"base_weight":1e-100})], {"idle_share":0}))
-	check(Rules.draw(tiny, 1).has("pick"), "正的极小权重不能全部转换为零")
+	check(Rules.draw(tiny, 1, true).has("pick"), "跳过固定空签后，极小正权签之间仍能抽选")
+	# 零熟人且不适用公共区破冰时的硬封顶。
+	s.scene_type = "home_bedroom"
 	s.people.a.known = false
 	evt.pool.stranger_cap = 0.0
 	pool = Rules.build_pool(s, b, evt)
-	check(pool.scale == 1.0 and pool.active > 0.0, "零熟人时零上限不抹掉所有新人")
+	check(pool.scale == 0.0 and pool.active == 0.0 and Rules.draw(pool, 1, true).reason == "empty_pool", "零熟人且 cap=0 也不硬塞生面孔")
 	s.people.a.known = true
 	pool = Rules.build_pool(s, b, evt)
 	check(pool.scale == 0.0 and Rules.draw(pool, 1, true).pick.group == "known", "有熟人时允许完全关闭生面孔份额")
+	s.scene_type = "public"
 	for share: float in [-0.8, 0.0, 1.0, 1.4]:
 		evt.pool.idle_share = share
 		pool = Rules.build_pool(s, b, evt)
-		check(is_finite(pool.total) and pool.idle == 0, "留白越界不出现无穷大")
-		check(Rules.draw(pool, 19).has("pick") if share <= 0 else Rules.draw(pool, 19).get("reason") == "idle_share", "留白上下边界")
+		check(is_finite(pool.total) and pool.floor == 40.0 and pool.p_roll == (1.0 if share <= 0 else 0.0), "越界只钳位外门概率，不改底噪")
+		var draw := Rules.draw(pool, 19)
+		check((draw.has("pick") or draw.get("reason") == "floor") if share <= 0 else draw.get("reason") == "idle_share", "留白上下边界")
 	evt = pack([card("sound", {"type": "offstage"}), card("v")])
 	pool = Rules.build_pool(s, b, evt)
 	check(pool.rows.size() == 4 and pool.rows[0].cid == "", "场外动静只有一张，不冒充熟人或新人")
-	close_to(pool.strangers * pool.scale, pool.known * 0.3, "中性场外权不抬高生面孔上限")
+	close_to(pool.strangers * pool.scale, 40.0 * 0.3, "中性场外权不抬高生面孔上限")
 	var mods := [{"op": "add", "val": 4}, {"op": "factor", "val": 3}]
 	close_to(Rules.modified_weight(2, mods, []), 18.0, "add 后 factor")
 	mods.reverse()
@@ -180,10 +196,15 @@ func schema_and_notes() -> void:
 	check(std.cards.size() >= 4 and std.cards.size() <= 6, "内置示例卡数量")
 	var inherited := pack([card("v", {"when":{"ids":[MATE]}})], {"when":{"need_met":true}, "cooldown_mins":777})
 	check(inherited.cards[0].cooldown_mins == 777 and inherited.cards[0].when.get("need_met", false), "卡定向不丢 defaults 的其他硬门控")
-	for doc: Variant in [null, [], {"cards":[null]}, {"cards":[card("v"), card("v")]}, {"cards":[card("v", {"when":{"typo":1}})]}, {"cards":[card("v", {"weight_modifiers":[{"op":"nope"}]})]}, {"defaults":{"cooldown_mins":-1},"cards":[card("v", {"cooldown_mins":2})]}, {"cards":[card("v", {"cooldown_mins":"5"})]}]:
-		check(Content.events(doc).is_empty(), "坏卡配置不可静默放宽")
-	check(not pack([]).is_empty() and Rules.draw(Rules.build_pool(snapshot(), empty_index(), pack([])), 0).reason == "empty_pool", "玩家显式空卡包不被保底卡取代")
-	check(Content.characters({"characters": {MATE:{"trait_stay_mult": 0}}}).is_empty(), "坏倍率拒收")
+	for doc: Variant in [null, [], {"defaults":{"cooldown_mins":-1},"cards":[card("v", {"cooldown_mins":2})]}]:
+		check(Content.events(doc).is_empty(), "坏文档或坏 defaults 仍拒收整表")
+	for bad: Variant in [null, card("v", {"when":{"typo":1}}), card("v", {"weight_modifiers":[{"op":"nope"}]}), card("v", {"cooldown_mins":"5"})]:
+		var partial := Content.events({"cards":[bad, card("good")]})
+		check(partial.cards.size() == 1 and partial.cards[0].id == "good" and partial.rejected.size() == 1 and partial.rejected[0].index == 0, "坏卡门槛不能放宽，也不能吞掉相邻好卡")
+	var dup := Content.events({"cards":[card("v"),card("v")]})
+	check(dup.cards.size() == 1 and dup.cards[0].id == "v" and dup.rejected == [{"id":"v","index":1,"reason":"duplicate_id"}], "同一文件不重复计票")
+	check(not pack([]).is_empty() and Rules.draw(Rules.build_pool(snapshot(), empty_index(), pack([], {"idle_share":0})), 0).reason == "empty_pool", "通过外门后，显式空卡包不被保底卡取代")
+	check(Content.characters({"characters": {MATE:{"trait_stay_mult": 0}}}).get("characters") == {}, "坏倍率拒收")
 	var s := snapshot()
 	var pick: Dictionary = Rules.build_pool(s, empty_index(), pack([card("v")])).rows[0].duplicate(true)
 	for t: String in ["生面孔", "一面之缘", "熟人"]:
@@ -196,11 +217,11 @@ func schema_and_notes() -> void:
 	var mixed := Notes.compose(BASE, pick, ["另一位访客"], {MATE:"告辞的访客"})
 	budget(mixed.payload, "add_memory_hooks")
 	check(mixed.offered == [MATE] and note(mixed.payload).contains("刚刚已告辞"), "同一备注容纳来访、告辞与反惯性")
-	# 宿主可能尚未建立整个注入字段，键名、数组与转义也占 500 字预算。
+	# 宿主可能尚未建立整个注入字段，键名、数组与转义也占 650 字预算。
 	pick.cid = "c".repeat(64)
 	pick.name = "名".repeat(28)
 	var sparse: Dictionary = Notes.compose({}, pick, ["客".repeat(40)], {MATE:"将告辞的访客"}).payload
-	check(JSON.stringify(sparse).length() - JSON.stringify({}).length() <= 500 and "add_memory_hooks" in str(sparse), "空 PB 字段的真实 JSON 增量也须守 500")
+	check(JSON.stringify(sparse).length() - JSON.stringify({}).length() <= 650 and "add_memory_hooks" in str(sparse), "空 PB 字段的真实 JSON 增量也须守 650")
 	pick.card.director_note = "\u0001".repeat(180)
 	budget(Notes.compose(BASE, pick, [], {}).payload, "add_memory_hooks")
 	check(Notes.compose({"romance_and_memo_context": null}, {}, [], {MATE:"访客"}).offered.is_empty(), "注入不成功绝不签收退场")
@@ -217,7 +238,9 @@ func external_files() -> void:
 	check(FileAccess.get_file_as_string(case_dir.path_join(Content.EVENTS)) == "{broken", "不覆盖玩家待修的坏文件")
 	put_file(case_dir.path_join(Content.EVENTS), JSON.stringify({"cards":[card("v", {"when":{"need_met":0}})]}))
 	put_file(case_dir.path_join(Content.CHARACTERS), JSON.stringify({"characters":[]}))
-	check(store.content(Content.EVENTS).cards.size() == 4 and store.content(Content.CHARACTERS).characters.has(CID), "格式正确但结构非法也回退")
+	var partial := store.content(Content.EVENTS)
+	check(partial.cards.is_empty() and partial.rejected == [{"id":"v","index":0,"reason":"invalid_card"}], "非法单卡只留拒收记录，不启用样卡")
+	check(store.content(Content.CHARACTERS).characters.has(CID), "角色表结构非法仍独立回退")
 	var log_text := FileAccess.get_file_as_string(filename("debug.log"))
 	for code: String in ["events_fallback missing", "characters_fallback missing", "events_fallback invalid", "characters_fallback invalid"]:
 		check(code in log_text, code)
@@ -247,10 +270,11 @@ func external_files() -> void:
 	force("delivery")
 	turn({"narrative":"告辞。", "chat_flow_control":{"departed_chars":[MATE]}})
 	check(records().size() == 1, "结算中刚告辞的人不被重抽")
+	idle_turns(5)
 	turn()
 	budget(pb(), "下一次改成纸灯笼")
 	log_text = FileAccess.get_file_as_string(filename("debug.log"))
-	for field: String in ["pool=", "stranger_scale=", "idle_weight=", "top3=[delivery/", "F=0.500", "decay=", "skip requested_card_ineligible"]:
+	for field: String in ["pool=", "stranger_scale=", "p_roll=", "floor=40.000", "top3=[delivery/", "F=0.500", "decay=", "relation=known", "scene=public", "skip visitor_departed"]:
 		check(field in log_text, "排查日志字段 " + field)
 	check(not log_text.contains("访客乙") and not log_text.contains("纸风车"), "日志不落显示名或叙事")
 	var recovery_store := Store.new()
@@ -284,12 +308,18 @@ func farewell() -> void:
 	check(schedule.scene_presence_overrides.has(MATE), "未实际提示 AI 不结算离场")
 	budget(pb(), "访客乙顺势告辞")
 	check(schedule.scene_presence_overrides.has(MATE), "PB 只提示不动在场")
+	gs({"narrative":"", "trigger_danmaku":{}})
+	check(pb({"romance_and_memo_context":null}) == {"romance_and_memo_context":null}, "红线后本轮备注槽不可注入")
+	gs()
+	check(schedule.scene_presence_overrides.has(MATE), "本轮没有送达告辞意向，不沿用红线前的旧签收")
+	budget(pb(), "访客乙顺势告辞")
 	gs()
 	check(schedule.scene_presence_overrides.keys() == ["other"] and slot().visitors.is_empty() and slot().stays.is_empty() and records()[0].has("left"), "GS 只删账本中此人并持久化")
 	budget(pb(), "访客乙刚刚已告辞")
 	gs()
 	check(pb() == BASE, "反惯性恰好一轮")
 	await short_visit()
+	budget(pb(), "cast_sync_cast")  # 已开场的换图对照；未开场的静默分支在状态套件单测。
 	world.current_node = "another_map"
 	budget(pb(), "刚刚已告辞")
 	gs()
@@ -308,6 +338,7 @@ func history_and_legacy() -> void:
 	force(SOUND, "high")
 	await mount()
 	turn()
+	idle_turns(3)
 	world.time_mins += 90
 	world.recent_history.append("支线")
 	force(VISIT, "high")
@@ -316,7 +347,7 @@ func history_and_legacy() -> void:
 	world.recent_history.pop_back()
 	turn()
 	check(records().size() == 1 and not slot().char_until.has(CID) and not slot().card_until.has(VISIT) and slot().recent_cast.is_empty(), "同分钟回档撤销未来卡、角色与衰减记录")
-	check(slot().card_until.has(SOUND) and slot().next_eligible_total_mins == 2010 and slot().stays.is_empty(), "保留过去额度并清掉未来停留预算")
+	check(slot().card_until.has(SOUND) and director.get_ui_snapshot().cooldown_remaining_turns == 0 and records()[0].idle_ticks.size() == 3 and slot().stays.is_empty(), "保留过去额度并清掉未来停留预算")
 	# 用 Phase 1 的真实磁盘格式启动；旧记录不追溯增加单卡或角色冷却。
 	fresh()
 	var key: String = Adapter.identity(world).key
@@ -325,10 +356,12 @@ func history_and_legacy() -> void:
 	await mount()
 	turn()
 	check(records().size() == 1 and slot().next_eligible_total_mins == 2100, "旧槽升级不丢全局冷却或额度")
+	idle_turns(4)  # 旧 180 分钟折为 5 回合，首个合法回合已扣一次。
 	world.time_mins = 660
 	force(VISIT)
 	turn()
 	check(records().size() == 2 and slot().card_until.has(VISIT), "旧槽能继续录入新卡状态")
+	turn({"narrative":"访客收起速记本告辞。", "chat_flow_control":{"departed_chars":[CID]}})
 	world.affection = null
 	world.day = 2
 	world.time_mins = 800

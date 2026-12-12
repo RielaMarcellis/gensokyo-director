@@ -16,15 +16,10 @@ const FREQ_LABELS: Dictionary = {
 	"medium": "中",
 	"high": "高",
 }
-const FREQ_CAPS: Dictionary = {
-	"low": 1,
-	"medium": 2,
-	"high": 3,
-}
 const FREQ_TOOLTIPS: Dictionary = {
-	"low": "低频：冷却 6 小时 · 每日上限 1 次",
-	"medium": "中频（默认）：冷却 3 小时 · 每日上限 2 次",
-	"high": "高频：冷却 1.5 小时 · 每日上限 3 次",
+	"low": "低频：退场后空闲 8 回合 · 每日上限 1 次",
+	"medium": "中频（默认）：退场后空闲 5 回合 · 每日上限 2 次",
+	"high": "高频：退场后空闲 3 回合 · 每日上限 3 次",
 }
 
 var _director: Node = null
@@ -422,14 +417,14 @@ func _build_card_tree() -> void:
 	status_vb.add_child(next_row)
 
 	_next_key_lbl = Label.new()
-	_next_key_lbl.text = "下次触发"
+	_next_key_lbl.text = "来访间隔"
 	_next_key_lbl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_next_key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_next_key_lbl.add_theme_font_size_override("font_size", 11)
 	next_row.add_child(_next_key_lbl)
 
 	_next_val_lbl = Label.new()
-	_next_val_lbl.text = "已就绪"
+	_next_val_lbl.text = "就绪"
 	_next_val_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_next_val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_next_val_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -502,11 +497,9 @@ func _build_render_signature(snapshot: Dictionary) -> String:
 		"fr=" + str(snapshot.get("frequency", "medium")),
 		"tc=" + str(int(snapshot.get("today_count", 0))),
 		"dc=" + str(int(snapshot.get("daily_cap", 2))),
-		"cd=" + str(int(snapshot.get("cooldown_remaining_mins", 0))),
-		"nd=" + str(int(snapshot.get("next_eligible_day", 0))),
-		"nt=" + str(int(snapshot.get("next_eligible_time_mins", 0))),
-		"ntm=" + str(int(snapshot.get("next_eligible_total_mins", 0))),
+		"cd=" + str(int(snapshot.get("cooldown_remaining_turns", 0))),
 		"hv=" + str(bool(snapshot.get("has_active_visitors", false))),
+		"ls=" + str(snapshot.get("last_skip", "")),
 		"vn=" + ",".join(visitors_names),
 		"fb=" + _feedback_text,
 		"fbe=" + str(_feedback_is_err),
@@ -522,10 +515,7 @@ func _render_snapshot(snapshot: Dictionary) -> void:
 	var freq: String = str(snapshot.get("frequency", "medium"))
 	var today_count: int = int(snapshot.get("today_count", 0))
 	var daily_cap: int = int(snapshot.get("daily_cap", 2))
-	var cooldown_rem: int = int(snapshot.get("cooldown_remaining_mins", 0))
-	var next_day: int = int(snapshot.get("next_eligible_day", 0))
-	var next_time_mins: int = int(snapshot.get("next_eligible_time_mins", 0))
-	var next_total_mins: int = int(snapshot.get("next_eligible_total_mins", 0))
+	var cooldown_rem: int = int(snapshot.get("cooldown_remaining_turns", 0))
 	var visitor_names: PackedStringArray = _extract_visitor_names(snapshot)
 	var has_visitors: bool = bool(snapshot.get("has_active_visitors", false)) or (not visitor_names.is_empty())
 
@@ -535,7 +525,7 @@ func _render_snapshot(snapshot: Dictionary) -> void:
 		accent_kind = "paused"
 	elif has_visitors:
 		accent_kind = "visitor"
-	elif (daily_cap > 0 and today_count >= daily_cap) or (cooldown_rem > 0 and next_total_mins > 0):
+	elif (daily_cap > 0 and today_count >= daily_cap) or cooldown_rem > 0:
 		accent_kind = "cooldown"
 
 	if accent_kind != _last_accent_kind:
@@ -584,7 +574,8 @@ func _render_snapshot(snapshot: Dictionary) -> void:
 		count_color = _pal["info_fg"] as Color
 	_set_label_color(_count_val_lbl, count_color)
 
-	var next_txt: String = _format_next_status(enabled, char_created, today_count, daily_cap, cooldown_rem, next_day, next_time_mins, next_total_mins)
+	var next_txt: String = _format_next_status(char_created, enabled, today_count, daily_cap, has_visitors, cooldown_rem)
+	next_txt += _skip_suffix(next_txt, str(snapshot.get("last_skip", "")))
 	if _next_val_lbl.text != next_txt:
 		_next_val_lbl.text = next_txt
 	var next_color: Color = _pal["fg_muted"] as Color
@@ -592,7 +583,7 @@ func _render_snapshot(snapshot: Dictionary) -> void:
 		next_color = _pal["fg_muted"] as Color
 	elif daily_cap > 0 and today_count >= daily_cap:
 		next_color = _pal["info_fg"] as Color
-	elif cooldown_rem > 0 and next_total_mins > 0:
+	elif has_visitors or cooldown_rem > 0:
 		next_color = _pal["info_fg"] as Color
 	else:
 		next_color = _pal["ok_fg"] as Color
@@ -671,30 +662,32 @@ func _format_header_badge(
 	return "%d/%d" % [today_count, daily_cap]
 
 
-func _format_next_status(
-	enabled: bool,
-	char_created: bool,
-	today_count: int,
-	daily_cap: int,
-	cooldown_rem: int,
-	next_day: int,
-	next_time_mins: int,
-	next_total_mins: int
-) -> String:
-	if not char_created:
-		return "等待建档"
+func _format_next_status(created: bool, enabled: bool, today: int, cap: int, has_visitors: bool, turns: int) -> String:
+	if not created:
+		return "--"
+	if has_visitors:
+		return "访客在场"
 	if not enabled:
-		return "导演已暂停"
-	if daily_cap > 0 and today_count >= daily_cap:
-		return "今日已达上限"
-	if cooldown_rem > 0 and next_total_mins > 0:
-		var clamped_mins: int = maxi(0, next_time_mins)
-		var hh: int = floori(float(clamped_mins) / 60.0)
-		var mm: int = clamped_mins % 60
-		if next_day > 0:
-			return "第%d日 %02d:%02d · 余%d分" % [next_day, hh, mm, cooldown_rem]
-		return "%02d:%02d · 余%d分" % [hh, mm, cooldown_rem]
-	return "已就绪"
+		return "已暂停"
+	if cap > 0 and today >= cap:
+		return "今日已满"
+	return "余 %d 回合" % turns if turns > 0 else "就绪"
+
+## v1.2 UX（P1-4）：只给「余 N 回合 / 就绪」两种状态补一个轻量原因后缀；访客在场 / 已暂停 / 今日已满 / 未开局不加。
+## 无法识别或空的原因不加后缀，旧文案逐字不变。
+static func _skip_suffix(status: String, skip: String) -> String:
+	if skip.is_empty() or not (status == "就绪" or status.begins_with("余 ")):
+		return ""
+	var why: String = ""
+	if skip == "R7 moved":
+		why = "赶路中"
+	elif skip == "R6 crowded":
+		why = "人多稍候"
+	elif skip == "M1 player_date_window":
+		why = "赴约保护中"
+	elif skip.begins_with("R3") or skip.begins_with("R4") or skip.begins_with("R5"):
+		why = "敏感场景"
+	return "（%s）" % why if not why.is_empty() else ""
 
 
 # ==============================================================================
@@ -737,8 +730,6 @@ func _on_frequency_pressed(preset: String) -> void:
 	if _director.has_method("set_frequency"):
 		var ok: bool = bool(_director.call("set_frequency", preset))
 		if ok:
-			_last_snapshot["frequency"] = preset
-			_last_snapshot["daily_cap"] = int(FREQ_CAPS.get(preset, 2))
 			_refresh_after_action()
 
 

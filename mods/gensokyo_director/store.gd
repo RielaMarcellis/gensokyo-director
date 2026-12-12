@@ -7,6 +7,157 @@ const STATE: String = "gensokyo_director_state.json"
 const CONFIG: String = "gensokyo_director_config.json"
 const LOGFILE: String = "gensokyo_director_debug.log"
 const LOG_LIMIT: int = 64 * 1024
+# 只用来读 v1.0 的旧分钟账，不参与新抽签。
+const LEGACY_SPANS := {360:8, 180:5, 90:3}
+
+## v1.2 UX：crowd_limit_total = 舞台总立绘硬上限（含主角与同行）；arrival_draw = 到达新地点的回合允许抽签（false 回退旧行为）。
+## v1.2 Phase 1A 配置默认值（单一真相源）。只能在 gensokyo_director_config.json 的 options 里手写，面板不显示。
+## 逐键安全回退：缺键、类型或范围不符只回退该键；导演从不把这些键写回玩家文件（见 save_options）。
+## remote 下的常数都是待拟合的初始值，由 card_tester.py 蒙特卡洛校准；cooldown_mins 以游戏分钟计。
+## 注意：本字面量须保持 JSON 兼容（键加引号、无尾逗号、无注释），card_tester.py --store 会直接解析比对。
+const OPTION_DEFAULTS := {
+	"crowd_limit_public": 5,
+	"crowd_limit_private": 3,
+	"crowd_limit_total": 6,
+	"allow_intimacy_visitor": false,
+	"arrival_draw": true,
+	"remote": {
+		"regions": {
+			"chireiden": "underworld",
+			"old_hell_street": "underworld",
+			"underground_cave": "underworld",
+			"thwiki_chireipalace": "underworld",
+			"thwiki_oldhell": "underworld",
+			"thwiki_blowhole": "underworld",
+			"thwiki_deep_road": "underworld",
+			"thwiki_blazing_ruins": "underworld",
+			"thwiki_reactor": "underworld",
+			"th16_backdoor": "backdoor"
+		},
+		"lore_mobility_floor": {
+			"char_koishi_th11": 1.0
+		},
+		"b_base": 0.35,
+		"m_floor": 0.1,
+		"tag_factors": {
+			"爱热闹": 1.3,
+			"爱搞事": 1.3,
+			"猎奇": 1.2,
+			"宅居": 0.6
+		},
+		"f_tags_min": 0.5,
+		"f_tags_max": 1.6,
+		"cap_normal": 0.06,
+		"cap_incident": 0.15,
+		"related_mult": 1.5,
+		"cooldown_mins": 1440,
+		"arrival_reasons": {
+			"underworld": {
+				"normal": [
+					"难得上来地表采买几样稀罕物件，顺路过来透透气。",
+					"正好到地表替人捎点东西，碰巧绕到这附近歇脚。",
+					"在偏远地方待闷了，难得抽空上地表走动一圈。",
+					"听说地表最近有新鲜玩意儿，特地上来看看顺便逛逛。",
+					"上来地表置办些日用杂货，返程前顺道过来转转。"
+				],
+				"incident": [
+					"最近幻想乡风声不太平，连偏远地方的人也上来打探动静。",
+					"听说地表闹了异变，难得上来一趟顺便看看情况。",
+					"外头动静传到了偏远地界，特意上来确认没波及自家。",
+					"趁着异变闹腾上来打听些风声，顺路路过这里。"
+				],
+				"related": [
+					"这场异变似乎牵连到了自家地界，特意上来查探线索。",
+					"地界边缘出现了异变余波，不得不上来地表走一趟。",
+					"察觉异变源头和这边有关联，特意赶上来打听近况。"
+				]
+			},
+			"backdoor": {
+				"normal": [
+					"从后户那边绕出来办点小事，顺路过来看看。",
+					"难得从后户之国出来走走，碰巧路过这附近。",
+					"受托打听些人间的风声，顺道从后户出来转转。"
+				],
+				"incident": [
+					"幻想乡最近不太平，特意从后户出来打探动静。",
+					"外头闹得厉害，被派出来看看是什么情形。"
+				],
+				"related": [
+					"这场异变和后户那边有些牵连，特意出来查探。"
+				]
+			},
+			"_default": {
+				"normal": [
+					"难得出一趟远门，顺路过来歇歇脚。",
+					"从偏远的地界过来办点事，碰巧路过这里。",
+					"好久没出远门，趁空出来四处走走。"
+				],
+				"incident": [
+					"最近风声不太平，从远处过来打探些消息。",
+					"听说这边闹了异变，特意过来看看情况。"
+				],
+				"related": [
+					"这场异变似乎牵连到自家地界，特意过来查探。"
+				]
+			}
+		}
+	},
+	"world": {
+		"m_min": 0.7,
+		"m_max": 1.5,
+		"season_match": 1.15,
+		"season_off": 0.85,
+		"incident_card_tags": [
+			"正事",
+			"猎奇",
+			"调查"
+		],
+		"incident_boost": 1.3,
+		"incident_window_days": 3,
+		"incident_fade_days": 3,
+		"crisis_by_stage": [
+			1.0,
+			1.3,
+			1.6,
+			2.0
+		],
+		"rumor_holder_mult": 1.15,
+		"rumor_max_uses": 2,
+		"rumor_max_age_days": 5,
+		"rumor_top_n": 3,
+		"date_guard_mins": 300,
+		"hook_max": 70,
+		"rumor_prefix": "若聊得顺，可顺口提起近来的传闻：",
+		"incident_hooks": [
+			"最近幻想乡不太平，路上不少人在小声议论异变的事。",
+			"这几天风声有些紧，谈话间可以带出对异变的一两句担忧。",
+			"近来人心有点浮动，异变的传闻在各处慢慢发酵。"
+		]
+	},
+	"taste": {
+		"card_ids": [
+			"motive_drink",
+			"motive_food",
+			"mystia_stall"
+		],
+		"suppress_stage": 2,
+		"suppress_mult": 0.5,
+		"cooldown_visits": 2,
+		"hook_max": 70
+	}
+}
+## 整数配置的取值范围（闭区间）。
+const INT_RANGES := {"crowd_limit_public": [1, 20], "crowd_limit_private": [1, 20], "crowd_limit_total": [1, 20]}
+const REMOTE_NUMBERS := {"b_base": [0.0, 1.0], "m_floor": [0.0, 1.0], "f_tags_min": [0.0, 10.0], "f_tags_max": [0.0, 10.0],
+	"cap_normal": [0.0, 0.95], "cap_incident": [0.0, 0.95], "related_mult": [0.0, 10.0]}
+const REASON_POOLS := ["normal", "incident", "related"]
+## Phase 1B 的 world / taste 数值范围（闭区间）；默认值为 int 的键只收整数值。
+const WORLD_NUMBERS := {"m_min": [0.0, 1.0], "m_max": [1.0, 10.0], "season_match": [0.0, 10.0], "season_off": [0.0, 10.0],
+	"incident_boost": [0.0, 10.0], "incident_window_days": [0, 365], "incident_fade_days": [0, 365],
+	"rumor_holder_mult": [0.0, 10.0], "rumor_max_uses": [0, 100], "rumor_max_age_days": [0, 365], "rumor_top_n": [0, 20],
+	"date_guard_mins": [0, 1440], "hook_max": [0, 70]}
+const TASTE_NUMBERS := {"suppress_stage": [0, 4], "suppress_mult": [0.0, 1.0], "cooldown_visits": [0, 20], "hook_max": [0, 70]}
+const REASON_MAX := 35
 
 var directory: String = "user://mods"
 var worlds: Dictionary = {}
@@ -65,17 +216,29 @@ func _read_text(name: String) -> String:
 	var f: FileAccess = FileAccess.open(_file(name), FileAccess.READ)
 	return f.get_as_text() if f != null else ""
 
+func _pack_texts(path: String) -> Dictionary:
+	var texts := {}
+	var dir := DirAccess.open(path)
+	if dir != null:
+		for file: String in dir.get_files():
+			if file.ends_with(".json"):
+				var f := FileAccess.open(path.path_join(file), FileAccess.READ)
+				texts[file] = f.get_as_text() if f != null else null
+	return texts
+
 func content(name: String) -> Dictionary:
 	var exists := FileAccess.file_exists(_file(name))
 	var text := _read_text(name) if exists else ""
-	if exists and _packs.has(name) and _packs[name].exists and _packs[name].text == text:
-		return _packs[name].parsed
 	var is_events := name == Content.EVENTS
+	var packs_dir := _file(Content.PACKS_DIR.get_file())
+	var packs := _pack_texts(packs_dir) if is_events else {}
+	if exists and _packs.has(name) and _packs[name].exists and _packs[name].text == text and _packs[name].packs == packs:
+		return _packs[name].parsed
 	var doc: Variant = _decode(text) if exists else null
-	var parsed := Content.events(doc) if is_events else Content.characters(doc)
-	if parsed.is_empty():
+	var parsed := Content.load_event_packs(doc, packs_dir) if is_events else Content.characters(doc)
+	if parsed.is_empty() or parsed.has("error"):
 		doc = Content.sample_events() if is_events else Content.sample_characters()
-		parsed = Content.events(doc) if is_events else Content.characters(doc)
+		parsed = Content.load_event_packs(doc, packs_dir) if is_events else Content.characters(doc)
 		log_line("%s_fallback %s" % ["events" if is_events else "characters", "invalid" if exists else "missing"])
 		if not exists:
 			text = JSON.stringify(doc, "\t", false)
@@ -83,7 +246,9 @@ func content(name: String) -> Dictionary:
 			if not exists:
 				log_line("sample_write_failed")
 				text = ""
-	_packs[name] = {"exists": exists, "text": text, "parsed": parsed}
+	for row: Dictionary in parsed.get("rejected", []):
+		log_line("events_card_reject pack=%d index=%d card=%s reason=%s" % [row.get("pack", 0), row.index, row.id if not row.id.is_empty() else "-", row.reason])
+	_packs[name] = {"exists": exists, "text": text, "packs": packs, "parsed": parsed}
 	return parsed
 
 func read_options(schema: Array[Dictionary], create: bool) -> Dictionary:
@@ -113,14 +278,146 @@ static func _options_from_doc(doc: Dictionary, schema: Array[Dictionary]) -> Dic
 	var raw: Dictionary = doc.get("options", doc)
 	var result := {}
 	for item: Dictionary in schema:
-		var value: Variant = raw.get(item.key, item.default)
-		result[item.key] = value if typeof(value) == typeof(item.default) and (not item.has("values") or value in item["values"]) else item.default
+		result[item.key] = coerce_option(item.key, item.default, raw.get(item.key), item.get("values", []))
 	return result
+
+## GensokyoDirector 把这些项追加到自己的 OPT_META 之后。
+static func option_schema() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for key: String in OPTION_DEFAULTS:
+		out.append({"key": key, "default": OPTION_DEFAULTS[key], "hidden": true})
+	return out
+
+static func _in(v: Variant, lo: float, hi: float) -> bool:
+	return Content.finite(v) and float(v) >= lo and float(v) <= hi
+
+## 逐键回退。v1.1 项与旧行为一致（同类型且在 values 内）；新增的整数项接受 JSON 读出的整数值浮点。
+static func coerce_option(key: String, fallback: Variant, value: Variant, values: Array = []) -> Variant:
+	if typeof(value) == TYPE_NIL:
+		return fallback.duplicate(true) if fallback is Dictionary else fallback
+	match typeof(fallback):
+		TYPE_BOOL:
+			return value if value is bool else fallback
+		TYPE_INT:
+			if not Content.finite(value) or float(value) != floor(float(value)):
+				return fallback
+			if INT_RANGES.has(key) and not _in(value, INT_RANGES[key][0], INT_RANGES[key][1]):
+				return fallback
+			return int(value)
+		TYPE_FLOAT:
+			return float(value) if Content.finite(value) else fallback
+		TYPE_STRING:
+			return value if value is String and (values.is_empty() or value in values) else fallback
+		TYPE_DICTIONARY:
+			match key:
+				"remote":
+					return _coerce_remote(value)
+				"world":
+					return _coerce_block(value, OPTION_DEFAULTS.world, WORLD_NUMBERS, ["incident_card_tags"], ["incident_hooks"], ["rumor_prefix"])
+				"taste":
+					return _coerce_block(value, OPTION_DEFAULTS.taste, TASTE_NUMBERS, ["card_ids"], [], [])
+			return fallback.duplicate(true)
+	return fallback
+
+## world / taste 通用逐项回退：数值按范围、列表只收非空字符串，整块换成玩家值前先确认非空。
+static func _coerce_block(raw: Variant, base: Dictionary, numbers: Dictionary, id_lists: Array, text_lists: Array, texts: Array) -> Dictionary:
+	var d: Dictionary = base.duplicate(true)
+	if not raw is Dictionary:
+		return d
+	for k: String in numbers:
+		var v: Variant = raw.get(k)
+		if not _in(v, numbers[k][0], numbers[k][1]):
+			continue
+		if base[k] is int:
+			if float(v) == floor(float(v)):
+				d[k] = int(v)
+		else:
+			d[k] = float(v)
+	for k: String in id_lists:
+		var v: Variant = raw.get(k)
+		if v is Array and not v.is_empty() and v.all(func(x: Variant) -> bool: return x is String and not x.strip_edges().is_empty()):
+			d[k] = v.duplicate()
+	for k: String in text_lists:
+		var lines := _reason_lines(raw.get(k), 70)
+		if not lines.is_empty():
+			d[k] = lines
+	for k: String in texts:
+		var v: Variant = raw.get(k)
+		if v is String and not v.strip_edges().is_empty() and v.length() <= 30 and not "{" in v:
+			d[k] = v
+	if d.has("crisis_by_stage"):
+		var c: Variant = raw.get("crisis_by_stage")
+		if c is Array and c.size() == 4 and c.all(func(x: Variant) -> bool: return _in(x, 0.0, 10.0)):
+			d.crisis_by_stage = c.map(func(x: Variant) -> float: return float(x))
+	if d.has("m_min") and float(d.m_min) > float(d.m_max):
+		d.m_min = base.m_min
+		d.m_max = base.m_max
+	return d
+
+static func _reason_lines(v: Variant, limit: int = REASON_MAX) -> Array:
+	var out: Array = []
+	if v is Array:
+		for line: Variant in v:
+			if line is String:
+				var text: String = line.strip_edges()
+				if not text.is_empty() and text.length() <= limit and not "{" in text and not "}" in text:
+					out.append(text)
+	return out
+
+## remote 逐项回退。regions / lore_mobility_floor / tag_factors / arrival_reasons 是开放映射：
+## 玩家条目覆盖或追加默认值；regions 里把值写成空字符串表示移除该默认节点。
+static func _coerce_remote(raw: Variant) -> Dictionary:
+	var d: Dictionary = OPTION_DEFAULTS.remote.duplicate(true)
+	if not raw is Dictionary:
+		return d
+	for k: String in REMOTE_NUMBERS:
+		if raw.has(k) and _in(raw[k], REMOTE_NUMBERS[k][0], REMOTE_NUMBERS[k][1]):
+			d[k] = float(raw[k])
+	if float(d.f_tags_min) > float(d.f_tags_max):
+		d.f_tags_min = OPTION_DEFAULTS.remote.f_tags_min
+		d.f_tags_max = OPTION_DEFAULTS.remote.f_tags_max
+	var cd: Variant = raw.get("cooldown_mins")
+	if _in(cd, 0.0, 100000.0) and float(cd) == floor(float(cd)):
+		d.cooldown_mins = int(cd)
+	var regions: Variant = raw.get("regions")
+	if regions is Dictionary:
+		for node: Variant in regions:
+			var cluster: Variant = regions[node]
+			if not Content.identifier(node) or not cluster is String:
+				continue
+			if cluster.is_empty():
+				d.regions.erase(node)
+			elif Content.identifier(cluster):
+				d.regions[node] = cluster
+	var lore: Variant = raw.get("lore_mobility_floor")
+	if lore is Dictionary:
+		for cid: Variant in lore:
+			if Content.identifier(cid) and _in(lore[cid], 0.0, 1.0):
+				d.lore_mobility_floor[cid] = float(lore[cid])
+	var tags: Variant = raw.get("tag_factors")
+	if tags is Dictionary:
+		for tag: Variant in tags:
+			if tag is String and not tag.strip_edges().is_empty() and _in(tags[tag], 0.01, 10.0):
+				d.tag_factors[tag] = float(tags[tag])
+	var reasons: Variant = raw.get("arrival_reasons")
+	if reasons is Dictionary:
+		for cluster: Variant in reasons:
+			if not Content.identifier(cluster) or not reasons[cluster] is Dictionary:
+				continue
+			for pool: String in REASON_POOLS:
+				var lines := _reason_lines(reasons[cluster].get(pool))
+				if not lines.is_empty():
+					var slot: Dictionary = d.arrival_reasons.get_or_add(cluster, {})
+					slot[pool] = lines
+	return d
 
 func save_options() -> bool:
 	var doc := _config_doc.duplicate(true)
 	var raw: Dictionary = doc.get("options", doc)
-	raw.merge(options, true)
+	for key: String in options:
+		# v1.2 高级项只由玩家手写：不回写默认值，免得把待拟合常数冻结在玩家文件里；玩家写过的原样保留。
+		if not OPTION_DEFAULTS.has(key):
+			raw[key] = options[key]
 	var text: String = JSON.stringify(doc, "\t")
 	if not _write(CONFIG, text):
 		log_line("config_write_failed")
@@ -132,20 +429,63 @@ func save_options() -> bool:
 static func _whole(n: Variant) -> bool:
 	return (n is int or n is float) and is_finite(float(n)) and n >= 0 and n == floor(n)
 
+static func _stamp_ok(v: Variant) -> bool:
+	return v is Dictionary and _whole(v.get("total_mins")) and _whole(v.get("hist_len"))
+
+static func _valid_ticks(ticks: Variant, day: int) -> bool:
+	if not ticks is Array or ticks.size() > int(Rules.PACE.low[0]):
+		return false
+	return ticks.all(func(t: Variant) -> bool: return _stamp_ok(t) and floori(t.total_mins / 1440.0) == day)
+
 static func _valid_slot(s: Variant) -> bool:
 	if not s is Dictionary or not s.get("records") is Array or not s.get("visitors") is Dictionary:
 		return false
+	var opening: Variant = s.get("opening_ticks", {})
+	if not opening is Dictionary:
+		return false
+	var visited: Variant = s.get("visited_nodes", {})
+	if not visited is Dictionary:
+		return false
+	for node: Variant in visited:
+		if not Content.identifier(node) or not _stamp_ok(visited[node]):
+			return false
+	for day: Variant in opening:
+		if not day is String or not day.is_valid_int() or not _valid_ticks(opening[day], int(day)):
+			return false
 	for r: Variant in s.records:
 		if not r is Dictionary or not Content.identifier(r.get("card")) or not r.get("cid") is String:
 			return false
-		for k: String in ["total_mins", "hist_len", "day", "next_eligible_total_mins"]:
+		for k: String in ["total_mins", "hist_len", "day"]:
 			if not _whole(r.get(k)):
 				return false
-		if floori(float(r.total_mins) / 1440.0) != int(r.day) or r.next_eligible_total_mins < r.total_mins:
+		if floori(float(r.total_mins) / 1440.0) != int(r.day):
 			return false
-		for k: String in ["card_until", "char_until"]:
+		var has_clock: bool = r.has("idle_base") or r.has("idle_turns")
+		if r.has("next_eligible_total_mins") or not has_clock:
+			if not _whole(r.get("next_eligible_total_mins")) or r.next_eligible_total_mins < r.total_mins:
+				return false
+		if has_clock and not _valid_ticks(r.get("idle_ticks"), int(r.day)):
+			return false
+		for field: String in ["idle_base", "idle_turns"]:
+			if r.has(field) and (not _whole(r[field]) or r[field] > int(Rules.PACE.low[0])):
+				return false
+		if r.has("migration") and (not _stamp_ok(r.migration) or not r.has("next_eligible_total_mins") or not has_clock):
+			return false
+		if r.has("agenda_used") and (not _stamp_ok(r.agenda_used) or not _whole(r.agenda_used.get("tag"))):
+			return false
+		if r.has("rumor_used") and (not _stamp_ok(r.rumor_used) or not _whole(r.rumor_used.get("tag")) or r.cid.is_empty()):
+			return false
+		if r.has("taste_used") and (not _stamp_ok(r.taste_used) or r.cid.is_empty()):
+			return false
+		for k: String in ["card_until", "char_until", "remote_until"]:
 			if r.has(k) and (not _whole(r[k]) or r[k] < r.total_mins):
 				return false
+		if r.has("remote") != r.has("remote_until") or (r.has("remote") and (r.remote != true or r.cid.is_empty())):
+			return false
+		if r.has("opened") and (not _stamp_ok(r.opened) or r.cid.is_empty() or r.has("pending")):
+			return false
+		if r.has("pending") and (not r.pending is bool or r.cid.is_empty()):
+			return false
 		if not r.cid.is_empty():
 			if not Content.identifier(r.cid) or not _signature_valid(r.get("presence")):
 				return false
@@ -223,12 +563,13 @@ func slot(key: String) -> Dictionary:
 	return worlds[key]
 
 static func _rebuild(s: Dictionary) -> void:
-	var next: int = 0
 	var recent: Array[String] = []
 	var cards := {}
 	var people := {}
+	var remote_until := -1
 	for r: Dictionary in s.records:
-		next = maxi(next, int(r.next_eligible_total_mins))
+		if r.has("remote_until"):
+			remote_until = maxi(remote_until, int(r.remote_until))
 		# 旧记录只有全局冷却；不追溯加锁。新卡的冷却固定在其触发时刻。
 		cards[r.card] = maxi(cards.get(r.card, 0), int(r.get("card_until", r.total_mins)))
 		if r.cid != "":
@@ -236,24 +577,94 @@ static func _rebuild(s: Dictionary) -> void:
 			recent.append(r.cid)
 			if recent.size() > 10:
 				recent.pop_front()
-	s.next_eligible_total_mins = next
+	s.next_eligible_total_mins = int(s.records.back().get("next_eligible_total_mins", 0)) if not s.records.is_empty() else 0
 	s.recent_cast = recent
 	s.card_until = cards
 	s.char_until = people
+	s.remote_until = remote_until  # M2 远客冷却：由记录推出，读档裁剪后自动回滚。
+
+static func _future(stamp: Dictionary, total: int, hist: int) -> bool:
+	return stamp.total_mins > total or stamp.hist_len > hist
 
 func trim(s: Dictionary, total: int, hist: int) -> void:
 	var past: Array = []
+	var changed := false
+	var visited: Dictionary = s.get("visited_nodes", {})
+	for node: String in visited.keys():
+		if _future(visited[node], total, hist):
+			visited.erase(node)
+			changed = true
+	var opening: Dictionary = s.get("opening_ticks", {})
+	for day: String in opening.keys():
+		var kept: Array = opening[day].filter(func(t: Dictionary) -> bool: return not _future(t, total, hist))
+		if kept.size() != opening[day].size():
+			changed = true
+			if kept.is_empty():
+				opening.erase(day)
+			else:
+				opening[day] = kept
 	for r: Dictionary in s.records:
-		if r.total_mins <= total and r.hist_len <= hist:
-			if r.has("left") and (r.left.total_mins > total or r.left.hist_len > hist):
-				r.erase("left")
-				dirty = true
-			past.append(r)
-	if past.size() != s.records.size():
+		if _future(r, total, hist):
+			changed = true
+			continue
+		past.append(r)
+		for k: String in ["left", "opened", "agenda_used", "rumor_used", "taste_used", "migration"]:
+			if r.has(k) and _future(r[k], total, hist):
+				r.erase(k)
+				if k == "opened":
+					r.pending = true  # 回到到场与首次 PB 之间；本分支从未见到该访客。
+				if k == "migration":
+					r.erase("idle_turns")
+					r.erase("idle_base")
+					r.erase("idle_ticks")
+				changed = true
+		if r.has("idle_ticks"):
+			var kept: Array = r.idle_ticks.filter(func(t: Dictionary) -> bool: return not _future(t, total, hist))
+			if kept.size() != r.idle_ticks.size():
+				r.idle_ticks = kept
+				changed = true
+	if changed:
 		s.records = past
 		_rebuild(s)
 		log_line("trim_future")
 		dirty = true
+
+## M2：玩家首次到达偏远区节点时记一次时间戳（只记 regions 里的节点，账本保持很小）。
+## 「已踏足某区域」= 该区域任一节点有记录；读档回到首到之前会被 trim 回滚。
+func mark_visited(s: Dictionary, stamp: Dictionary, regions: Dictionary) -> void:
+	var node: String = stamp.get("location", "")
+	if node.is_empty() or not regions.has(node):
+		return
+	var visited: Dictionary = s.get_or_add("visited_nodes", {})
+	if not visited.has(node):
+		visited[node] = _stamp(stamp)
+		dirty = true
+
+## v1.2 UX（P0-2）：此人最近一条未离场记录是否仍是「已拉进场、但从未在 PB 送达玩家」。
+static func pending_unseen(s: Dictionary, cid: String) -> bool:
+	for i: int in range(s.records.size() - 1, -1, -1):
+		var r: Dictionary = s.records[i]
+		if r.cid == cid and not r.has("left"):
+			return r.get("pending", false) == true and not r.has("opened")
+	return false
+
+## v1.2 UX（P0-2）：撤销未出场访客的整条记录（幽灵记账）。删除后由 _rebuild 从剩余记录重新推出
+## 当日次数、空闲进度、角色 / 卡 / 远客冷却与连庄名单，等于这次抽签从未发生。已送达（opened）的记录不动。
+func void_pending(s: Dictionary, cid: String) -> bool:
+	for i: int in range(s.records.size() - 1, -1, -1):
+		var r: Dictionary = s.records[i]
+		if r.cid != cid or r.has("left"):
+			continue
+		if r.get("pending", false) != true or r.has("opened"):
+			return false
+		s.records.remove_at(i)
+		var visitors: Variant = s.get("visitors")
+		if visitors is Dictionary:
+			visitors.erase(cid)
+		_rebuild(s)
+		dirty = true
+		return true
+	return false
 
 func close_visit(s: Dictionary, cid: String, stamp: Dictionary) -> void:
 	for i: int in range(s.records.size() - 1, -1, -1):
@@ -269,16 +680,130 @@ static func today(s: Dictionary, day: int) -> int:
 			count += 1
 	return count
 
-func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, cooldown: int, sources: Dictionary) -> bool:
+## 当天首签之前用新日基数；触发后用该记录的基数。两段各自留时间戳，撤回首签也能恢复日初进度。
+static func idle_count(s: Dictionary, day: int, total: int, frequency: String) -> int:
+	if s.get("records", []).is_empty() or int(s.records.back().day) != day:
+		var base := Rules.idle_next(0, "new_day")
+		if not s.get("records", []).is_empty():
+			var left: Dictionary = s.records.back().get("left", {})
+			@warning_ignore("integer_division")
+			if not left.is_empty() and int(left.total_mins) / 1440 == day:
+				base = 0
+		return base + s.get("opening_ticks", {}).get(str(day), []).size()
+	var r: Dictionary = s.records.back()
+	if r.has("idle_base"):
+		return int(r.idle_base) + r.idle_ticks.size()
+	if not r.has("next_eligible_total_mins"):
+		return r.idle_ticks.size()  # B 批的 idle_turns 是触发时的门槛，不是已走回合。
+	var span := int(r.next_eligible_total_mins) - int(r.total_mins)
+	if span <= 0:
+		return int(Rules.PACE.low[0])
+	var threshold := int(LEGACY_SPANS.get(span, Rules.pace_of(frequency)[0]))
+	if r.has("idle_turns"):  # B 批已折算的旧分钟档：迁移时尚欠的回合数固定。
+		return threshold - int(r.idle_turns) + r.idle_ticks.size()
+	return threshold - ceili(threshold * clampf(float(r.next_eligible_total_mins - total) / span, 0.0, 1.0))
+
+static func _stamp(s: Dictionary) -> Dictionary:
+	return {"total_mins":s.total, "hist_len":s.hist}
+
+func migrate_clock(s: Dictionary, stamp: Dictionary, frequency: String) -> void:
+	if s.records.is_empty():
+		return
+	var r: Dictionary = s.records.back()
+	if r.has("idle_base") or r.has("idle_turns") or int(r.day) != stamp.day:
+		return
+	# 只折算读档时尚未走完的部分；迁移后即使分钟不动，空闲回合也能走完。
+	r.idle_base = idle_count(s, stamp.day, stamp.total, frequency)
+	r.idle_ticks = []
+	r.migration = _stamp(stamp)
+	dirty = true
+
+func tick_idle(s: Dictionary, stamp: Dictionary, idle: int) -> bool:
+	# 达到最长门槛后，再写空闲戳不会改变任何档位的门控或回档结果。
+	if Rules.idle_next(idle, "idle") > int(Rules.PACE.low[0]):
+		return true
+	var opening: bool = s.records.is_empty() or int(s.records.back().day) != stamp.day
+	var ticks: Array
+	if opening:
+		var days: Dictionary = s.get_or_add("opening_ticks", {})
+		ticks = days.get_or_add(str(stamp.day), [])
+	else:
+		ticks = s.records.back().idle_ticks
+	ticks.append(_stamp(stamp))
+	if flush():
+		return true
+	ticks.pop_back()
+	if opening and ticks.is_empty():
+		s.opening_ticks.erase(str(stamp.day))
+	return false
+
+## M1 流言淡化：某条流言（组合键哈希）已被导演注入的次数。由记录推出，读档 trim 后自动回滚。
+static func rumor_uses(s: Dictionary, tag: int) -> int:
+	var n := 0
+	for r: Dictionary in s.records:
+		if r.has("rumor_used") and int(r.rumor_used.tag) == tag:
+			n += 1
+	return n
+
+## M3 饮食主题冷却：此角色最近 visits 次来访里是否用过饮食引子。skip_last：PB 时末条是当前待注入的这次，不算。
+static func taste_recent(s: Dictionary, cid: String, visits: int, skip_last: bool = true) -> bool:
+	if visits <= 0:
+		return false  # cooldown_visits = 0 表示关闭饮食冷却
+	var seen := 0
+	var last: int = s.records.size() - (2 if skip_last else 1)
+	for i: int in range(last, -1, -1):
+		var r: Dictionary = s.records[i]
+		if r.cid == cid:
+			if r.has("taste_used"):
+				return true
+			seen += 1
+			if seen >= visits:
+				break
+	return false
+
+static func recent_agenda(s: Dictionary, cid: String) -> Array:
+	# 当前待注入卡是末条；按此角色的前两次来访取窗口，无事务的来访也让旧事务自然过期。
+	var tags := []
+	var visits := 0
+	for i: int in range(s.records.size() - 2, -1, -1):
+		var r: Dictionary = s.records[i]
+		if r.cid == cid:
+			if r.has("agenda_used"):
+				tags.append(int(r.agenda_used.tag))
+			visits += 1
+			if visits == 2:
+				break
+	return tags
+
+# PB 确认开场才解除静默恢复标记；与可选的事务签名一起落盘，失败保留 dirty 重试。
+func presented(s: Dictionary, stamp: Dictionary, note: Dictionary) -> void:
+	var record_: Dictionary = s.records.back()
+	record_.erase("pending")
+	record_.opened = _stamp(stamp)
+	if note.has("agenda_tag"):
+		record_.agenda_used = _stamp(stamp).merged({"tag":note.agenda_tag})
+	# Phase 1B：只记组合键的哈希，不落盘流言正文；饮食引子只记是否用过。
+	if note.has("rumor_tag"):
+		record_.rumor_used = _stamp(stamp).merged({"tag":note.rumor_tag})
+	if note.get("taste_used", false) == true:
+		record_.taste_used = _stamp(stamp)
+	dirty = true
+	flush()
+
+func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, idle: int, sources: Dictionary) -> bool:
 	var cid: String = pick.cid
 	s.records.append({"total_mins": stamp.total, "hist_len": stamp.hist, "day": stamp.day,
-		"card": pick.card.id, "cid": cid, "next_eligible_total_mins": stamp.total + cooldown,
+		"card": pick.card.id, "cid": cid, "idle_base":Rules.idle_next(idle, "triggered"), "idle_ticks":[],
 		"card_until": stamp.total + int(pick.card.cooldown_mins)})
 	if not cid.is_empty():
 		s.records.back()["presence"] = s.visitors[cid]
+		s.records.back()["pending"] = true
 		s.records.back()["presence_sources"] = sources
 		s.records.back()["budget"] = pick.budget
 		s.records.back()["char_until"] = stamp.total + Rules.CHAR_COOLDOWN
+		if pick.get("remote", false) == true:
+			s.records.back()["remote"] = true
+			s.records.back()["remote_until"] = stamp.total + maxi(0, int(pick.get("remote_cooldown_mins", 0)))
 	_rebuild(s)
 	if flush():
 		return true
@@ -288,12 +813,10 @@ func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, cooldown: int, s
 
 func log_turn(outcome: String, pool: Dictionary) -> void:
 	if pool.is_empty():
-		log_line(outcome + " pool=not_evaluated stranger_scale=- idle_weight=- top3=[]")
+		log_line(outcome + " pool=not_evaluated top3=[]")
 		return
-	var ranked: Array = pool.rows.duplicate()
-	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.weight > b.weight)
 	var top: Array[String] = []
-	for r: Dictionary in ranked.slice(0, 3):
-		top.append("%s/%s:w=%.3f,F=%.3f,hook=%d,recovery=%.3f,k=%d,decay=%.3f" % [r.card.id, r.cid, r.weight, r.f, r.hooks, r.recovery, r.k, r.decay])
+	for r: Dictionary in Rules.top_rows(pool):
+		top.append("%s/%s:w=%.3f,F=%.3f,hook=%d,recovery=%.3f,k=%d,decay=%.3f,relation=%s,scene_mult=%.3f,roam=%s,remote=%s,explore=%.3f" % [r.card.id, r.cid, r.weight, r.f, r.hooks, r.recovery, r.k, r.decay, r.relation, r.scene_mult, r.roam, r.get("remote", false), float(r.get("explore", 1.0))])
 	var arrival: String = pool.get("arrival", "")
-	log_line("%s pool=%.3f stranger_scale=%.6f idle_weight=%.3f idle_only=%s top3=[%s] excluded=%s" % [outcome, pool.total, pool.scale, pool.idle, pool.idle_only, ";".join(top), JSON.stringify(pool.skipped)] + (" " + arrival if not arrival.is_empty() else ""))
+	log_line("%s pool=%.3f early_bonus=%.3f remote_scale=%.4f stranger_scale=%.6f p_roll=%.4f floor=%.3f top3=[%s] excluded=%s scene=%s" % [outcome, pool.total, pool.early_bonus, float(pool.get("remote_scale", 1.0)), pool.scale, pool.p_roll, pool.floor, ";".join(top), JSON.stringify(pool.skipped), pool.scene] + (" " + arrival if not arrival.is_empty() else ""))

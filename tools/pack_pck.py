@@ -18,8 +18,11 @@ FILES = (
     "mods/gensokyo_director/director_content.gd",
     "mods/gensokyo_director/director_engine.gd",
     "mods/gensokyo_director/director_ui.gd",
+    "mods/gensokyo_director/indoor_spots_v1_1.gd",
     "mods/gensokyo_director/notes.gd",
     "mods/gensokyo_director/store.gd",
+    "mods/gensokyo_director/taste_bridge.gd",
+    "mods/gensokyo_director/taste_fallback_db.gd",
     "mods/gensokyo_director/world.gd",
 )
 HEADER = struct.Struct("<4s5IQQ")
