@@ -2,6 +2,7 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-13 | v1.2.2 单 `.pck` 一键满血版 / 纯净轻量版双版本构建、首次启动自释放与边界修复（L2） | 本地验收通过；待推送确认 |
 | 2026-12-13 | v1.2.1 跨地点 hist_len 误裁热修、modmeta/mod.json 框架清单与正式发布收口（L3） | 已批准发布（2026-12-13） |
 | 2026-12-12 | v1.2 UX 体验修补合入、Godot 回归与重打包（12 套 69,559 + 隔离冒烟 22 全绿，PCK SHA256 `5fff6774a1b6f347bd8b8df384f13eb585caccd80063398e2af4e34139362fdd`） | 已批准发布（2026-12-13） |
 | 2026-12-12 | v1.2 Phase 3 本地合入、真实存档拟合与实机回归 | 已并入 v1.2.0 收口 |
@@ -16,6 +17,23 @@
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-13 | v1.2.2 单 `.pck` 一键满血版 / 纯净轻量版双版本构建、首次启动自释放与边界修复（L2）
+
+**本地验收通过：Godot 4.7.2 完整 13 套无头回归 69,598/69,598 项断言 0 失败（含新增 `v1_2_2_oneclick` 28/28），隔离成品冒烟双版本全绿（`full` 26/26、`lite` 25/25），`pack_pck` 单测 3/3，`module7` GDScript↔Python 对拍最大误差 `0.0000000000000284`；完整一键版 `gensokyo_director.pck`（271,022 字节，SHA256 `fdab71074de4f469fbdd1185aea4a562342ea17cdccd0d7cc777847fa6e51e38`）与纯净轻量版 `gensokyo_director_lite.pck`（234,759 字节，SHA256 `80604674d271b6d76e3f77d8e88893326ada4ecf0317f02f7b26fddff30bce61`）均通过校验且三点隐私扫描 0 真实命中。**
+
+- 单包自释放与边界修复（`mods/gensokyo_director/store.gd`）：
+  - `_open_dir()` 统一先通过 `ProjectSettings.globalize_path()` 转换 `user://` / `res://` 路径再递归创建目录，避免全新存档 `user://mods/` 不存在时建目录失败。
+  - `content(name)` 新增首次启动安全自释放：仅当 `user://mods/` 下目标文件不存在且包内 `res://mods/gensokyo_director/defaults/<name>` 存在时，先建目录再释放 37 角色 + 22 卡公开双表并记 `seed_default_pack file=<name>`；绝不覆盖玩家已有的自定义 JSON；写入失败时打印 warning、记录 `seed_default_pack_readonly file=<name>` 并直接从内置只读模板加载进内存且命中缓存；纯净版（无 `defaults/`）安静跳过释放，保持 4 张保底日常卡逻辑。
+- 双版本打包与元数据升级（`modmeta/mod.json`、`tools/pack_pck.py`、`tests/test_pack_pck.py`）：
+  - `modmeta/mod.json` 版本号升级为 `1.2.2`（`id` 保持 `GensokyoDirector`）。
+  - `tools/pack_pck.py` 新增 `--variant full|lite|all`：`full` 产出 `dist/gensokyo_director.pck`（13 个包内条目，含 `defaults/*.json` 37 角色 + 22 卡）；`lite` 产出 `dist/gensokyo_director_lite.pck`（11 个包内条目，严禁含 `defaults/`）。
+- 全量回归与双包冒烟：
+  - 13 套无头回归合计 `69,598` 项断言 `0` 失败：`phase1` 406 / `phase2` 196 / `phase3_backend` 376 / `phase3_ui` 83 / `sim_1000` 66,642 / `module7` 1,190 / `batch_a_content -- --personal` 90（无 `--personal` 60）/ `batch_a_world` 106 / `batch_b_notes` 42 / `batch_b_state -- --samples` 221（无 `--samples` 208）/ `v1_2_phase3` 63 / `v1_2_ux_fix` 155 / `v1_2_2_oneclick` 28。
+  - 隔离宿主冒烟：`pck_smoke -- --variant full` 26/26（验证自动释放 37 角色 + 22 卡）、`pck_smoke -- --variant lite` 25/25（验证无释放且仅 4 张保底卡）。
+- 发布产物与文档对齐：
+  - `dist/release_v1.2.2/` 整理齐 4 个公开文件：`gensokyo_director.pck`（271,022 B）、`gensokyo_director_lite.pck`（234,759 B）、`public_vanilla_pack.zip`（8,906 B，SHA256 `08b7741ce4bb9964a1344af0834827c5c8f26c1952603b5892ffe4f8d90d0862`）、`RELEASE_NOTES_v1.2.2.md`。
+  - 已同步云盘最新 `README.md`、`工坊投稿简介.md` 并回填全部真实 SHA256（全仓与交付目录占位符、重复词及待定标记扫描均 0 命中），`gensokyo_director.pck` 已覆盖本机游戏目录 `mods/` 与云盘 `MOD_已修复成品/`。
 
 ## 2026-12-13 | v1.2.1 跨地点 hist_len 误裁热修、modmeta/mod.json 框架清单与正式发布收口（L3）
 

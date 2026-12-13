@@ -1,8 +1,10 @@
-"""正式包只可由通过检查的候选包替换。"""
+"""正式包只可由通过检查的候选包替换，并验证 full / lite 双变体清单隔离。"""
 from contextlib import redirect_stdout
 from importlib.util import module_from_spec, spec_from_file_location
 from io import StringIO
+import json
 from pathlib import Path
+import struct
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -13,6 +15,20 @@ pack_pck = module_from_spec(spec)
 spec.loader.exec_module(pack_pck)
 
 
+def _list_pck_paths(raw: bytes) -> list[str]:
+    _, _, _, _, _, _, _, directory = pack_pck.HEADER.unpack_from(raw)
+    pos = directory
+    count, = struct.unpack_from("<I", raw, pos)
+    pos += 4
+    paths: list[str] = []
+    for _ in range(count):
+        length, = struct.unpack_from("<I", raw, pos)
+        pos += 4
+        paths.append(raw[pos:pos + length].rstrip(b"\x00").decode("utf-8"))
+        pos += length + 36
+    return paths
+
+
 class PackPckTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory()))
@@ -20,10 +36,19 @@ class PackPckTest(unittest.TestCase):
         self.enterContext(patch.object(sys, "argv", ["pack_pck.py"]))
         self.enterContext(redirect_stdout(StringIO()))
         self.out = self.root / pack_pck.OUTPUT
+        self.out_lite = self.root / pack_pck.OUTPUT_LITE
         for name in pack_pck.FILES:
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(b"extends Node\n")
+            if name == "modmeta/mod.json":
+                path.write_text(json.dumps({"id": "GensokyoDirector", "version": "1.2.2", "description": "desc"}), encoding="utf-8")
+            else:
+                path.write_bytes(b"extends Node\n")
+        chars_src = self.root / pack_pck.DEFAULT_PACK_FILES["mods/gensokyo_director/defaults/gensokyo_director_characters.json"]
+        chars_src.parent.mkdir(parents=True, exist_ok=True)
+        chars_src.write_text(json.dumps({"characters": {f"char_{i}": {} for i in range(37)}}), encoding="utf-8")
+        events_src = self.root / pack_pck.DEFAULT_PACK_FILES["mods/gensokyo_director/defaults/gensokyo_director_events.json"]
+        events_src.write_text(json.dumps({"cards": [{"id": f"card_{i}"} for i in range(22)]}), encoding="utf-8")
 
     def reject_private_payload(self):
         source = self.root / pack_pck.FILES[0]
@@ -44,3 +69,14 @@ class PackPckTest(unittest.TestCase):
     def test_rejected_input_leaves_no_first_output(self):
         self.reject_private_payload()
         self.assertEqual([entry.name for entry in self.out.parent.iterdir()], [], "隐私拒绝后不留下正式包或暂存包")
+
+    def test_all_variants_contents(self):
+        with patch.object(sys, "argv", ["pack_pck.py", "--variant", "all"]):
+            pack_pck.main()
+        full_paths = _list_pck_paths(self.out.read_bytes())
+        lite_paths = _list_pck_paths(self.out_lite.read_bytes())
+        self.assertEqual(len(full_paths), len(pack_pck.FILES) + 2)
+        self.assertIn("mods/gensokyo_director/defaults/gensokyo_director_characters.json", full_paths)
+        self.assertIn("mods/gensokyo_director/defaults/gensokyo_director_events.json", full_paths)
+        self.assertEqual(len(lite_paths), len(pack_pck.FILES))
+        self.assertFalse(any(p.startswith(pack_pck.DEFAULTS_PREFIX) for p in lite_paths))

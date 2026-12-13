@@ -3,7 +3,9 @@ extends SceneTree
 const Host = preload("res://tests/host.gd")
 const ENTRY := "res://mods/autoloads/GensokyoDirector.gd"
 const FRONTEND := "res://mods/gensokyo_director/director_ui.gd"
-const PACK := "res://../../../dist/gensokyo_director.pck"
+const DEFAULT_CHARS := "res://mods/gensokyo_director/defaults/gensokyo_director_characters.json"
+const DEFAULT_EVENTS := "res://mods/gensokyo_director/defaults/gensokyo_director_events.json"
+const DEFAULT_PACK := "res://../../../dist/gensokyo_director.pck"
 const CID := "char_aya_th09"
 
 class ErrorCounter extends Logger:
@@ -25,16 +27,44 @@ func check(ok: bool, label: String) -> void:
 		failures += 1
 		print("FAIL ", label)
 
+func _parse_args() -> Dictionary:
+	var opts := {"pck": DEFAULT_PACK, "variant": "full"}
+	var args := OS.get_cmdline_user_args()
+	var i := 0
+	while i < args.size():
+		var arg := args[i]
+		if arg.begins_with("--pck="):
+			opts.pck = arg.trim_prefix("--pck=")
+		elif arg == "--pck" and i + 1 < args.size():
+			opts.pck = args[i + 1]
+			i += 1
+		elif arg.begins_with("--variant="):
+			opts.variant = arg.trim_prefix("--variant=")
+		elif arg == "--variant" and i + 1 < args.size():
+			opts.variant = args[i + 1]
+			i += 1
+		i += 1
+	return opts
+
 func run() -> void:
 	OS.add_logger(diagnostics)
+	var opts := _parse_args()
+	var pack_path: String = opts.pck
+	var variant: String = opts.variant
+	var is_lite := variant == "lite"
+	var card_id := "aya_interview" if is_lite else "aya_scoop_visit"
 	var version := Engine.get_version_info()
 	check([version.major, version.minor, version.patch] == [4, 7, 2] and version.status == "stable", "官方 Godot 4.7.2")
 	check(not ResourceLoader.exists(ENTRY) and not ResourceLoader.exists(FRONTEND), "隔离工程不含入口或 UI 源码")
 	if failures:
 		quit(1)
 		return
-	var mounted := ProjectSettings.load_resource_pack(PACK)
+	var mounted := ProjectSettings.load_resource_pack(pack_path)
 	check(mounted and ResourceLoader.exists(ENTRY) and ResourceLoader.exists(FRONTEND), "入口与前端均由最终 PCK 提供")
+	if is_lite:
+		check(not FileAccess.file_exists(DEFAULT_CHARS) and not FileAccess.file_exists(DEFAULT_EVENTS), "纯净轻量版不含内置默认双表")
+	else:
+		check(FileAccess.file_exists(DEFAULT_CHARS) and FileAccess.file_exists(DEFAULT_EVENTS), "完整一键版内置公开默认双表")
 	if failures:
 		quit(1)
 		return
@@ -62,7 +92,7 @@ func run() -> void:
 	sm.name = "ScheduleManager"
 	sm.write_gs = true
 	root.add_child(sm)
-	var isolated := ProjectSettings.globalize_path("res://runs/%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
+	var isolated := ProjectSettings.globalize_path("res://runs/%s-%d-%d" % [variant, OS.get_process_id(), Time.get_ticks_usec()])
 	if DirAccess.make_dir_recursive_absolute(isolated) != OK:
 		print("FAIL 隔离数据目录不可写")
 		quit(1)
@@ -72,7 +102,7 @@ func run() -> void:
 		print("FAIL 无法建立隔离配置")
 		quit(1)
 		return
-	cfg.store_string(JSON.stringify({"options":{"debug_force_next":true, "debug_card_id":"aya_interview"}}))
+	cfg.store_string(JSON.stringify({"options":{"debug_force_next":true, "debug_card_id":card_id}}))
 	cfg.close()
 	var entry: GDScript = load(ENTRY)
 	if entry == null or not entry.can_instantiate():
@@ -120,6 +150,15 @@ func run() -> void:
 	check("cleanup move" in log_text and "skip visitor_departed pool=not_evaluated" in log_text and not "trim_future" in log_text, "成品换区缩短历史不裁记录")
 	for kind: String in ["events", "characters", "state"]:
 		check(FileAccess.file_exists(isolated.path_join("gensokyo_director_%s.json" % kind)), "成品生成双包与账本")
+	var events_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(isolated.path_join("gensokyo_director_events.json")))
+	var chars_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(isolated.path_join("gensokyo_director_characters.json")))
+	if is_lite:
+		check(not ("seed_default_pack" in log_text), "纯净版不触发默认包释放日志")
+		check(events_doc is Dictionary and events_doc.get("cards", []).size() == 4, "纯净版只生成 4 张保底日常卡")
+	else:
+		check(("seed_default_pack file=gensokyo_director_events.json" in log_text) and ("seed_default_pack file=gensokyo_director_characters.json" in log_text), "完整版记录默认双表自释放日志")
+		check(chars_doc is Dictionary and chars_doc.get("characters", {}).size() == 37, "完整版自动释放 37 角色公开表")
+		check(events_doc is Dictionary and events_doc.get("cards", []).size() == 22, "完整版自动释放 22 张公开事件卡")
 	gs.day += 1
 	check(node.set_frequency("low") and ui.get("_next_val_lbl").text == "余 3 回合", "成品低频新日将已累计五回合显示为余三回合")
 	node.free()
@@ -128,5 +167,5 @@ func run() -> void:
 	check(right.get_child_count() == 0 and not is_instance_valid(card), "成品卸载释放侧栏卡片")
 	check(diagnostics.errors == 0, "成品从加载到卸载无引擎或脚本错误")
 	OS.remove_logger(diagnostics)
-	print("PCK smoke: pack-only UI mount, bus, GS arrival, PB note, move cleanup, JSON and unload; %d checks, %d failures" % [checks, failures])
+	print("PCK smoke [%s]: pack-only UI mount, bus, GS arrival, PB note, move cleanup, JSON and unload; %d checks, %d failures" % [variant, checks, failures])
 	quit(0 if failures == 0 else 1)

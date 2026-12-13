@@ -1,9 +1,10 @@
-"""只收运行时源码；读回候选 PCK 核验目录、载荷和隐私后才替换成品。"""
+"""只收运行时源码（full 版另附原版公开双表）；读回候选 PCK 核验目录、载荷和隐私后才替换成品。"""
 from __future__ import annotations
 
 import argparse
 import hashlib
 import io
+import json
 import os
 from pathlib import Path
 import re
@@ -12,6 +13,8 @@ from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = Path("dist/gensokyo_director.pck")
+OUTPUT_LITE = Path("dist/gensokyo_director_lite.pck")
+DEFAULTS_PREFIX = "mods/gensokyo_director/defaults/"
 # 显式清单：即使 mods/ 内有临时 .gd，也不能混入成品包。
 FILES = (
     "mods/autoloads/GensokyoDirector.gd",
@@ -26,6 +29,18 @@ FILES = (
     "mods/gensokyo_director/world.gd",
     "modmeta/mod.json",
 )
+DEFAULT_PACK_FILES = {
+    "mods/gensokyo_director/defaults/gensokyo_director_characters.json": "research/gensokyo_director_characters_v1.1_public.json",
+    "mods/gensokyo_director/defaults/gensokyo_director_events.json": "research/gensokyo_director_events_v1.1_public.json",
+}
+VARIANT_OUTPUTS = {
+    "full": OUTPUT,
+    "lite": OUTPUT_LITE,
+}
+VARIANT_TAGS = {
+    "full": "【完整一键版：内置原版 37 角色与 22 张事件卡，首次启动自动释放至 user://mods/】",
+    "lite": "【纯净轻量版：仅含 4 张保底日常卡，不自动释放公开表，适合 DIY 自建卡池】",
+}
 HEADER = struct.Struct("<4s5IQQ")
 BASE = 112
 PRIVACY = re.compile(
@@ -52,9 +67,29 @@ def privacy_patterns() -> tuple[re.Pattern[bytes], ...]:
     return (PRIVACY, re.compile(rb"(?<![a-z0-9_])(?:" + literals + rb")(?![a-z0-9_])", re.I))
 
 
-def sources() -> dict[str, bytes]:
+def _variant_mod_json(raw: bytes, variant: str) -> bytes:
+    meta = json.loads(raw.decode("utf-8"))
+    tag = VARIANT_TAGS[variant]
+    desc = str(meta.get("description", ""))
+    if tag not in desc:
+        meta["description"] = f"{tag}{desc}"
+    return (json.dumps(meta, ensure_ascii=False, separators=(",", ":"))).encode("utf-8")
+
+
+def sources(variant: str = "full") -> dict[str, bytes]:
     # 与工作树的换行检出策略无关；固定顺序，不含时间戳。
-    return {name: (ROOT / name).read_bytes().replace(b"\r\n", b"\n") for name in FILES}
+    if variant not in VARIANT_OUTPUTS:
+        raise ValueError(f"未知出包变体：{variant}")
+    out: dict[str, bytes] = {}
+    for name in FILES:
+        data = (ROOT / name).read_bytes().replace(b"\r\n", b"\n")
+        if name == "modmeta/mod.json":
+            data = _variant_mod_json(data, variant)
+        out[name] = data
+    if variant == "full":
+        for target, src_rel in DEFAULT_PACK_FILES.items():
+            out[target] = (ROOT / src_rel).read_bytes().replace(b"\r\n", b"\n")
+    return out
 
 
 def encode(files: dict[str, bytes]) -> bytes:
@@ -72,7 +107,28 @@ def encode(files: dict[str, bytes]) -> bytes:
     return header.ljust(BASE, b"\0") + payload + index.getvalue()
 
 
-def verify(raw: bytes, expected: dict[str, bytes]) -> None:
+def _verify_payload_semantics(target: str, text: str, variant: str) -> None:
+    if target == "modmeta/mod.json":
+        meta = json.loads(text)
+        if meta.get("id") != "GensokyoDirector" or meta.get("version") != "1.2.2":
+            raise ValueError(f"modmeta/mod.json 元数据不符：{meta.get('id')}@{meta.get('version')}")
+    elif target == "mods/gensokyo_director/defaults/gensokyo_director_characters.json":
+        if variant != "full":
+            raise ValueError("非完整版不应包含 defaults 角色表")
+        doc = json.loads(text)
+        chars = doc.get("characters")
+        if not isinstance(chars, dict) or len(chars) != 37:
+            raise ValueError(f"内置公开角色表人数异常：{len(chars) if isinstance(chars, dict) else type(chars)}")
+    elif target == "mods/gensokyo_director/defaults/gensokyo_director_events.json":
+        if variant != "full":
+            raise ValueError("非完整版不应包含 defaults 事件卡表")
+        doc = json.loads(text)
+        cards = doc.get("cards")
+        if not isinstance(cards, list) or len(cards) != 22:
+            raise ValueError(f"内置公开事件卡数量异常：{len(cards) if isinstance(cards, list) else type(cards)}")
+
+
+def verify(raw: bytes, expected: dict[str, bytes], variant: str = "full") -> None:
     magic, fmt, major, minor, patch, flags, base, directory = HEADER.unpack_from(raw)
     if (magic, fmt, major, minor, patch, flags, base) != (b"GDPC", 4, 4, 7, 2, 2, BASE):
         raise ValueError("PCK 文件头不符")
@@ -87,7 +143,10 @@ def verify(raw: bytes, expected: dict[str, bytes]) -> None:
         raise ValueError("PCK 文件数量不符")
     privacy = privacy_patterns()
     cursor = base
+    seen_defaults: list[str] = []
     for target, source in expected.items():
+        if variant == "lite" and target.startswith(DEFAULTS_PREFIX):
+            raise ValueError(f"纯净轻量版禁止打入内置默认包：{target}")
         length, = unpack("<I")
         path = index.read(length)
         name = target.encode("utf-8")
@@ -99,39 +158,54 @@ def verify(raw: bytes, expected: dict[str, bytes]) -> None:
         data = raw[cursor:cursor + size]
         if data != source or hashlib.md5(data).digest() != md5:
             raise ValueError(f"载荷与待交付源码不一致：{target}")
-        data.decode("utf-8", errors="strict")
+        text = data.decode("utf-8", errors="strict")
         if any(pattern.search(data) for pattern in privacy):
             raise ValueError(f"隐私检测命中：{target}（不回显内容）")
+        _verify_payload_semantics(target, text, variant)
+        if target.startswith(DEFAULTS_PREFIX):
+            seen_defaults.append(target)
         print(f"  {target} ({size} bytes)")
         cursor += size
+    if variant == "full" and sorted(seen_defaults) != sorted(DEFAULT_PACK_FILES.keys()):
+        raise ValueError("完整一键版缺少内置公开双表")
+    if variant == "lite" and seen_defaults:
+        raise ValueError("纯净轻量版意外包含内置默认表")
     if cursor != directory or index.read(1):
         raise ValueError("包中有未登记的数据")
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verify-only", action="store_true", help="只核验现有成品")
-    args = parser.parse_args()
-    sources_by_name = sources()
-    out = ROOT / OUTPUT
-    print(f"{OUTPUT.as_posix()}: PCK v4, Godot 4.7.2, flags=2, file_base=112")
-    if args.verify_only:
+def _run_variant(variant: str, verify_only: bool) -> None:
+    rel_out = VARIANT_OUTPUTS[variant] if variant != "full" else OUTPUT
+    sources_by_name = sources(variant)
+    out = ROOT / rel_out
+    print(f"{rel_out.as_posix()} [{variant}]: PCK v4, Godot 4.7.2, flags=2, file_base=112")
+    if verify_only:
         raw = out.read_bytes()
-        verify(raw, sources_by_name)
+        verify(raw, sources_by_name, variant)
     else:
-        out.parent.mkdir(exist_ok=True)
+        out.parent.mkdir(parents=True, exist_ok=True)
         staged = NamedTemporaryFile(dir=out.parent, prefix=f".{out.name}.", suffix=".tmp", delete=False)
         tmp = Path(staged.name)
         try:
             with staged:
                 staged.write(encode(sources_by_name))
             raw = tmp.read_bytes()
-            verify(raw, sources_by_name)
+            verify(raw, sources_by_name, variant)
             os.replace(tmp, out)
         finally:
             tmp.unlink(missing_ok=True)
-    print(f"Verified: {len(FILES)} runtime scripts, {len(raw)} bytes, privacy_hits=0, extra_entries=0")
-    print("SHA256", hashlib.sha256(raw).hexdigest())
+    print(f"Verified [{variant}]: {len(sources_by_name)} entries, {len(raw)} bytes, privacy_hits=0, extra_entries=0")
+    print(f"SHA256 [{variant}]", hashlib.sha256(raw).hexdigest())
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify-only", action="store_true", help="只核验现有成品")
+    parser.add_argument("--variant", choices=("full", "lite", "all"), default="full", help="构建变体：full（完整一键版）/ lite（纯净轻量版）/ all（双版本）")
+    args = parser.parse_args()
+    variants = ("full", "lite") if args.variant == "all" else (args.variant,)
+    for variant in variants:
+        _run_variant(variant, args.verify_only)
 
 
 if __name__ == "__main__":

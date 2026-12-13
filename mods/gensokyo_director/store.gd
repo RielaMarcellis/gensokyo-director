@@ -6,6 +6,7 @@ const Rules = preload("res://mods/gensokyo_director/director_engine.gd")
 const STATE: String = "gensokyo_director_state.json"
 const CONFIG: String = "gensokyo_director_config.json"
 const LOGFILE: String = "gensokyo_director_debug.log"
+const DEFAULTS_DIR: String = "res://mods/gensokyo_director/defaults"
 const LOG_LIMIT: int = 64 * 1024
 # 只用来读 v1.0 的旧分钟账，不参与新抽签。
 const LEGACY_SPANS := {360:8, 180:5, 90:3}
@@ -160,6 +161,7 @@ const TASTE_NUMBERS := {"suppress_stage": [0, 4], "suppress_mult": [0.0, 1.0], "
 const REASON_MAX := 35
 
 var directory: String = "user://mods"
+var defaults_dir: String = DEFAULTS_DIR
 var worlds: Dictionary = {}
 var loaded: bool = false
 var dirty: bool = false
@@ -172,7 +174,8 @@ func _file(name: String) -> String:
 	return directory.path_join(name)
 
 func _open_dir() -> bool:
-	return DirAccess.dir_exists_absolute(directory) or DirAccess.make_dir_recursive_absolute(directory) == OK
+	var target: String = ProjectSettings.globalize_path(directory) if (directory.begins_with("user://") or directory.begins_with("res://")) else directory
+	return DirAccess.dir_exists_absolute(target) or DirAccess.make_dir_recursive_absolute(target) == OK
 
 func _write(name: String, text: String) -> bool:
 	if not _open_dir():
@@ -234,7 +237,23 @@ func content(name: String) -> Dictionary:
 	var packs := _pack_texts(packs_dir) if is_events else {}
 	if exists and _packs.has(name) and _packs[name].exists and _packs[name].text == text and _packs[name].packs == packs:
 		return _packs[name].parsed
-	var doc: Variant = _decode(text) if exists else null
+	if not exists and (name == Content.EVENTS or name == Content.CHARACTERS):
+		var default_path: String = defaults_dir.path_join(name)
+		if FileAccess.file_exists(default_path):
+			var default_file: FileAccess = FileAccess.open(default_path, FileAccess.READ)
+			var src_text: String = default_file.get_as_text() if default_file != null else ""
+			if not src_text.is_empty():
+				if _packs.has(name) and not _packs[name].exists and _packs[name].text == src_text and _packs[name].packs == packs:
+					return _packs[name].parsed
+				if _write(name, src_text):
+					exists = true
+					text = src_text
+					log_line("seed_default_pack file=" + name)
+				else:
+					push_warning("【更真实的幻想乡：主动社交生态】默认配置释放失败，将直接从内置只读模板加载：" + name)
+					log_line("seed_default_pack_readonly file=" + name)
+					text = src_text
+	var doc: Variant = _decode(text) if (exists or not text.is_empty()) else null
 	var parsed := Content.load_event_packs(doc, packs_dir) if is_events else Content.characters(doc)
 	if parsed.is_empty() or parsed.has("error"):
 		doc = Content.sample_events() if is_events else Content.sample_characters()
