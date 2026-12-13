@@ -24,6 +24,7 @@ FILES = (
     "mods/gensokyo_director/taste_bridge.gd",
     "mods/gensokyo_director/taste_fallback_db.gd",
     "mods/gensokyo_director/world.gd",
+    "modmeta/mod.json",
 )
 HEADER = struct.Struct("<4s5IQQ")
 BASE = 112

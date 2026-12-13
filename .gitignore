@@ -5,3 +5,6 @@ research/_local_*
 .godot/
 dist/
 build/
+# v1.0 personal tables: kept locally, never committed
+research/gensokyo_director_characters_personal_v1.0.json
+research/gensokyo_director_events_personal_v1.0_tuned.json

@@ -2,7 +2,8 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
-| 2026-12-12 | v1.2 UX 体验修补合入、Godot 回归与重打包（12 套 69,559 + 隔离冒烟 22 全绿，PCK SHA256 `5fff6774a1b6f347bd8b8df384f13eb585caccd80063398e2af4e34139362fdd`） | 已验收收口（v1.2.0） |
+| 2026-12-13 | v1.2.1 跨地点 hist_len 误裁热修、modmeta/mod.json 框架清单与正式发布收口（L3） | 已批准发布（2026-12-13） |
+| 2026-12-12 | v1.2 UX 体验修补合入、Godot 回归与重打包（12 套 69,559 + 隔离冒烟 22 全绿，PCK SHA256 `5fff6774a1b6f347bd8b8df384f13eb585caccd80063398e2af4e34139362fdd`） | 已批准发布（2026-12-13） |
 | 2026-12-12 | v1.2 Phase 3 本地合入、真实存档拟合与实机回归 | 已并入 v1.2.0 收口 |
 | 2026-12-12 | v1.1 联合盲审一次性修复与最终收口 | 待本人核验 |
 | 2026-12-12 | v1.1 模块 ② 合入与全量验收收口 | 本地验收通过；待本人核验 |
@@ -16,9 +17,21 @@
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
 
+## 2026-12-13 | v1.2.1 跨地点 hist_len 误裁热修、modmeta/mod.json 框架清单与正式发布收口（L3）
+
+**本地复跑通过：Godot 4.7.2 完整 12 套无头回归 69,570/69,570 项断言 0 失败，隔离成品冒烟 22/22，`module7` GDScript↔Python 对拍最大误差 `0.0000000000000284`；最终 PCK 233,502 字节，SHA256 `65a77d7f3ff47d1d6347eaa6247a1d2c66c72b1b9fca519df29a52d61f3c4cc3`，与游戏 `mods/gensokyo_director.pck` 逐字节一致。本人批准：已批准发布（2026-12-13）。**
+
+- 回归：12 套合计断言 `69,570`、失败 `0`（phase1 406 / phase2 196 / phase3_backend 376 / phase3_ui 83 / sim_1000 66,642 / module7 1,190 / batch_a_content 90 / batch_a_world 106 / batch_b_notes 42 / batch_b_state 221 / v1_2_phase3 63 / v1_2_ux_fix 155）；隔离 pck_smoke `22/22`；`module7` 最大误差 `0.0000000000000284`（< `1e-6`）。
+- modmeta/mod.json 字段核验：引用框架 v2.15 源码（`core/pck_tool.py`、`godot_bridge/ModManagerUI.gd`、`core/mod_analyzer.py`、`core/workshop.py`），框架不解析 `modmeta/mod.json` —— pck_tool 只做 PCK 读写合并，ModManagerUI 只按运行时节点发现 MOD；唯一被识别的清单文件是任意子目录下 basename 为 `mod_meta.json` 的文件，且只提取 `dependencies`/`requires`。最终只写入标准字段 `id`/`name`/`version`/`author`/`description`/`entry`/`tags`/`provides`，两项跨 MOD 联动（《幻想乡动态异变录》《幻想美食纪行》）只写在 `description`，未添加框架不支持的无效联动键。
+- 缺绘卷 2.0 启动提示：`_notify_missing_framework(reason)` 已在 `_ready()` 缺总线各分支前调用，仅非无头非测试模式弹一次性 AcceptDialog，无头下单测 `test_missing_framework_silent_exit` 通过。
+- 隐私清理：`tools/gensokyo_director_card_tester.py` 旧夹具描述中的存档文件名引用已替换为「脱敏测试样本」，未改逻辑或断言。
+- 发布封面：README 顶部启用 `gensokyo_heartbeat_工坊封面_16x9.png`（1672×941 PNG），替代旧 JPG 注释位。
+- 改动范围（`git diff --name-only`，相对当前 HEAD，相对路径）：`modmeta/mod.json`（新）、`tools/pack_pck.py`、`mods/autoloads/GensokyoDirector.gd`、`mods/gensokyo_director/store.gd`、`tests/v1_2_ux_fix.gd`、`tools/gensokyo_director_card_tester.py`（隐私清理一行）、`gensokyo_heartbeat_工坊封面_16x9.png`（发布封面，新）、`README.md`、`工坊投稿简介.md`、`LOG.md`、`.gitignore`、`research/gensokyo_director_characters_personal_v1.0.json`（删除跟踪）、`research/gensokyo_director_events_personal_v1.0_tuned.json`（删除跟踪）。
+- 隐私扫描：成品 PCK 0 真实命中；Git 跟踪文件 0 真实命中（仅 `AGENTS.md` 规则正文 2 处凭据文件名示例，属允许）；Git 历史 0 真实命中；既有私有历史中的旧个人表文件名与旧存档槽位名文本提及，列为「公开推送前需评估历史清理」的 caveat。
+
 ## 2026-12-12 | v1.2 Phase 3 本地合入、真实存档拟合与实机回归（L3）
 
-**本地执行通过：既有 11 套 72,720/72,720，新增 v1.2 实测 63/63；真实存档拟合全部护栏达标，常数锁定；最终 PCK 221,118 字节，SHA256 `235451bd81139f8ff2c273b951010f65d95dcc35a1b1ce0030c6dc33ffbe985d`，成品冒烟 22/22。本人批准：待本人核验。** 本轮未降低既有通过标准；只按 v1.2 规格更新了公共区拥挤门槛、`_try_event` 签名与测试宿主字段。
+**本地执行通过：既有 11 套 72,720/72,720，新增 v1.2 实测 63/63；真实存档拟合全部护栏达标，常数锁定；最终 PCK 221,118 字节，SHA256 `235451bd81139f8ff2c273b951010f65d95dcc35a1b1ce0030c6dc33ffbe985d`，成品冒烟 22/22。本人批准：已批准发布（2026-12-13）。** 本轮未降低既有通过标准；只按 v1.2 规格更新了公共区拥挤门槛、`_try_event` 签名与测试宿主字段。
 
 - 合入：8 个 `.gd` + 更新版 `card_tester.py`；`pack_pck.py` 补入两个 taste 脚本；`director_ui.gd` 零改动。修了一处 `store.gd:724` 的 GDScript 类型推断编译阻断（修复前 76/172，修复后 406/406），并把首次 apply 静默漏掉的两个文件补齐。
 - 实测：10 项 v1.2 清单见 [Phase 3 报告](research/v1_2_phase3_codex_report.md)。第 5 项实机 `mapped=32/74`（当前 CardDB 45 人，32 为交集，42 条外部条目不在本机阵容）；第 9 项纯逻辑通过，无头主菜单会话无法完成立绘提前弹出的实机观察，留待人工实机复核。

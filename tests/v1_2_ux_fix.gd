@@ -456,6 +456,57 @@ func test_taste_natural_phrases() -> void:
 # ---------------------------------------------------------------------------
 # 配置单一真相源
 # ---------------------------------------------------------------------------
+## v1.2.1：对话条数按地点各自计数；换地点后变短不能把「时间更早」的记录当作未来裁掉。
+func test_trim_keeps_earlier_stamp_with_longer_hist() -> void:
+	var store: FakeStore = FakeStore.new()
+	var bucket: Dictionary = {"records": [], "opening_ticks": {"4": [
+		{"total_mins": 7000.0, "hist_len": 8.0},
+		{"total_mins": 7100.0, "hist_len": 9.0},
+		{"total_mins": 7100.0, "hist_len": 1.0},
+		{"total_mins": 7200.0, "hist_len": 0.0}]}}
+	store.trim(bucket, 7100, 1)
+	var kept: Array = bucket.opening_ticks.get("4", [])
+	_ok("v1.2.1 时间更早但 hist_len 更大的记录不被误裁", kept.size() == 2 and kept[0].hist_len == 8.0)
+	_ok("v1.2.1 同一分钟内 hist_len 更大仍视为回档裁掉", kept.size() == 2 and kept[1].hist_len == 1.0)
+	_ok("v1.2.1 时间更晚的记录照常裁掉", not kept.any(func(t: Dictionary) -> bool: return t.total_mins > 7100.0))
+
+## v1.2.1：缺绘卷总线（版本不符 / 根节点缺失）时必须安静退出，不挂 UI、不注册钩子。
+func test_missing_framework_silent_exit() -> void:
+	# 前面的集成用例会留下 2.0 总线；先清场，保证 /root/ModManagerUI 只可能是本用例新加的。
+	if is_instance_valid(director):
+		director.free()
+	if is_instance_valid(bus):
+		bus.free()
+	var bus19: Host.Bus = Host.Bus.new()
+	bus19.name = "ModManagerUI"
+	bus19.version = "1.9"
+	root.add_child(bus19)
+	var d: Node = _director()
+	var fs: FakeStore = d.get("_store")
+	root.add_child(d)
+	await process_frame
+	await process_frame
+	await process_frame
+	_ok("v1.2.1 总线版本不符：_mm 不接", d.get("_mm") == null)
+	_ok("v1.2.1 总线版本不符：不挂 UI", d.get("_ui") == null)
+	_ok("v1.2.1 总线版本不符：记录 bus_missing reason=bad_bus_version", fs.lines.has("bus_missing reason=bad_bus_version"))
+	_ok("v1.2.1 总线版本不符：不注册钩子", bus19.hooks.is_empty())
+	d.free()
+	bus19.free()
+
+	var d2: Node = _director()
+	var fs2: FakeStore = d2.get("_store")
+	root.add_child(d2)
+	await process_frame
+	await process_frame
+	await process_frame
+	_ok("v1.2.1 缺总线：_mm 为空", d2.get("_mm") == null)
+	_ok("v1.2.1 缺总线：不挂 UI", d2.get("_ui") == null)
+	_ok("v1.2.1 缺总线：记录 bus_missing reason=missing_root", fs2.lines.has("bus_missing reason=missing_root"))
+	_ok("v1.2.1 缺总线：不挂 GensokyoDirectorCard", root.get_node_or_null("GensokyoDirectorCard") == null)
+	d2.free()
+	group("v1.2.1 缺绘卷总线静默停用（无头单测）")
+
 func test_option_defaults_new_keys() -> void:
 	_ok("arrival_draw 默认 true", Store.OPTION_DEFAULTS.get("arrival_draw") == true)
 	_ok("crowd_limit_total 默认 6 且有范围", int(Store.OPTION_DEFAULTS.get("crowd_limit_total", 0)) == 6 and Store.INT_RANGES.has("crowd_limit_total"))
@@ -488,6 +539,8 @@ func _run() -> void:
 	await test_arrival_draw_switch()
 	test_crowd_excludes_played_and_companions()
 	test_gate_mult_tiers()
+	test_trim_keeps_earlier_stamp_with_longer_hist()
+	await test_missing_framework_silent_exit()
 	await test_presented_log_line()
 	await test_ui_skip_suffix()
 	await test_taste_natural_phrases()

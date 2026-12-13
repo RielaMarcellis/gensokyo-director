@@ -53,6 +53,8 @@ var _turn_origin: Dictionary = {}
 var _ui: DirectorUI
 var _hidden_by_framework: bool = false
 var _tick: float = 0.0
+## v1.2.1：缺绘卷总线的提示窗每个进程最多弹一次（headless 与测试模式不创建）。
+static var _missing_framework_notified: bool = false
 
 func _ready() -> void:
 	set_process(false)
@@ -61,10 +63,18 @@ func _ready() -> void:
 	if not is_inside_tree():
 		return
 	var mm: Node = get_node_or_null("/root/ModManagerUI")
-	if mm == null or not mm.has_method("get_bus_version") or str(mm.call("get_bus_version")) != "2.0":
+	if mm == null:
+		_notify_missing_framework("missing_root")
+		return
+	if not mm.has_method("get_bus_version"):
+		_notify_missing_framework("missing_get_bus_version")
+		return
+	if str(mm.call("get_bus_version")) != "2.0":
+		_notify_missing_framework("bad_bus_version")
 		return
 	for method: String in ["register_pb_turn_hook", "register_gs_turn_hook", "is_mod_disabled", "unregister_mod_hooks"]:
 		if not mm.has_method(method):
+			_notify_missing_framework("missing_method:" + method)
 			return
 	_mm = mm
 	mm.call("register_pb_turn_hook", MOD_ID, _on_pb_turn, PB_PRIORITY)
@@ -82,6 +92,29 @@ func _ready() -> void:
 		_ensure_taste()
 		_observe_between_hooks()
 	_sync_director_ui()
+
+## v1.2.1：缺总线时始终留原因码与警告；仅非无头、非测试模式弹一次性中文提示窗。
+func _notify_missing_framework(reason: String) -> void:
+	_store.log_line("bus_missing reason=" + reason)
+	push_warning("【更真实的幻想乡：主动社交生态】未检测到绘卷总线 2.0（" + reason + "），MOD 已自动静默停用。")
+	if _missing_framework_notified or not _should_show_missing_framework_dialog():
+		return
+	_missing_framework_notified = true
+	var dlg := AcceptDialog.new()
+	dlg.title = "更真实的幻想乡：主动社交生态"
+	dlg.dialog_text = "未检测到兼容的「东方幻想绘卷框架（总线 2.0）」，本 MOD 已自动静默停用，不影响原版游戏正常运行。安装或升级至绘卷框架 v2.0+ 后即可生效。"
+	dlg.confirmed.connect(dlg.queue_free)
+	dlg.canceled.connect(dlg.queue_free)
+	get_tree().root.add_child(dlg)
+	dlg.popup_centered()
+
+func _should_show_missing_framework_dialog() -> bool:
+	if DisplayServer.get_name() == "headless" or OS.has_feature("headless"):
+		return false
+	for arg: String in OS.get_cmdline_args():
+		if arg == "--headless" or arg == "--script":
+			return false
+	return true
 
 func _exit_tree() -> void:
 	if _ui != null:

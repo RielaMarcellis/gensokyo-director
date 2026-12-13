@@ -584,7 +584,8 @@ static func _rebuild(s: Dictionary) -> void:
 	s.remote_until = remote_until  # M2 远客冷却：由记录推出，读档裁剪后自动回滚。
 
 static func _future(stamp: Dictionary, total: int, hist: int) -> bool:
-	return stamp.total_mins > total or stamp.hist_len > hist
+	# 对话条数按地点各自计数，换地点后会变短，只能在同一分钟内当作回档证据。
+	return stamp.total_mins > total or (stamp.total_mins == total and stamp.hist_len > hist)
 
 func trim(s: Dictionary, total: int, hist: int) -> void:
 	var past: Array = []
