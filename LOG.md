@@ -2,6 +2,7 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-14 | v1.3-unified-r3 盲审返工：immersion 总开关、pending 档位、歇息误判、cluster 覆盖与留证补齐（L3） | 待本人核验 |
 | 2026-12-14 | v1.3-unified-r3 Step 2–4 核心重构、全量离线验证与统计底线（L3） | 待本人核验 |
 | 2026-12-13 | v1.2.2 单 `.pck` 一键满血版 / 纯净轻量版双版本构建、首次启动自释放与边界修复（L2） | 本地验收通过；待推送确认 |
 | 2026-12-13 | v1.2.1 跨地点 hist_len 误裁热修、modmeta/mod.json 框架清单与正式发布收口（L3） | 已批准发布（2026-12-13） |
@@ -18,6 +19,24 @@
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-14 | v1.3-unified-r3 盲审返工：immersion 总开关、pending 档位、歇息误判、cluster 覆盖与留证补齐（L3）
+
+**本人批准：待本人核验。**
+
+- 交付代码提交：`commit:20287ce`；本回执所在的 `LOG.md` 为紧随其后的单独提交（避免把提交自身的 SHA 写入自身）。
+- 修复（逐条对应返工单）：
+  1. `immersion.enabled` 总开关接通。`director_engine.gd` 新增 `immersion_on()`；关闭时 `presence_of()` 只保留 Step A 物理铁律（`unavailable` 与 `roaming_elsewhere` 的 `scheduled_elsewhere`），`night_blocked()` 返回 `false`，`build_pool()` 跳过 `casual` / `outdoor_only` / `secluded_traveler_mult`；`world.gd::social()` 不产出 `resting_elsewhere`；`GensokyoDirector.agenda_hidden()` 不再隐藏 `{agenda}`。`tools/gensokyo_director_card_tester.py` 的 `presence_of / night_blocked / encounter_gate / FastPool` 同步；关闭态慢/快路径在 235 行快照上同集同权。
+  2. `world.gd::social()` 缺失档位改读 `immersion.pending_power_tier` 并钳位 `0..5`，不再硬编码 `5`；R10 实测 `pending=3` 生效、`pending=9` 钳到 `5`。
+  3. `world.gd::roaming_maps()` 空 `sub_spot` + 歇息原因归 `resting_elsewhere`，不再误给 `roaming_here`（×2.0）；具名歇息子地点与玩家同房时仍归 `roaming_here`。
+  4. `store.gd::_merge_legacy_regions()` 只要用户 `nodes[id]` 显式出现 `cluster` 键（含空串）就跳过旧 `remote.regions`；未给该键时仍兼容旧配置。
+  5. 留证：`tests/sim_1000.gd` 断言 `66,642 → 10,515` 的成因见 `research/_local_refs/v1_3_rework_20261214/sim_1000_check_count.md`；8 个既有测试文件的完整脱敏 diff 在 `research/_local_refs/v1_3_step2_4_20261214/tests_diff.patch`。
+- 验证（重跑）：
+  - Godot 4.7.2 `--headless` 14 套：`13,512` checks / `0` failures（`v1_3_r1_r9` 扩到 R1–R10，71 checks；`sim_1000` 10,515；`batch_b_state -- --samples` 221）；`batch_a_content -- --personal` 90/90；`pytest tests/test_sim_turns.py tests/test_pack_pck.py` 6/6。
+  - `card_tester.py --selftest --days 1000`（public 37 角色 / 22 卡既有基线，真实 `--taste-db`）：硬指标 `117/119`，2 FAIL 仅既有两条探索型 high（10% `1.781`、15% `1.725`，期望 `2~2.8` 未改）；内置自测 `32/32` 全过（含新增 6 条）。
+  - 3 种子（42 / 2026 / 7777）× 每场景 2,000 抽：`STATS_FAILED=[]`；48 节点昼夜可达 `66/66`；6 个秘境单抽率相对 v1.2 降幅 `1.65~3.45` 个百分点；本地+熟人占比 `86.0%~96.1%`；三处单居民点屋主均 `owner_first=true`；带 `char_cooldown` 的连续同人最大 `1`。
+- 改动范围（`git diff --name-only` 代码提交）：`mods/autoloads/GensokyoDirector.gd`、`mods/gensokyo_director/director_engine.gd`、`mods/gensokyo_director/store.gd`、`mods/gensokyo_director/world.gd`、`tests/v1_3_r1_r9.gd`、`tools/gensokyo_director_card_tester.py`；回执提交：`LOG.md`。`director_ui.gd` 零改动。
+- 原始日志（脱敏）：`research/_local_refs/v1_3_rework_20261214/`（`godot_suite_rework.log`、`card_tester_selftest_1000.log`、`stats_3seeds_2000.log`、`sim_1000_check_count.md`、`sim_1000_night_probe.log`、`parity_disabled_slow_fast.log`）与 `research/_local_refs/v1_3_step2_4_20261214/tests_diff.patch`；已同步云盘镜像对应目录。
 
 ## 2026-12-14 | v1.3-unified-r3 Step 2–4 核心重构、全量离线验证与统计底线（L3）
 
