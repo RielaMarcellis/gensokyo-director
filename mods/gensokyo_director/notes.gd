@@ -160,7 +160,8 @@ static func compose(payload: Dictionary, pick: Dictionary, departed: Array, due:
 		body += SOFT_CAST % [who, pick.cid]
 		body += soft_move_line(who, "%s|%s|%s" % [pick.cid, str(ctx.get("day", 0)), str(pick.card.get("id", ""))])
 	elif not pick.is_empty():
-		agenda = _agenda(ctx) if pick.cid != "" else ""
+		if pick.cid != "" and not (ctx.get("hide_nonlocal_agenda", false) == true and str(pick.get("presence", "local")) != "local"):
+			agenda = _agenda(ctx)
 		var memo := _memo(ctx.get("memos")) if pick.cid != "" else ""
 		var card := _variant(pick.card, ctx, agenda, memo)
 		if pick.cid != "":

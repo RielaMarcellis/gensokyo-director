@@ -67,10 +67,10 @@ func clock_and_plan() -> void:
 		"bad_min":[{"node":"village","start":null,"end":600},{"node":"village","start":"480","end":600},
 			{"node":"village","start":-5,"end":600},{"node":"village","start":0,"end":1e50}, {"node":{},"start":0,"end":600}]}
 	var before: Dictionary = sm.daily_roam_plan.duplicate(true)
-	check(snap().get("roaming_here") == {"here":true}, "仅读活动计划的节点和半开分钟区间")
+	check(snap().get("roaming_here") == {} and snap().get("roaming_elsewhere") == {"away":true}, "仅读活动计划的节点和半开分钟区间（v1.3 过滤已结案行）")
 	gs_host.day = 4.0
 	gs_host.time_mins = 480.0
-	check(snap().get("roaming_here") == {"here":true}, "整数值浮点分钟也按在途计划加权")
+	check(snap().get("roaming_here") == {} and snap().get("roaming_elsewhere") == {"away":true}, "整数值浮点分钟也按在途计划加权（v1.3 过滤已结案行）")
 	gs_host.time_mins = 740.0
 	var integral := Adapter.sample(gs_host)
 	check(integral.get("day") is int and integral.get("mins") is int and integral.get("day") == 4 and integral.get("mins") == 740, "JSON 时钟无损转为两个整数")

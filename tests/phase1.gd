@@ -135,6 +135,7 @@ func add_director() -> void:
 	director = load(ENTRY).new()
 	director.name = "GensokyoDirector"
 	director.get("_store").directory = case_dir
+	director.get("_store").defaults_dir = "res://build/no_defaults"
 	root.add_child(director)
 
 func mount() -> void:

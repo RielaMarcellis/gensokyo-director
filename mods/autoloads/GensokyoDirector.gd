@@ -408,7 +408,23 @@ func _arrival_draw_ok(s: Dictionary, ai: Dictionary) -> bool:
 
 func _remote_cfg() -> Dictionary:
 	var cfg: Variant = _store.options.get("remote")
-	return cfg if cfg is Dictionary else Store.OPTION_DEFAULTS.remote
+	var out: Dictionary = (cfg if cfg is Dictionary else Store.OPTION_DEFAULTS.remote).duplicate(true)
+	var regions: Dictionary = out.get("regions", {}).duplicate()
+	var nodes := _nodes_cfg()
+	for node: Variant in nodes:
+		var row: Variant = nodes[node]
+		if row is Dictionary and row.get("cluster") is String and not row.cluster.is_empty():
+			regions[str(node)] = row.cluster
+	out["regions"] = regions
+	return out
+
+func _nodes_cfg() -> Dictionary:
+	var cfg: Variant = _store.options.get("nodes")
+	return cfg if cfg is Dictionary else Store.OPTION_DEFAULTS.nodes
+
+func _immersion_cfg() -> Dictionary:
+	var cfg: Variant = _store.options.get("immersion")
+	return cfg if cfg is Dictionary else Store.OPTION_DEFAULTS.immersion
 
 func _observe(s: Dictionary, move_signal: bool = false) -> String:
 	if not _store.load_state():
@@ -500,6 +516,7 @@ func _on_pb_turn(payload: Dictionary, _player_action: String) -> Dictionary:
 		ctx.memos = memos.get(cid, []) if memos is Dictionary else []
 		ctx.agenda = _store.content(Content.CHARACTERS).characters.get(cid, {}).get("agenda", [])
 		ctx.recent_agenda = Store.recent_agenda(_store.slot(_world_key), cid)
+		ctx.hide_nonlocal_agenda = bool(_immersion_cfg().get("hide_nonlocal_agenda", true))
 		ctx.hooks = gs.get("memory_hooks")
 		ctx.daily_roam_plan = sm.get("daily_roam_plan") if sm != null else null
 		if pick.get("soft_move", false) != true:
@@ -763,7 +780,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	var cfg: Dictionary = _store.options
 	if _turn_had_visit or not _director_visitors.is_empty():
 		return "visitor_departed" if _director_visitors.is_empty() else "visitor_present"
-	var social := World.social(get_node_or_null("/root/GameState"), get_node_or_null("/root/CardDB"), _store.content(Content.CHARACTERS))
+	var social := World.social(get_node_or_null("/root/GameState"), get_node_or_null("/root/CardDB"), _store.content(Content.CHARACTERS), _immersion_cfg())
 	if social.is_empty():
 		return "R8 bad_social_state"
 	var idle := Store.idle_count(bucket, s.day, s.total, cfg.frequency)
@@ -788,6 +805,9 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	snap.frequency = str(cfg.frequency)
 	snap.world = world.world
 	snap.ineligible = world.ineligible
+	snap.nodes = _nodes_cfg()
+	snap.immersion = _immersion_cfg()
+	snap.char_until = bucket.get("char_until", {})
 	var remote_ctx := _remote_context(s, world.incident)
 	snap.remote = _remote_snapshot(bucket, remote_ctx)
 	var pool := Rules.build_pool(snap, bucket, _store.content(Content.EVENTS))

@@ -31,6 +31,7 @@ func person(full: String, known: bool = false) -> Dictionary:
 func snapshot() -> Dictionary:
 	return {"key": "fixture", "day": 1, "mins": 100, "total": 1540, "hist": 4, "location": "bridge", "played": "",
 		"companions": [], "portraits": {}, "reserved": {}, "can_arrive": true, "departed": [], "hooks": [],
+		"time_slot": "morning",
 		"people": {"a": person("熟客甲", true), "b": person("访客乙"), "c": person("访客丙")}}
 
 func empty_index() -> Dictionary:
@@ -279,6 +280,7 @@ func external_files() -> void:
 	check(not log_text.contains("访客乙") and not log_text.contains("纸风车"), "日志不落显示名或叙事")
 	var recovery_store := Store.new()
 	recovery_store.directory = case_dir.path_join("recovery")
+	recovery_store.defaults_dir = "res://build/no_defaults"
 	var obstacle := recovery_store.directory.path_join(Content.EVENTS + ".tmp")
 	check(DirAccess.make_dir_recursive_absolute(obstacle) == OK, "真实文件写入障碍")
 	check(recovery_store.content(Content.EVENTS).cards.size() == 4, "样本不可写仍可使用保底")

@@ -79,6 +79,66 @@ STORE_DEFAULTS = json.loads(r'''{
 	"crowd_limit_total": 6,
 	"allow_intimacy_visitor": false,
 	"arrival_draw": true,
+	"nodes": {
+		"human_village": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"suzunaan": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"thwiki_suzunaan": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"thwiki_nitunting": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"thwiki_ryuujin": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"thwiki_aqshouse": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"]},
+		"hieda_residence": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"]},
+		"hakurei_shrine": {"access": "open", "max_tier": 5},
+		"kourindou": {"access": "open", "max_tier": 5},
+		"misty_lake": {"access": "open", "max_tier": 5},
+		"moriya_shrine": {"access": "open", "max_tier": 5},
+		"moriya_sando": {"access": "open", "max_tier": 5},
+		"thwiki_temple": {"access": "open", "max_tier": 5},
+		"thwiki_ropeway": {"access": "open", "max_tier": 5},
+		"beast_path": {"access": "open", "max_tier": 3},
+		"thwiki_kappasmarket": {"access": "open", "max_tier": 3},
+		"thwiki_setdownpool": {"access": "open", "max_tier": 3},
+		"old_hell_street": {"access": "open", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_oldhell": {"access": "open", "max_tier": 2, "cluster": "underworld"},
+		"bamboo_forest_of_the_lost": {"access": "secluded", "max_tier": 3},
+		"magic_forest": {"access": "secluded", "max_tier": 3},
+		"scarlet_devil_mansion_gate": {"access": "secluded", "max_tier": 3},
+		"youkai_mountain": {"access": "secluded", "max_tier": 3},
+		"nameless_hill": {"access": "secluded", "max_tier": 3},
+		"moriya_waterfall": {"access": "secluded", "max_tier": 3},
+		"scene_096d6n": {"access": "secluded", "max_tier": 3},
+		"thwiki_frogpool": {"access": "secluded", "max_tier": 3},
+		"thwiki_valley": {"access": "secluded", "max_tier": 3},
+		"thwiki_temple_graveyard": {"access": "secluded", "max_tier": 3},
+		"underground_cave": {"access": "secluded", "max_tier": 3, "cluster": "underworld"},
+		"eientei": {"access": "secluded", "max_tier": 2},
+		"kasen_palace": {"access": "secluded", "max_tier": 2},
+		"moriya_ex": {"access": "secluded", "max_tier": 2},
+		"scarlet_devil_mansion_interior": {"access": "secluded", "max_tier": 2},
+		"sunflower_field": {"access": "secluded", "max_tier": 2},
+		"road_of_reconsideration": {"access": "secluded", "max_tier": 2},
+		"sanzu_river": {"access": "secluded", "max_tier": 2},
+		"hakugyokurou": {"access": "secluded", "max_tier": 2},
+		"mayohiga": {"access": "secluded", "max_tier": 2},
+		"thwiki_scripturehall": {"access": "secluded", "max_tier": 2},
+		"thwiki_user_9edd3ea7c129a41e": {"access": "secluded", "max_tier": 2},
+		"chireiden": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_chireipalace": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_blowhole": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_deep_road": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_blazing_ruins": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_reactor": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"th16_backdoor": {"access": "secluded", "max_tier": 2, "cluster": "backdoor"}
+	},
+	"immersion": {
+		"enabled": true,
+		"pending_power_tier": 5,
+		"curfew_min_tier": 5,
+		"nocturnal_tag": "夜行",
+		"secluded_traveler_mult": 0.25,
+		"hide_nonlocal_agenda": true,
+		"rest_spot_keywords": ["客房", "卧室", "私室", "寝殿"],
+		"rest_reason_keywords": ["歇息", "休息", "睡觉", "就寝"]
+	},
 	"remote": {
 		"regions": {
 			"chireiden": "underworld",
@@ -216,8 +276,8 @@ SIM_ENV = {
     "sim_days": 3000,
     "rng_seed": 20261211,
     # 时段划分（world.gd 负责真实判定；此处为模拟口径，左闭右开，单位：当日分钟）
-    "time_slot_bounds": [("morning", 300, 660), ("noon", 660, 780), ("afternoon", 780, 1020),
-                         ("evening", 1020, 1140), ("night", 1140, 1740)],
+    "time_slot_bounds": [("morning", 360, 660), ("noon", 660, 840), ("afternoon", 840, 1020),
+                         ("evening", 1020, 1260), ("night", 1260, 1740)],
     # 角色冷却写入时机：卡冷却在触发时写；角色 180 分钟冷却在告辞结算时写（退场后起算）
     "char_cooldown_at": "departure",
     # 同 bind_node 居民（characters.json 不含 bind_node，由 world.gd 运行时提供；此处为模拟口径）
@@ -340,18 +400,18 @@ TARGETS = {
 POOL_KEYS = {"stranger_cap", "idle_share", "familiarity_half", "familiarity_floor"}
 OPTIONAL_POOL_KEYS = {"w_floor"}   # 引擎已支持 events.pool.w_floor 覆写；director_content.gd 需同步收录
 CARD_KEYS = {"type", "enabled", "base_weight", "salience", "cooldown_mins", "base_turns", "when",
-             "weight_modifiers", "appointment"}
+             "weight_modifiers", "appointment", "encounter"}
 CARD_EXTRA_KEYS = {"id", "title", "director_note", "time_slots", "variants", "season_affinity", "allow_culprit"}
-WHEN_KEYS = {"need_met", "ids", "any_tags", "exclude_tags", "locations", "time_slots", "seasons"}
+WHEN_KEYS = {"need_met", "ids", "any_tags", "exclude_tags", "locations", "time_slots", "seasons", "outdoor_only"}
 SEASONS = ["盛夏", "深秋", "寒冬", "早春"]  # 镜像 director_content.gd SEASONS
 VARIANT_KEYS = {"when", "director_note", "title", "base_turns", "appointment"}
 VARIANT_WHEN_KEYS = {"time_slots", "has_agenda", "has_memo", "indoor"}
-CHAR_KEYS = {"enabled", "gender", "tags", "trait_stay_mult", "close_to", "agenda"}
+CHAR_KEYS = {"enabled", "gender", "tags", "trait_stay_mult", "close_to", "agenda", "power_tier"}
 PLACEHOLDERS = {"char_name", "agenda", "last_memo", "pending_promise", "arrival_reason"}
 OPTIONAL_PH = ["agenda", "last_memo", "pending_promise", "arrival_reason"]
 DEFAULT_POOL = {"stranger_cap": 0.30, "idle_share": 0.15, "familiarity_half": 5.0, "familiarity_floor": 0.30}
 DEFAULT_CARD = {"type": "visitor_arrival", "enabled": True, "base_weight": 24.0, "salience": 10, "cooldown_mins": 90,
-                "base_turns": 5.0, "when": {}, "weight_modifiers": [], "appointment": False}
+                "base_turns": 5.0, "when": {}, "weight_modifiers": [], "appointment": False, "encounter": "purposeful"}
 SENTENCE_END = set("。！？!?」』）)…")
 PH_RE = re.compile(r"\{([^{}]*)\}")
 
@@ -420,6 +480,13 @@ def validate_characters(char_doc):
             missing = [x for x in ct if x not in roster]
             if missing:
                 warnings.append(f"[角色 {cid}] close_to 引用了本角色表未收录的 ID（运行时按未在册处理）: {missing}")
+        if "power_tier" in ex:
+            pt = ex["power_tier"]
+            ok_tier = (isinstance(pt, int) and not isinstance(pt, bool) and 0 <= pt <= 5) or (
+                is_finite(pt) and float(pt) == math.floor(float(pt)) and 0 <= float(pt) <= 5) or (
+                isinstance(pt, str) and re.match(r"^T\s*\d{1,2}", pt) is not None and 0 <= int(re.match(r"^T\s*(\d{1,2})", pt).group(1)) <= 5)
+            if not ok_tier:
+                bad.append(f"power_tier 非法 {pt!r}（只收 0..5 或 T0..T5）")
         ag = ex.get("agenda", [])
         if not check_strings(ag):
             bad.append("agenda 必须是非空字符串数组")
@@ -517,7 +584,7 @@ def _valid_when(w, keys, tag, errors):
     if bad:
         errors.append(f"{tag}: when 含白名单外字段 {sorted(bad)}")
         ok = False
-    for k in ("need_met", "has_agenda", "has_memo", "indoor"):
+    for k in ("need_met", "has_agenda", "has_memo", "indoor", "outdoor_only"):
         if k in w and not isinstance(w[k], bool):
             errors.append(f"{tag}: when.{k} 必须是布尔")
             ok = False
@@ -586,6 +653,8 @@ def validate_and_resolve_events(ev_doc, roster):
         elif "when" in raw:
             errs.append("when 必须是对象")
         c["when"] = w
+        if c.get("encounter", "purposeful") not in ("casual", "purposeful", "special"):
+            errs.append(f"encounter 只能是 casual/purposeful/special，当前 {c.get('encounter')!r}")
         cid = c.get("id")
         if not is_ident(cid):
             errs.append(f"id 非法（须为 <=64 ASCII 标识符）: {cid!r}")
@@ -840,6 +909,137 @@ def bath_genders(s):
     return out
 
 
+def power_tier_of(v):
+    if isinstance(v, bool):
+        return -1
+    if isinstance(v, int):
+        return v if 0 <= v <= 5 else -1
+    if isinstance(v, float):
+        return int(v) if math.isfinite(v) and v == math.floor(v) and 0 <= v <= 5 else -1
+    if isinstance(v, str):
+        m = re.match(r"^T\s*(\d{1,2})", v)
+        return max(0, min(5, int(m.group(1)))) if m else -1
+    return -1
+
+
+def node_profile(s, node_id):
+    rows = s.get("nodes") if isinstance(s.get("nodes"), dict) else STORE_DEFAULTS["nodes"]
+    raw = rows.get(node_id) if isinstance(rows.get(node_id), dict) else {}
+    out = {"access": "open", "max_tier": 5}
+    if raw.get("access") in ("open", "secluded"):
+        out["access"] = raw["access"]
+    if is_finite(raw.get("max_tier")):
+        out["max_tier"] = max(0, min(5, int(raw["max_tier"])))
+    for key in ("cluster", "home_group"):
+        if isinstance(raw.get(key), str):
+            out[key] = raw[key]
+    if isinstance(raw.get("residents"), list):
+        out["residents"] = list(raw["residents"])
+    return out
+
+
+def char_tier_of(p, s):
+    tier = power_tier_of(p.get("power_tier"))
+    if tier >= 0:
+        return tier
+    imm = s.get("immersion") if isinstance(s.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
+    pending = imm.get("pending_power_tier", 5)
+    return max(0, min(5, int(pending))) if is_finite(pending) else 5
+
+
+def night_blocked(s, p, tier):
+    slot = s.get("time_slot")
+    night = slot == "night" or slot not in TIME_SLOTS
+    if not night:
+        return False
+    imm = s.get("immersion") if isinstance(s.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
+    curfew = imm.get("curfew_min_tier", 5)
+    curfew = int(curfew) if is_finite(curfew) else 5
+    tag = imm.get("nocturnal_tag") or "夜行"
+    return tier >= curfew and tag not in (p.get("tags") or [])
+
+
+def _mutual_close(a, b, people):
+    if not a or not b or a == b:
+        return False
+    ap = people.get(a) if isinstance(people.get(a), dict) else {}
+    bp = people.get(b) if isinstance(people.get(b), dict) else {}
+    return a in (bp.get("close_to") or []) and b in (ap.get("close_to") or [])
+
+
+def _local_residents(s, people):
+    out = set()
+    node = node_profile(s, s.get("location") or "")
+    for cid in node.get("residents") or []:
+        if is_ident(cid):
+            out.add(cid)
+    for cid, p in people.items():
+        if not isinstance(cid, str) or not isinstance(p, dict):
+            continue
+        if p.get("bind_node") != s.get("location"):
+            continue
+        if cid == s.get("played") or cid in (s.get("companions") or []) or cid in (s.get("portraits") or {}):
+            continue
+        out.add(cid)
+    return out
+
+
+def presence_of(cid, p, s):
+    if not cid:
+        return "offstage"
+    if p.get("enabled", True) is not True:
+        return "unavailable"
+    if cid == s.get("played") or cid in (s.get("companions") or []) or cid in (s.get("portraits") or {}) or cid in (s.get("departed") or []):
+        return "unavailable"
+    if "can_arrive" in s and s.get("can_arrive") is not True:
+        return "unavailable"
+    if cid in (s.get("reserved") or {}):
+        return "unavailable"
+    if s.get("total", 0) < int((s.get("char_until") or {}).get(cid, -1)):
+        return "unavailable"
+    if s.get("bath_same_gender", False) is True:
+        allowed = bath_genders(s)
+        if allowed and gender_of(p.get("gender")) not in allowed:
+            return "unavailable"
+    if cid in (s.get("ineligible") or {}):
+        return "unavailable"
+    if cid in (s.get("roaming_elsewhere") or {}) or cid in (s.get("resting_elsewhere") or {}):
+        return "scheduled_elsewhere"
+    tier = char_tier_of(p, s)
+    night = night_blocked(s, p, tier)
+    node = s.get("_node_cache") if isinstance(s.get("_node_cache"), dict) else node_profile(s, s.get("location") or "")
+    local = False
+    if p.get("bind_node") == s.get("location"):
+        local = True
+    elif cid in (node.get("residents") or []):
+        local = True
+    elif node.get("access") == "open" and node.get("home_group"):
+        home = node_profile(s, p.get("bind_node") or "")
+        if home.get("home_group") == node.get("home_group"):
+            local = True
+    if cid in (s.get("roaming_here") or {}) or cid == s.get("room_owner_id"):
+        local = True
+    if local:
+        return "local"
+    people = s.get("people") or {}
+    owner = s.get("room_owner_id") or ""
+    invited = p.get("is_lover", False) is True
+    if not invited:
+        if owner:
+            invited = _mutual_close(cid, owner, people)
+        else:
+            anchors = s.get("_local_residents_cache")
+            if not isinstance(anchors, dict):
+                anchors = _local_residents(s, people)
+            invited = any(_mutual_close(cid, str(anchor), people) for anchor in anchors)
+    if invited:
+        return "inaccessible" if night and p.get("is_lover", False) is not True else "invited"
+    lore = (s.get("remote") or {}).get("lore_mobility_floor", {}).get(cid, 0)
+    if (tier > int(node.get("max_tier", 5)) and not (is_finite(lore) and float(lore) >= 1.0)) or night:
+        return "inaccessible"
+    return "traveler"
+
+
 def owner_circle(s, scene):
     out = set()
     if scene != "other_private":
@@ -849,18 +1049,12 @@ def owner_circle(s, scene):
         return out
     people = s.get("people", {})
     op = people.get(owner, {}) if isinstance(people.get(owner), dict) else {}
-    for f in op.get("close_to") or []:
-        if isinstance(f, str) and f:
-            out.add(f)
-    node = op.get("bind_node") or ""
+    owner_close = op.get("close_to") or []
     for cid, p in people.items():
-        if not isinstance(cid, str) or not cid or not isinstance(p, dict):
+        if not isinstance(cid, str) or not cid or cid == owner or not isinstance(p, dict):
             continue
-        if owner in (p.get("close_to") or []):
+        if owner in (p.get("close_to") or []) and cid in owner_close:
             out.add(cid)
-        if isinstance(node, str) and node and p.get("bind_node") == node:
-            out.add(cid)
-    out.discard(owner)
     return out
 
 
@@ -876,11 +1070,21 @@ def relation_of(cid, p, owner, circle):
     return "known" if p.get("known", False) is True else "stranger"
 
 
-def roaming_here(plan, node, mins):
-    """镜像 director_engine.gd::roaming_here：只读 node/start/end，float 兼容转 int，start 含 end 不含。"""
-    out = {}
-    if not node:
-        return out
+def _active_roam(rec, day, mins):
+    if not isinstance(rec, dict) or not isinstance(rec.get("node"), str) or not rec.get("node"):
+        return False
+    if rec.get("concluded", False) is True or rec.get("stood_up_settled", False) is True:
+        return False
+    target = rec.get("target_day")
+    if day is not None and is_finite(target) and int(target) != int(day):
+        return False
+    st, en = rec.get("start"), rec.get("end")
+    if not (is_finite(st) and is_finite(en) and 0 <= st < en <= 1440):
+        return False
+    return int(st) <= mins < int(en)
+
+
+def _roam_pairs(plan):
     pairs = []
     if isinstance(plan, dict):
         for k, raw in plan.items():
@@ -891,14 +1095,34 @@ def roaming_here(plan, node, mins):
             rd = r if isinstance(r, dict) else {}
             pid = rd.get("cid", rd.get("char_id", rd.get("id")))
             pairs.append((pid if isinstance(pid, str) else "", r))
-    for pid, rec in pairs:
-        rec = rec if isinstance(rec, dict) else {}
-        if not pid or rec.get("node") != node:
+    return pairs
+
+
+def roaming_maps(plan, node, mins, day=None, spot="", rest_spot_keywords=None, rest_reason_keywords=None):
+    out = {"roaming_here": {}, "roaming_elsewhere": {}, "resting_elsewhere": {}}
+    if not node:
+        return out
+    rest_spot_keywords = rest_spot_keywords or STORE_DEFAULTS["immersion"]["rest_spot_keywords"]
+    rest_reason_keywords = rest_reason_keywords or STORE_DEFAULTS["immersion"]["rest_reason_keywords"]
+    for pid, rec in _roam_pairs(plan or []):
+        if not pid or not _active_roam(rec, day, mins):
             continue
-        st, en = rec.get("start"), rec.get("end")
-        if is_finite(st) and is_finite(en) and int(st) <= mins < int(en):
-            out[pid] = True
+        if rec.get("node") != node:
+            out["roaming_elsewhere"][pid] = True
+            continue
+        sub = str(rec.get("sub_spot", "")).strip()
+        reason = str(rec.get("reason", "")).strip()
+        rest_hit = any(w and w in sub for w in rest_spot_keywords) or any(w and w in reason for w in rest_reason_keywords)
+        if rest_hit and sub != str(spot or "").strip():
+            out["resting_elsewhere"][pid] = True
+        else:
+            out["roaming_here"][pid] = True
     return out
+
+
+def roaming_here(plan, node, mins, day=None, spot="", rest_spot_keywords=None, rest_reason_keywords=None):
+    """兼容旧调用：只返回本节点且非客房歇息的活跃记录。"""
+    return roaming_maps(plan, node, mins, day, spot, rest_spot_keywords, rest_reason_keywords)["roaming_here"]
 
 
 def card_slots_ok(card, slot):
@@ -1013,8 +1237,41 @@ def _blocked(s, b, card, cid, p, genders):
     return ""
 
 
+def encounter_gate(card, cid, p, s, node):
+    """v1.3 Stage 1/2 门控。返回 (skip_reason, presence, traveler_mult)。"""
+    presence = presence_of(cid, p, s)
+    if presence in ("unavailable", "scheduled_elsewhere"):
+        return presence, presence, 1.0
+    encounter = card.get("encounter", "purposeful")
+    if encounter not in ("casual", "purposeful", "special"):
+        encounter = "purposeful"
+    if (card.get("when") or {}).get("outdoor_only", False) is True and s.get("indoor_state") != "outdoor":
+        return "outdoor_only", presence, 1.0
+    if encounter == "casual":
+        if s.get("indoor_state") != "outdoor":
+            return "casual_indoor", presence, 1.0
+        if cid and presence != "local" and node.get("access") != "open":
+            return "casual_secluded", presence, 1.0
+        if presence == "inaccessible":
+            return "inaccessible", presence, 1.0
+    elif presence == "inaccessible" and encounter != "special":
+        return "inaccessible", presence, 1.0
+    mult = 1.0
+    if encounter == "purposeful" and presence == "traveler" and node.get("access") == "secluded":
+        lore = (s.get("remote") or {}).get("lore_mobility_floor", {}).get(cid, 0)
+        if p.get("known", False) is not True and not (is_finite(lore) and float(lore) >= 1.0):
+            return "secluded_unknown", presence, 1.0
+        imm = s.get("immersion") if isinstance(s.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
+        mv = imm.get("secluded_traveler_mult", 0.25)
+        mult = max(0.0, min(1.0, float(mv))) if is_finite(mv) else 0.25
+    return "", presence, mult
+
+
 def build_pool(s, b, events):
     """权威慢速路径：与 director_engine.gd::build_pool 一一对应。"""
+    s = dict(s, char_until=b.get("char_until", {}))
+    s["_node_cache"] = node_profile(s, s.get("location") or "")
+    s["_local_residents_cache"] = _local_residents(s, s["people"])
     people = s["people"]
     ids = sorted(people.keys())
     hooks = s.get("hook_scores", {})
@@ -1028,6 +1285,7 @@ def build_pool(s, b, events):
     remote = s.get("remote") or {}
     remote_until = int(b.get("remote_until", -1))
     world = s.get("world") or {}
+    node = node_profile(s, s.get("location") or "")
     candidates, skipped = [], {}
     highest = -math.inf
     for card in events["cards"]:
@@ -1037,6 +1295,10 @@ def build_pool(s, b, events):
             why = _blocked(s, b, card, cid, p, genders)
             if why:
                 skipped[why] = skipped.get(why, 0) + 1
+                continue
+            gate, presence, traveler_mult = encounter_gate(card, cid, p, s, node)
+            if gate:
+                skipped[gate] = skipped.get(gate, 0) + 1
                 continue
             far = remote_info(cid, p, remote)
             if far["remote"] and s["total"] < remote_until:
@@ -1056,7 +1318,7 @@ def build_pool(s, b, events):
             roaming = bool(cid) and roam.get(cid, False) is True
             if roaming:
                 w *= ENGINE["ROAM_MULT"]
-            w *= far["mult"]
+            w *= far["mult"] * traveler_mult
             wm = world_mult(card, cid, world)
             w *= wm * taste_suppress(card, a, world)
             if w <= 0.0:
@@ -1067,6 +1329,9 @@ def build_pool(s, b, events):
             relation = tone(met, a, p.get("memos", 0), p.get("deep", 0))
             candidates.append({"card": card, "cid": cid, "group": group, "relation": rel, "roam": roaming,
                                "scene_mult": float(mults[rel]), "weight": w,
+                               "presence": presence, "char_tier": char_tier_of(p, s),
+                               "night_blocked": night_blocked(s, p, char_tier_of(p, s)),
+                               "traveler_mult": traveler_mult,
                                "remote": far["remote"], "explore": far["mult"], "cluster": far["cluster"], "world_mult": wm,
                                "budget": stay_budget(card["base_turns"], p.get("trait_mult", 1.0), relation)})
     return _finish_pool(candidates, skipped, highest, options, scene, mults, early_bonus(people, scene), remote,
@@ -1145,12 +1410,14 @@ def draw(pool, rng, force=False, requested=""):
 class FastPool:
     def __init__(self, s_static, events):
         self.events = events
+        self.s_static = s_static
         self.options = events["pool"]
         self.scene = scene_of(s_static)
         self.mults = ENGINE["SCENES"][self.scene]
         people = s_static["people"]
         self.bonus = early_bonus(people, self.scene)  # 人际关系在一次模拟内固定，加成可预计算
         self.remote = s_static.get("remote") or {}
+        self.node = node_profile(s_static, s_static.get("location") or "")
         circle = owner_circle(s_static, self.scene)
         owner = (s_static.get("room_owner_id") or "") if self.scene == "other_private" else ""
         genders = bath_genders(s_static)
@@ -1179,16 +1446,43 @@ class FastPool:
                 rel = relation_of(cid, p, owner, circle)
                 far = remote_info(cid, p, self.remote)
                 self.entries.append({
-                    "card": card, "cid": cid, "w0": w, "sal": float(card["salience"]), "far": far,
+                    "card": card, "cid": cid, "p": p, "w0": w, "sal": float(card["salience"]), "far": far,
                     "group": "offstage" if not cid else ("known" if met else "stranger"), "relation": rel,
                     "scene_mult": float(self.mults[rel]),
                     "slots": [x for x in TIME_SLOTS if card_slots_ok(card, x)],
                     "budget": stay_budget(card["base_turns"], p.get("trait_mult", 1.0),
                                           tone(met, a, p.get("memos", 0), p.get("deep", 0))),
                 })
+        # v1.3：presence/encounter 的静态部分只算一次；build() 仅叠加时段、冷却、roam 与客房歇息。
+        static_s = dict(s_static, total=0, time_slot="noon", roaming_here={}, roaming_elsewhere={},
+                        resting_elsewhere={}, char_until={})
+        static_s["_node_cache"] = self.node
+        static_s["_local_residents_cache"] = _local_residents(static_s, people)
+        for e in self.entries:
+            p = e["p"]
+            cid = e["cid"]
+            e["presence"] = presence_of(cid, p, static_s)
+            e["tier"] = char_tier_of(p, static_s)
+            e["is_lover"] = p.get("is_lover", False) is True
+            e["encounter"] = e["card"].get("encounter", "purposeful")
+            if e["encounter"] not in ("casual", "purposeful", "special"):
+                e["encounter"] = "purposeful"
+            e["outdoor_only"] = (e["card"].get("when") or {}).get("outdoor_only", False) is True
+            e["purposeful_known_ok"] = True
+            e["traveler_mult"] = 1.0
+            if e["presence"] == "traveler" and self.node.get("access") == "secluded":
+                lore = self.remote.get("lore_mobility_floor", {}).get(cid, 0)
+                e["purposeful_known_ok"] = p.get("known", False) is True or (is_finite(lore) and float(lore) >= 1.0)
+                mv = STORE_DEFAULTS["immersion"].get("secluded_traveler_mult", 0.25)
+                e["traveler_mult"] = max(0.0, min(1.0, float(mv))) if is_finite(mv) else 0.25
 
-    def build(self, total, slot, b, roam=None, excluded=(), frequency=""):
+    def build(self, total, slot, b, roam=None, excluded=(), frequency="", roam_else=None, resting=None):
         roam = roam or {}
+        s_dyn = dict(self.s_static, total=total, time_slot=slot, roaming_here=roam,
+                     roaming_elsewhere=roam_else or {}, resting_elsewhere=resting or {},
+                     char_until=b.get("char_until", {}))
+        s_dyn["_node_cache"] = self.node
+        s_dyn["_local_residents_cache"] = _local_residents(s_dyn, s_dyn.get("people") or {})
         cands, highest = [], -math.inf
         for e in self.entries:
             cid = e["cid"]
@@ -1198,17 +1492,48 @@ class FastPool:
                 continue
             if e["far"]["remote"] and total < int(b.get("remote_until", -1)):
                 continue
+            if e["presence"] in ("unavailable", "scheduled_elsewhere"):
+                continue
+            if cid and (cid in (roam_else or {}) or cid in (resting or {})):
+                continue
+            presence = "local" if cid and cid in roam else e["presence"]
+            night = slot == "night" or slot not in TIME_SLOTS
+            imm = s_dyn.get("immersion") if isinstance(s_dyn.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
+            curfew = int(imm.get("curfew_min_tier", 5)) if is_finite(imm.get("curfew_min_tier", 5)) else 5
+            night_tag = imm.get("nocturnal_tag") or "夜行"
+            night_hit = night and e["tier"] >= curfew and night_tag not in (e["p"].get("tags") or [])
+            if night_hit and presence in ("invited", "traveler") and not (presence == "invited" and e["is_lover"]):
+                presence = "inaccessible"
+            if e["outdoor_only"] and s_dyn.get("indoor_state") != "outdoor":
+                continue
+            if e["encounter"] == "casual":
+                if s_dyn.get("indoor_state") != "outdoor":
+                    continue
+                if cid and presence != "local" and self.node.get("access") != "open":
+                    continue
+                if presence == "inaccessible":
+                    continue
+            elif presence == "inaccessible" and e["encounter"] != "special":
+                continue
+            traveler_mult = 1.0
+            if e["encounter"] == "purposeful" and presence == "traveler" and self.node.get("access") == "secluded":
+                if not e["purposeful_known_ok"]:
+                    continue
+                traveler_mult = e["traveler_mult"]
             decay = recovery(total, int(b["char_until"].get(cid, -1))) * ENGINE["STREAK_DECAY"] ** b["recent_cast"].count(cid)
             w = e["w0"] * decay
             roaming = bool(cid) and roam.get(cid, False) is True
             if roaming:
                 w *= ENGINE["ROAM_MULT"]
-            w *= e["far"]["mult"]
+            w *= e["far"]["mult"] * traveler_mult
             if w <= 0.0:
                 continue
             highest = max(highest, e["sal"])
             cands.append({"card": e["card"], "cid": cid, "group": e["group"], "relation": e["relation"], "roam": roaming,
                           "scene_mult": e["scene_mult"], "weight": w, "budget": e["budget"],
+                          "presence": presence, "char_tier": e["tier"],
+                          "night_blocked": night_hit,
+                          "traveler_mult": traveler_mult,
                           "remote": e["far"]["remote"], "explore": e["far"]["mult"], "cluster": e["far"]["cluster"]})
         return _finish_pool(cands, {}, highest, self.options, self.scene, self.mults, self.bonus, self.remote, gate_mult(frequency))
 
@@ -1224,14 +1549,33 @@ def slot_of(mins):
     return "night"
 
 
+POWER_TIERS = {}
+def _load_power_tiers():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "research", "v1_3_power_tiers.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            doc = json.load(f)
+        tiers = {str(k): int(v) for k, v in (doc.get("tiers") or doc).items() if is_finite(v)}
+        binds = doc.get("bind_nodes") if isinstance(doc.get("bind_nodes"), dict) else {}
+        SIM_ENV["bind_nodes"].update({str(k): str(v) for k, v in binds.items() if isinstance(v, str) and v})
+        return tiers
+    except Exception:
+        return {}
+POWER_TIERS = _load_power_tiers()
+
+
 def build_people(chars, preset_key):
     preset = SIM_ENV["presets"][preset_key]
     people = {}
     for cid, c in chars.items():
         aff, memos = preset["known"].get(cid, (0.0, 0))
+        tier = power_tier_of(c.get("power_tier"))
+        if tier < 0:
+            tier = POWER_TIERS.get(cid, 5)
         people[cid] = {
             "name": cid, "enabled": c.get("enabled", True), "gender": c.get("gender", "female"),
             "close_to": list(c.get("close_to", [])), "bind_node": SIM_ENV["bind_nodes"].get(cid, ""),
+            "power_tier": tier,
             "is_lover": cid in preset["lovers"], "known": cid in preset["known"], "affection": aff, "memos": memos,
             "deep": 0, "tags": list(c.get("tags", [])), "agenda": list(c.get("agenda", [])),
             "trait_mult": c.get("trait_stay_mult", 1.0),
@@ -1247,14 +1591,18 @@ def make_snapshot(people, hooks, scene_key, mins, plan=None, present=(), day=5):
     present = list(present)
     portraits = {cid: True for cid in present}
     bath = sc["scene_type"] in ("public_bath", "private_bath")
+    roam = roaming_maps(plan or [], sc["location"], mins, day, sc["sub_spot"])
     return {
         "key": "sim", "day": day, "mins": mins, "hist": 0, "total": day * 1440 + mins,
         "time_slot": slot_of(mins), "location": sc["location"], "scene_type": sc["scene_type"],
-        "room_owner_id": sc["owner"], "roaming_here": roaming_here(plan or [], sc["location"], mins),
+        "indoor_state": "outdoor" if sc["scene_type"] == "public" else "indoor",
+        "room_owner_id": sc["owner"], "roaming_here": roam["roaming_here"],
+        "roaming_elsewhere": roam["roaming_elsewhere"], "resting_elsewhere": roam["resting_elsewhere"],
         "bath_same_gender": bath and len(present) > 0,
         "present_npc_genders": [people[c]["gender"] for c in present if c in people],
         "people": people, "hook_scores": hooks, "played": "", "companions": [], "portraits": portraits,
-        "departed": [], "can_arrive": True, "reserved": {},
+        "departed": [], "can_arrive": True, "reserved": {}, "char_until": {},
+        "nodes": STORE_DEFAULTS["nodes"], "immersion": STORE_DEFAULTS["immersion"],
         "remote": remote_snapshot(SIM_ENV["remote_visited_clusters"]),
         "world": world_snapshot(), "ineligible": {},
     }
@@ -1327,8 +1675,9 @@ def simulate_days(fast_by_scene, people, plan, pace, days, seed, scene_key="publ
             if pace_block(idle, today, pace):
                 idle = idle_next(idle, "idle")
                 continue
-            roam = roaming_here(plan, loc, mins) if plan else {}
-            pool = fp.build(total, slot_of(mins), b, roam, frequency=pace)
+            rm = roaming_maps(plan or [], loc, mins, day, SIM_ENV["scenes"][scene_key]["sub_spot"]) if plan else {"roaming_here": {}, "roaming_elsewhere": {}, "resting_elsewhere": {}}
+            pool = fp.build(total, slot_of(mins), b, rm["roaming_here"], frequency=pace,
+                            roam_else=rm["roaming_elsewhere"], resting=rm["resting_elsewhere"])
             res = draw(pool, rng)
             if "pick" not in res:
                 stats[res["reason"]] = stats.get(res["reason"], 0) + 1
@@ -1791,7 +2140,7 @@ def run_suite(chars, events, days, seed, verbose=True):
           dp == "今天14:00在人间之里与玩家有约" and date_promise(gsD, smD, "char_keine_th06", 5, 560) == "" and len(dp) <= 30, dp)
     s_mix = dict(s_inc, ineligible=av["blocked"], world=dict(world_snapshot(incident=inc), rumor_holders={"char_reimu_th06": True}))
     slow_m = build_pool(s_mix, fresh_b(), events)
-    fast_m = FastPool(s_mix, events).build(s_mix["total"], s_mix["time_slot"], fresh_b(), s_mix["roaming_here"])
+    fast_m = FastPool(s_mix, events).build(s_mix["total"], s_mix["time_slot"], fresh_b(), s_mix["roaming_here"], roam_else=s_mix.get("roaming_elsewhere"), resting=s_mix.get("resting_elsewhere"))
     ks = sorted((r["card"]["id"], r["cid"], r["weight"]) for r in slow_m["rows"])
     kf = sorted((r["card"]["id"], r["cid"], r["weight"]) for r in fast_m["rows"])
     check(8, "非中性世界快照（异变 + 流言 + 不可用）下快速路径与权威路径逐项一致",
@@ -2461,7 +2810,7 @@ def selftest(chars, events, ev_doc):
                     b["card_until"][c["id"]] = s["total"] + rng.randint(-200, 400)
                 b["recent_cast"] = [rng.choice(sorted(people)) for _ in range(10)]
                 slow = build_pool(s, b, events)
-                fast = fp.build(s["total"], s["time_slot"], b, s["roaming_here"], excluded=set(present))
+                fast = fp.build(s["total"], s["time_slot"], b, s["roaming_here"], excluded=set(present), roam_else=s.get("roaming_elsewhere"), resting=s.get("resting_elsewhere"))
                 ks = sorted((r["card"]["id"], r["cid"], r["weight"]) for r in slow["rows"])
                 kf = sorted((r["card"]["id"], r["cid"], r["weight"]) for r in fast["rows"])
                 if [x[:2] for x in ks] != [x[:2] for x in kf]:
@@ -2522,14 +2871,13 @@ def selftest(chars, events, ev_doc):
     exp = pool["p_roll"] * pool["active"] / (pool["active"] + pool["floor"])
     t(f"外门×空签 蒙特卡洛与解析一致（{hits / 1000:.2f}% vs {exp * 100:.2f}%）", abs(hits / 100000 - exp) < 0.004)
     t("idle_share=1 → idle_only 直接留白", build_pool(s, fresh_b(), dict(events, pool=dict(events["pool"], idle_share=1.0)))["idle_only"])
-    # 他人私室：circle = 房主 close_to ∪ 同 bind_node
+    # 他人私室：circle = 仅房主双向 close_to（v1.3 收口）
     s = make_snapshot(people, hooks, "other_private", 600)
     circ = owner_circle(s, "other_private")
-    exp_c = (set(people["char_reimu_th06"]["close_to"])
-             | {c for c, p in people.items() if "char_reimu_th06" in p.get("close_to", [])}
-             | {c for c, p in people.items() if p["bind_node"] == "hakurei_shrine"})
-    exp_c.discard("char_reimu_th06")
-    t(f"房主社交圈 = 双向 close_to ∪ 同 bind_node（{len(circ)} 人）", circ == exp_c)
+    owner = "char_reimu_th06"
+    exp_c = {c for c, p in people.items() if c != owner and c in (people.get(owner, {}).get("close_to") or [])
+             and owner in (p.get("close_to") or [])}
+    t(f"房主社交圈 = 仅房主双向 close_to（{len(circ)} 人）", circ == exp_c)
     # 坏卡隔离
     doc = copy.deepcopy(ev_doc)
     doc["cards"].insert(3, dict(copy.deepcopy(doc["cards"][0]), id="bad_unknown_key", mystery_field=1))
@@ -2578,7 +2926,7 @@ def selftest(chars, events, ev_doc):
     for freq in ("low", "medium", "high", ""):
         s_f = dict(make_snapshot(pm, hm_, "public", 600, plm), frequency=freq)
         slow = build_pool(s_f, fresh_b(), events)
-        fast = FastPool(make_snapshot(pm, hm_, "public", 0), events).build(s_f["total"], s_f["time_slot"], fresh_b(), s_f["roaming_here"], frequency=freq)
+        fast = FastPool(make_snapshot(pm, hm_, "public", 0), events).build(s_f["total"], s_f["time_slot"], fresh_b(), s_f["roaming_here"], frequency=freq, roam_else=s_f.get("roaming_elsewhere"), resting=s_f.get("resting_elsewhere"))
         worst = max(worst, abs(slow["p_roll"] - fast["p_roll"]), abs(slow["total"] - fast["total"]))
     t(f"P1-1 快速路径与权威路径的分档 p_roll 一致（最大误差 {worst:.1e}）", worst < 1e-9)
     # P0-2 撤销记账：Store 账本 Python 镜像（只镜像 _rebuild / today / idle_count(idle_base 分支) / void_pending）
@@ -2791,8 +3139,9 @@ def simulate_player_flow(fast_map, plan, pace, days, seed, profile, config):
             if pace_block(idle, today, pace):
                 idle = idle_next(idle, "idle")
                 continue
-            roam = roaming_here(plan, SIM_ENV["scenes"][scene]["location"], mins) if plan else {}
-            pool = fast_map[scene].build(total, slot_of(mins), b, roam, frequency=freq)
+            rm = roaming_maps(plan or [], SIM_ENV["scenes"][scene]["location"], mins, day, SIM_ENV["scenes"][scene]["sub_spot"]) if plan else {"roaming_here": {}, "roaming_elsewhere": {}, "resting_elsewhere": {}}
+            pool = fast_map[scene].build(total, slot_of(mins), b, rm["roaming_here"], frequency=freq,
+                                         roam_else=rm["roaming_elsewhere"], resting=rm["resting_elsewhere"])
             res = draw(pool, rng)
             if "pick" not in res:
                 idle = idle_next(idle, "idle")
@@ -2921,8 +3270,9 @@ def simulate_mixed_days(people, hooks, plan, events, days, seed):
                     idle = idle_next(idle, "idle")
                     continue
                 loc = SIM_ENV["scenes"][sc_key]["location"]
-                roam = roaming_here(plan, loc, mins) if plan else {}
-                pool = fast_map[sc_key].build(total, slot_of(mins), b, roam, frequency=pace)
+                rm = roaming_maps(plan or [], loc, mins, day, SIM_ENV["scenes"][sc_key]["sub_spot"]) if plan else {"roaming_here": {}, "roaming_elsewhere": {}, "resting_elsewhere": {}}
+                pool = fast_map[sc_key].build(total, slot_of(mins), b, rm["roaming_here"], frequency=pace,
+                                              roam_else=rm["roaming_elsewhere"], resting=rm["resting_elsewhere"])
                 res = draw(pool, rng)
                 if "pick" not in res:
                     idle = idle_next(idle, "idle")
@@ -2975,9 +3325,13 @@ def load_save_people(save_path, chars):
         aff = float(a_val) if is_finite(a_val) else 0.0
         d_val = deep_map.get(cid, 0)
         deep_n = len(d_val) if isinstance(d_val, list) else (int(d_val) if is_finite(d_val) else 0)
+        tier = power_tier_of(c.get("power_tier"))
+        if tier < 0:
+            tier = POWER_TIERS.get(cid, 5)
         people[cid] = {
             "name": cid, "enabled": c.get("enabled", True), "gender": c.get("gender", "female"),
             "close_to": list(c.get("close_to", [])), "bind_node": SIM_ENV["bind_nodes"].get(cid, ""),
+            "power_tier": tier,
             "is_lover": cid in lovers, "known": (cid in met_set or cid in first_met),
             "affection": aff, "memos": memos_n, "deep": deep_n,
             "tags": list(c.get("tags", [])), "agenda": list(c.get("agenda", [])),

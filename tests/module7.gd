@@ -135,8 +135,8 @@ func parity(data: Dictionary) -> void:
 				check(str(r.get("cluster","")) == str(other.get("cluster","")), "远客群落：" + key)
 			compared_rows += 1
 		if s.scene_type == "other_private":
-			var expected := {OWNER:["owner",3.0], "lover":["lover",1.5], "incoming":["circle",1.0],
-				"outgoing":["circle",1.0], "resident":["circle",1.0], "remote":["known",0.05], "newcomer":["stranger",0.05]}
+			var expected := {OWNER:["owner",3.0], "lover":["lover",1.5], "incoming":["known",0.05],
+				"outgoing":["known",0.05], "resident":["known",0.05], "remote":["known",0.05], "newcomer":["stranger",0.05]}
 			for cid: String in expected:
 				var r: Dictionary = py.rows.get("visit/" + cid, {})
 				check([r.get("relation"),r.get("scene_mult")] == expected[cid], "私室房主、双向单边私交、同节点及外地客不串档：" + cid)

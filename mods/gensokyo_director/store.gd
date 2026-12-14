@@ -22,6 +22,66 @@ const OPTION_DEFAULTS := {
 	"crowd_limit_total": 6,
 	"allow_intimacy_visitor": false,
 	"arrival_draw": true,
+	"nodes": {
+		"human_village": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"suzunaan": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"thwiki_suzunaan": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"thwiki_nitunting": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"thwiki_ryuujin": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"thwiki_aqshouse": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"]},
+		"hieda_residence": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"]},
+		"hakurei_shrine": {"access": "open", "max_tier": 5},
+		"kourindou": {"access": "open", "max_tier": 5},
+		"misty_lake": {"access": "open", "max_tier": 5},
+		"moriya_shrine": {"access": "open", "max_tier": 5},
+		"moriya_sando": {"access": "open", "max_tier": 5},
+		"thwiki_temple": {"access": "open", "max_tier": 5},
+		"thwiki_ropeway": {"access": "open", "max_tier": 5},
+		"beast_path": {"access": "open", "max_tier": 3},
+		"thwiki_kappasmarket": {"access": "open", "max_tier": 3},
+		"thwiki_setdownpool": {"access": "open", "max_tier": 3},
+		"old_hell_street": {"access": "open", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_oldhell": {"access": "open", "max_tier": 2, "cluster": "underworld"},
+		"bamboo_forest_of_the_lost": {"access": "secluded", "max_tier": 3},
+		"magic_forest": {"access": "secluded", "max_tier": 3},
+		"scarlet_devil_mansion_gate": {"access": "secluded", "max_tier": 3},
+		"youkai_mountain": {"access": "secluded", "max_tier": 3},
+		"nameless_hill": {"access": "secluded", "max_tier": 3},
+		"moriya_waterfall": {"access": "secluded", "max_tier": 3},
+		"scene_096d6n": {"access": "secluded", "max_tier": 3},
+		"thwiki_frogpool": {"access": "secluded", "max_tier": 3},
+		"thwiki_valley": {"access": "secluded", "max_tier": 3},
+		"thwiki_temple_graveyard": {"access": "secluded", "max_tier": 3},
+		"underground_cave": {"access": "secluded", "max_tier": 3, "cluster": "underworld"},
+		"eientei": {"access": "secluded", "max_tier": 2},
+		"kasen_palace": {"access": "secluded", "max_tier": 2},
+		"moriya_ex": {"access": "secluded", "max_tier": 2},
+		"scarlet_devil_mansion_interior": {"access": "secluded", "max_tier": 2},
+		"sunflower_field": {"access": "secluded", "max_tier": 2},
+		"road_of_reconsideration": {"access": "secluded", "max_tier": 2},
+		"sanzu_river": {"access": "secluded", "max_tier": 2},
+		"hakugyokurou": {"access": "secluded", "max_tier": 2},
+		"mayohiga": {"access": "secluded", "max_tier": 2},
+		"thwiki_scripturehall": {"access": "secluded", "max_tier": 2},
+		"thwiki_user_9edd3ea7c129a41e": {"access": "secluded", "max_tier": 2},
+		"chireiden": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_chireipalace": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_blowhole": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_deep_road": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_blazing_ruins": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_reactor": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"th16_backdoor": {"access": "secluded", "max_tier": 2, "cluster": "backdoor"}
+	},
+	"immersion": {
+		"enabled": true,
+		"pending_power_tier": 5,
+		"curfew_min_tier": 5,
+		"nocturnal_tag": "夜行",
+		"secluded_traveler_mult": 0.25,
+		"hide_nonlocal_agenda": true,
+		"rest_spot_keywords": ["客房", "卧室", "私室", "寝殿"],
+		"rest_reason_keywords": ["歇息", "休息", "睡觉", "就寝"]
+	},
 	"remote": {
 		"regions": {
 			"chireiden": "underworld",
@@ -298,7 +358,31 @@ static func _options_from_doc(doc: Dictionary, schema: Array[Dictionary]) -> Dic
 	var result := {}
 	for item: Dictionary in schema:
 		result[item.key] = coerce_option(item.key, item.default, raw.get(item.key), item.get("values", []))
+	_merge_legacy_regions(result, raw)
 	return result
+
+## v1.3：旧 remote.regions 只在 nodes 未显式给 cluster 时补位；nodes 是新单一真源。
+static func _merge_legacy_regions(options: Dictionary, raw: Dictionary) -> void:
+	var nodes: Variant = options.get("nodes")
+	var remote: Variant = raw.get("remote")
+	if not nodes is Dictionary or not remote is Dictionary:
+		return
+	var regions: Variant = remote.get("regions")
+	if not regions is Dictionary:
+		return
+	var user_nodes: Variant = raw.get("nodes")
+	for node: Variant in regions:
+		var cluster: Variant = regions[node]
+		if not node is String or not nodes.has(node) or not cluster is String:
+			continue
+		var user_row: Variant = user_nodes.get(node) if user_nodes is Dictionary else null
+		if user_row is Dictionary and user_row.get("cluster") is String and not str(user_row.cluster).is_empty():
+			continue
+		var row: Dictionary = nodes[node]
+		if cluster.is_empty():
+			row.erase("cluster")
+		elif Content.identifier(cluster):
+			row["cluster"] = cluster
 
 ## GensokyoDirector 把这些项追加到自己的 OPT_META 之后。
 static func option_schema() -> Array[Dictionary]:
@@ -331,6 +415,10 @@ static func coerce_option(key: String, fallback: Variant, value: Variant, values
 			match key:
 				"remote":
 					return _coerce_remote(value)
+				"nodes":
+					return _coerce_nodes(value)
+				"immersion":
+					return _coerce_immersion(value)
 				"world":
 					return _coerce_block(value, OPTION_DEFAULTS.world, WORLD_NUMBERS, ["incident_card_tags"], ["incident_hooks"], ["rumor_prefix"])
 				"taste":
@@ -428,6 +516,73 @@ static func _coerce_remote(raw: Variant) -> Dictionary:
 				if not lines.is_empty():
 					var slot: Dictionary = d.arrival_reasons.get_or_add(cluster, {})
 					slot[pool] = lines
+	return d
+
+## v1.3 节点单一表：逐节点合并默认档案；未知节点按 SPEC 默认 open / max_tier=5。
+static func _coerce_nodes(raw: Variant) -> Dictionary:
+	var d: Dictionary = OPTION_DEFAULTS.nodes.duplicate(true)
+	if not raw is Dictionary:
+		return d
+	for node: Variant in raw:
+		if not node is String or not Content.identifier(node):
+			continue
+		var value: Variant = raw[node]
+		if not value is Dictionary:
+			continue
+		var base: Dictionary = d.get(node, {"access": "open", "max_tier": 5}).duplicate(true)
+		var access: Variant = value.get("access")
+		if access is String and access in ["open", "secluded"]:
+			base.access = access
+		var tier: Variant = value.get("max_tier")
+		if Content.finite(tier) and float(tier) == floor(float(tier)) and 0 <= float(tier) and float(tier) <= 5:
+			base.max_tier = int(tier)
+		for field: String in ["cluster", "home_group"]:
+			if not value.has(field):
+				continue
+			var text: Variant = value[field]
+			if text is String and Content.identifier(text):
+				base[field] = text
+			elif text is String and text.is_empty():
+				base.erase(field)
+		if value.has("residents"):
+			var residents: Variant = value.residents
+			if residents is Array and not residents.is_empty() and residents.all(func(x: Variant) -> bool: return x is String and Content.identifier(x)):
+				base.residents = residents.duplicate()
+		d[node] = base
+	return d
+
+static func _keywords(v: Variant) -> Array:
+	var out: Array = []
+	if v is Array:
+		for item: Variant in v:
+			if item is String:
+				var text: String = item.strip_edges()
+				if not text.is_empty() and text.length() <= 20 and text not in out:
+					out.append(text)
+	return out
+
+static func _coerce_immersion(raw: Variant) -> Dictionary:
+	var d: Dictionary = OPTION_DEFAULTS.immersion.duplicate(true)
+	if not raw is Dictionary:
+		return d
+	for key: String in ["enabled", "hide_nonlocal_agenda"]:
+		if raw.get(key) is bool:
+			d[key] = raw[key]
+	for key: String in ["pending_power_tier", "curfew_min_tier"]:
+		var v: Variant = raw.get(key)
+		var hi: int = 5 if key == "pending_power_tier" else 6
+		if Content.finite(v) and float(v) == floor(float(v)) and 0 <= float(v) and float(v) <= hi:
+			d[key] = int(v)
+	var tag: Variant = raw.get("nocturnal_tag")
+	if tag is String and not tag.strip_edges().is_empty() and tag.length() <= 10:
+		d.nocturnal_tag = tag.strip_edges()
+	var mult: Variant = raw.get("secluded_traveler_mult")
+	if _in(mult, 0.0, 1.0):
+		d.secluded_traveler_mult = float(mult)
+	for key: String in ["rest_spot_keywords", "rest_reason_keywords"]:
+		var words: Array = _keywords(raw.get(key))
+		if not words.is_empty():
+			d[key] = words
 	return d
 
 func save_options() -> bool:

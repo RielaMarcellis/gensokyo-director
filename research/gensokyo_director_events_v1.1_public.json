@@ -38,11 +38,6 @@
           "if_tag": "宅居",
           "op": "factor",
           "val": 0.4
-        },
-        {
-          "if_tag": "地底",
-          "op": "factor",
-          "val": 0.2
         }
       ],
       "director_note": "{char_name}拿着手头正棘手的一件具体差事或物件找上门，开门见山请玩家搭把手，允许玩家直接婉拒。{agenda}{pending_promise}",
@@ -53,7 +48,8 @@
           },
           "director_note": "{char_name}顺着近期往来记起玩家可靠，带着一件具体难处找来搭把手，先亮明事由、允许婉拒。{last_memo}{agenda}"
         }
-      ]
+      ],
+      "encounter": "purposeful"
     },
     {
       "id": "motive_favor",
@@ -73,14 +69,10 @@
           "if_tag": "宅居",
           "op": "factor",
           "val": 0.4
-        },
-        {
-          "if_tag": "地底",
-          "op": "factor",
-          "val": 0.2
         }
       ],
-      "director_note": "{char_name}带着一份具体的谢礼或明确的旧人情找来，或还人情或提一件具体的新请托，绝不凭空编造未发生过的旧事。{last_memo}{pending_promise}"
+      "director_note": "{char_name}带着一份具体的谢礼或明确的旧人情找来，或还人情或提一件具体的新请托，绝不凭空编造未发生过的旧事。{last_memo}{pending_promise}",
+      "encounter": "purposeful"
     },
     {
       "id": "motive_share_news",
@@ -100,14 +92,10 @@
           "if_tag": "宅居",
           "op": "factor",
           "val": 0.4
-        },
-        {
-          "if_tag": "地底",
-          "op": "factor",
-          "val": 0.2
         }
       ],
-      "director_note": "{char_name}顺路撞见玩家，迫不及待分享一件刚亲眼撞见或打听到的具体新鲜事（点出具体人物、物件或地点），聊完不强留。{agenda}"
+      "director_note": "{char_name}顺路撞见玩家，迫不及待分享一件刚亲眼撞见或打听到的具体新鲜事（点出具体人物、物件或地点），聊完不强留。{agenda}",
+      "encounter": "casual"
     },
     {
       "id": "motive_passing_by",
@@ -127,11 +115,6 @@
           "if_tag": "宅居",
           "op": "factor",
           "val": 0.4
-        },
-        {
-          "if_tag": "地底",
-          "op": "factor",
-          "val": 0.2
         }
       ],
       "director_note": "{char_name}正忙着自己手头的一桩具体差事路过此地，顺脚停下来跟玩家打个照面聊两句，点到即止不强留。{agenda}{pending_promise}",
@@ -145,7 +128,8 @@
           },
           "director_note": "{char_name}趁着傍晚或夜色办完事路过此地，顺脚打个照面顺口问问玩家今晚打算，自然收尾不强留。{agenda}"
         }
-      ]
+      ],
+      "encounter": "casual"
     },
     {
       "id": "motive_hangout",
@@ -170,14 +154,10 @@
           "if_tag": "宅居",
           "op": "factor",
           "val": 0.4
-        },
-        {
-          "if_tag": "地底",
-          "op": "factor",
-          "val": 0.2
         }
       ],
-      "director_note": "{char_name}兴致勃勃找上门，抛出一个具体的去处、比赛或热闹玩意想拉玩家一块凑趣，去不去全由玩家拍板。{agenda}"
+      "director_note": "{char_name}兴致勃勃找上门，抛出一个具体的去处、比赛或热闹玩意想拉玩家一块凑趣，去不去全由玩家拍板。{agenda}",
+      "encounter": "purposeful"
     },
     {
       "id": "motive_drink",
@@ -201,11 +181,6 @@
           "if_tag": "宅居",
           "op": "factor",
           "val": 0.4
-        },
-        {
-          "if_tag": "地底",
-          "op": "factor",
-          "val": 0.2
         }
       ],
       "director_note": "{char_name}拎着一壶明确品名的好酒或下酒小菜找来，想约玩家小酌几杯聊近况，玩家可直接推辞不喝。{agenda}",
@@ -223,7 +198,8 @@
           },
           "director_note": "{char_name}趁夜色拎着温好的酒壶找上门，想趁夜静小酌几杯扯闲篇，玩家婉拒也会爽快作罢。{last_memo}"
         }
-      ]
+      ],
+      "encounter": "purposeful"
     },
     {
       "id": "motive_food",
@@ -246,14 +222,10 @@
           "if_tag": "宅居",
           "op": "factor",
           "val": 0.4
-        },
-        {
-          "if_tag": "地底",
-          "op": "factor",
-          "val": 0.2
         }
       ],
-      "director_note": "{char_name}提着一份刚买或刚做好的具体点心/吃食（写明食物名称与香气），顺路找玩家分尝或炫耀手艺。{agenda}"
+      "director_note": "{char_name}提着一份刚买或刚做好的具体点心/吃食（写明食物名称与香气），找玩家分尝或炫耀手艺。{agenda}",
+      "encounter": "purposeful"
     },
     {
       "id": "motive_inquire",
@@ -278,14 +250,10 @@
           "if_tag": "宅居",
           "op": "factor",
           "val": 0.4
-        },
-        {
-          "if_tag": "地底",
-          "op": "factor",
-          "val": 0.2
         }
       ],
-      "director_note": "{char_name}带着笔记本或一件古怪线索找来，向玩家求证一个具体疑问、旧闻或稀奇见闻，聊完可各忙各的。{agenda}{last_memo}"
+      "director_note": "{char_name}带着笔记本或一件古怪线索找来，向玩家求证一个具体疑问、旧闻或稀奇见闻，聊完可各忙各的。{agenda}{last_memo}",
+      "encounter": "purposeful"
     },
     {
       "id": "motive_craft",
@@ -309,14 +277,10 @@
           "if_tag": "宅居",
           "op": "factor",
           "val": 0.4
-        },
-        {
-          "if_tag": "地底",
-          "op": "factor",
-          "val": 0.2
         }
       ],
-      "director_note": "{char_name}手头的活计正好缺了一样具体材料、零件或试手帮手，顺路拿半成品给玩家瞧并打听门路，允许婉拒。{agenda}"
+      "director_note": "{char_name}手头的活计正好缺了一样具体材料、零件或试手帮手，拿半成品给玩家瞧并打听门路，允许婉拒。{agenda}",
+      "encounter": "purposeful"
     },
     {
       "id": "motive_complain",
@@ -341,14 +305,10 @@
           "if_tag": "宅居",
           "op": "factor",
           "val": 0.4
-        },
-        {
-          "if_tag": "地底",
-          "op": "factor",
-          "val": 0.2
         }
       ],
-      "director_note": "{char_name}带着一件具体的不服气、小牢骚或恶作剧点子找上门拌嘴较真，有来有回但把握分寸不硬起冲突。{last_memo}{agenda}"
+      "director_note": "{char_name}带着一件具体的不服气、小牢骚或恶作剧点子找上门拌嘴较真，有来有回但把握分寸不硬起冲突。{last_memo}{agenda}",
+      "encounter": "purposeful"
     },
     {
       "id": "aya_scoop_visit",
@@ -364,7 +324,8 @@
         ],
         "exclude_tags": [
           "禁足"
-        ]
+        ],
+        "outdoor_only": true
       },
       "weight_modifiers": [],
       "director_note": "{char_name}循着风里的动静落脚，亮出速记本和相机，就一件刚听说的具体传闻或现场异动求证采访，玩家可拒访。{agenda}{last_memo}",
@@ -373,7 +334,8 @@
         "noon",
         "afternoon",
         "evening"
-      ]
+      ],
+      "encounter": "purposeful"
     },
     {
       "id": "reimu_shrine_funds",
@@ -398,7 +360,8 @@
         "noon",
         "afternoon",
         "evening"
-      ]
+      ],
+      "encounter": "casual"
     },
     {
       "id": "marisa_borrow_item",
@@ -417,7 +380,8 @@
         ]
       },
       "weight_modifiers": [],
-      "director_note": "{char_name}兴冲冲路过，盯上玩家身边一件具体稀罕玩意想“借”去研究，或掏出刚淘到的新奇道具炫耀，玩家可拒绝。{agenda}"
+      "director_note": "{char_name}兴冲冲找来，盯上玩家身边一件具体稀罕玩意想“借”去研究，或掏出刚淘到的新奇道具炫耀，玩家可拒绝。{agenda}",
+      "encounter": "purposeful"
     },
     {
       "id": "suika_rematch",
@@ -441,7 +405,8 @@
         "afternoon",
         "evening",
         "night"
-      ]
+      ],
+      "encounter": "purposeful"
     },
     {
       "id": "eirin_trial",
@@ -470,7 +435,8 @@
         "morning",
         "noon",
         "afternoon"
-      ]
+      ],
+      "encounter": "purposeful"
     },
     {
       "id": "mystia_stall",
@@ -497,7 +463,8 @@
       "time_slots": [
         "evening",
         "night"
-      ]
+      ],
+      "encounter": "purposeful"
     },
     {
       "id": "komachi_slack",
@@ -513,14 +480,16 @@
         ],
         "exclude_tags": [
           "禁足"
-        ]
+        ],
+        "outdoor_only": true
       },
       "weight_modifiers": [],
       "director_note": "{char_name}趁映姬不备偷溜出来躲懒，拿着一把瓜子或零嘴赖在玩家身边扯闲篇消磨午后，玩家可直接赶她回去干活。{agenda}",
       "time_slots": [
         "noon",
         "afternoon"
-      ]
+      ],
+      "encounter": "purposeful"
     },
     {
       "id": "alice_doll",
@@ -544,7 +513,8 @@
         "morning",
         "noon",
         "afternoon"
-      ]
+      ],
+      "encounter": "purposeful"
     },
     {
       "id": "tewi_charm",
@@ -568,7 +538,8 @@
         "morning",
         "noon",
         "afternoon"
-      ]
+      ],
+      "encounter": "purposeful"
     },
     {
       "id": "rinnosuke_antique",
@@ -593,7 +564,8 @@
         "noon",
         "afternoon",
         "evening"
-      ]
+      ],
+      "encounter": "purposeful"
     },
     {
       "id": "offstage_market_bell",
@@ -604,7 +576,17 @@
       "cooldown_mins": 240,
       "base_turns": 0.0,
       "appointment": false,
-      "when": {},
+      "when": {
+        "locations": [
+          "human_village",
+          "old_hell_street",
+          "thwiki_oldhell",
+          "thwiki_kappasmarket",
+          "thwiki_ryuujin",
+          "thwiki_nitunting"
+        ],
+        "outdoor_only": true
+      },
       "weight_modifiers": [],
       "director_note": "远处隐约传来摊贩收摊的铜铃、吆喝与木屐渐散的动静，顺带点出当下时段的生活烟火气，不强拉新角色进场，去不去留给玩家。",
       "time_slots": [
@@ -621,7 +603,8 @@
           },
           "director_note": "暮色里远处飘来收摊铜铃与炭火渐熄的炊烟气，点出黄昏将尽的松弛感，不强拉新角色进场，去留由玩家定。"
         }
-      ]
+      ],
+      "encounter": "purposeful"
     },
     {
       "id": "offstage_distant_rumor",
@@ -632,9 +615,12 @@
       "cooldown_mins": 240,
       "base_turns": 0.0,
       "appointment": false,
-      "when": {},
+      "when": {
+        "outdoor_only": true
+      },
       "weight_modifiers": [],
-      "director_note": "风里或过路人只言片语间飘来远处某地（红魔馆、永远亭或妖怪山方向）的一桩具体小动静，仅作世界呼吸背景，不替玩家移动。"
+      "director_note": "风里或过路人只言片语间飘来远处某地（红魔馆、永远亭或妖怪山方向）的一桩具体小动静，仅作世界呼吸背景，不替玩家移动。",
+      "encounter": "purposeful"
     }
   ]
 }
