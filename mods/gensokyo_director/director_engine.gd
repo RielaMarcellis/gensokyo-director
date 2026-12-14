@@ -301,7 +301,14 @@ static func char_tier_of(p: Dictionary, s: Dictionary) -> int:
 	var pending: Variant = imm.get("pending_power_tier", 5)
 	return clampi(int(pending), 0, 5) if _num(pending) else 5
 
+## v1.3 浸入感总开关：缺省开启；显式 false 时旁路 presence 分级、夜间门禁与 encounter 门控。
+static func immersion_on(s: Dictionary) -> bool:
+	var imm := _dict(s.get("immersion"))
+	return imm.get("enabled", true) == true
+
 static func night_blocked(s: Dictionary, p: Dictionary, tier: int) -> bool:
+	if not immersion_on(s):
+		return false
 	var slot := _s(s.get("time_slot"))
 	var night: bool = slot == "night" or slot not in TIME_SLOTS
 	if not night:
@@ -360,8 +367,15 @@ static func presence_of(cid: String, p: Dictionary, s: Dictionary) -> String:
 			return "unavailable"
 	if _dict(s.get("ineligible")).has(cid):
 		return "unavailable"
-	if _dict(s.get("roaming_elsewhere")).has(cid) or _dict(s.get("resting_elsewhere")).has(cid):
+	var enabled := immersion_on(s)
+	var elsewhere: bool = _dict(s.get("roaming_elsewhere")).has(cid)
+	if enabled and _dict(s.get("resting_elsewhere")).has(cid):
+		elsewhere = true
+	if elsewhere:
 		return "scheduled_elsewhere"
+	if not enabled:
+		# 总开关关闭：只保留 Step A 物理铁律；v1.3 的 local/invited/traveler 分级与夜间门禁不生效。
+		return "local"
 	var tier := char_tier_of(p, s)
 	var night := night_blocked(s, p, tier)
 	var node := node_profile(s, _s(s.get("location")))
@@ -637,6 +651,7 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 	var remote_until := int(b.get("remote_until", -1))
 	var world := _dict(s.get("world"))
 	var immersion := _dict(s.get("immersion"))
+	var immersive := immersion_on(s)
 	var node := node_profile(s, _s(s.get("location")))
 	var candidates: Array[Dictionary] = []
 	var skipped := {}
@@ -659,10 +674,10 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 			if encounter not in ["casual", "purposeful", "special"]:
 				encounter = "purposeful"
 			var outdoor_only: bool = _dict(card.get("when")).get("outdoor_only", false) == true
-			if outdoor_only and _s(s.get("indoor_state")) != "outdoor":
+			if immersive and outdoor_only and _s(s.get("indoor_state")) != "outdoor":
 				_skip(skipped, "outdoor_only")
 				continue
-			if encounter == "casual":
+			if immersive and encounter == "casual":
 				if _s(s.get("indoor_state")) != "outdoor":
 					_skip(skipped, "casual_indoor")
 					continue
@@ -672,11 +687,11 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 				if presence == "inaccessible":
 					_skip(skipped, "inaccessible")
 					continue
-			elif presence == "inaccessible" and encounter != "special":
+			elif immersive and presence == "inaccessible" and encounter != "special":
 				_skip(skipped, "inaccessible")
 				continue
 			var traveler_mult := 1.0
-			if encounter == "purposeful" and presence == "traveler" and _s(node.get("access")) == "secluded":
+			if immersive and encounter == "purposeful" and presence == "traveler" and _s(node.get("access")) == "secluded":
 				var lore: Variant = _dict(remote.get("lore_mobility_floor")).get(cid, 0)
 				if p.get("known", false) != true and not (_num(lore) and float(lore) >= 1.0):
 					_skip(skipped, "secluded_unknown")

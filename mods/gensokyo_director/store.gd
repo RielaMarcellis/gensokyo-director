@@ -376,7 +376,7 @@ static func _merge_legacy_regions(options: Dictionary, raw: Dictionary) -> void:
 		if not node is String or not nodes.has(node) or not cluster is String:
 			continue
 		var user_row: Variant = user_nodes.get(node) if user_nodes is Dictionary else null
-		if user_row is Dictionary and user_row.get("cluster") is String and not str(user_row.cluster).is_empty():
+		if user_row is Dictionary and user_row.has("cluster"):
 			continue
 		var row: Dictionary = nodes[node]
 		if cluster.is_empty():

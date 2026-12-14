@@ -948,11 +948,13 @@ def char_tier_of(p, s):
 
 
 def night_blocked(s, p, tier):
+    imm = s.get("immersion") if isinstance(s.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
+    if imm.get("enabled", True) is not True:
+        return False
     slot = s.get("time_slot")
     night = slot == "night" or slot not in TIME_SLOTS
     if not night:
         return False
-    imm = s.get("immersion") if isinstance(s.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
     curfew = imm.get("curfew_min_tier", 5)
     curfew = int(curfew) if is_finite(curfew) else 5
     tag = imm.get("nocturnal_tag") or "夜行"
@@ -1003,8 +1005,16 @@ def presence_of(cid, p, s):
             return "unavailable"
     if cid in (s.get("ineligible") or {}):
         return "unavailable"
-    if cid in (s.get("roaming_elsewhere") or {}) or cid in (s.get("resting_elsewhere") or {}):
+    imm = s.get("immersion") if isinstance(s.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
+    enabled = imm.get("enabled", True) is True
+    elsewhere = cid in (s.get("roaming_elsewhere") or {})
+    if enabled and cid in (s.get("resting_elsewhere") or {}):
+        elsewhere = True
+    if elsewhere:
         return "scheduled_elsewhere"
+    if not enabled:
+        # 总开关关闭：只保留 Stage 1 物理铁律；local/invited/traveler 分级与夜间门禁不生效。
+        return "local"
     tier = char_tier_of(p, s)
     night = night_blocked(s, p, tier)
     node = s.get("_node_cache") if isinstance(s.get("_node_cache"), dict) else node_profile(s, s.get("location") or "")
@@ -1112,8 +1122,10 @@ def roaming_maps(plan, node, mins, day=None, spot="", rest_spot_keywords=None, r
             continue
         sub = str(rec.get("sub_spot", "")).strip()
         reason = str(rec.get("reason", "")).strip()
-        rest_hit = any(w and w in sub for w in rest_spot_keywords) or any(w and w in reason for w in rest_reason_keywords)
-        if rest_hit and sub != str(spot or "").strip():
+        here_spot = str(spot or "").strip()
+        rest_spot = any(w and w in sub for w in rest_spot_keywords) and sub != here_spot
+        rest_reason = any(w and w in reason for w in rest_reason_keywords) and (not sub or sub != here_spot)
+        if rest_spot or rest_reason:
             out["resting_elsewhere"][pid] = True
         else:
             out["roaming_here"][pid] = True
@@ -1242,26 +1254,28 @@ def encounter_gate(card, cid, p, s, node):
     presence = presence_of(cid, p, s)
     if presence in ("unavailable", "scheduled_elsewhere"):
         return presence, presence, 1.0
+    imm = s.get("immersion") if isinstance(s.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
+    enabled = imm.get("enabled", True) is True
     encounter = card.get("encounter", "purposeful")
     if encounter not in ("casual", "purposeful", "special"):
         encounter = "purposeful"
-    if (card.get("when") or {}).get("outdoor_only", False) is True and s.get("indoor_state") != "outdoor":
-        return "outdoor_only", presence, 1.0
-    if encounter == "casual":
-        if s.get("indoor_state") != "outdoor":
-            return "casual_indoor", presence, 1.0
-        if cid and presence != "local" and node.get("access") != "open":
-            return "casual_secluded", presence, 1.0
-        if presence == "inaccessible":
+    if enabled:
+        if (card.get("when") or {}).get("outdoor_only", False) is True and s.get("indoor_state") != "outdoor":
+            return "outdoor_only", presence, 1.0
+        if encounter == "casual":
+            if s.get("indoor_state") != "outdoor":
+                return "casual_indoor", presence, 1.0
+            if cid and presence != "local" and node.get("access") != "open":
+                return "casual_secluded", presence, 1.0
+            if presence == "inaccessible":
+                return "inaccessible", presence, 1.0
+        elif presence == "inaccessible" and encounter != "special":
             return "inaccessible", presence, 1.0
-    elif presence == "inaccessible" and encounter != "special":
-        return "inaccessible", presence, 1.0
     mult = 1.0
-    if encounter == "purposeful" and presence == "traveler" and node.get("access") == "secluded":
+    if enabled and encounter == "purposeful" and presence == "traveler" and node.get("access") == "secluded":
         lore = (s.get("remote") or {}).get("lore_mobility_floor", {}).get(cid, 0)
         if p.get("known", False) is not True and not (is_finite(lore) and float(lore) >= 1.0):
             return "secluded_unknown", presence, 1.0
-        imm = s.get("immersion") if isinstance(s.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
         mv = imm.get("secluded_traveler_mult", 0.25)
         mult = max(0.0, min(1.0, float(mv))) if is_finite(mv) else 0.25
     return "", presence, mult
@@ -1417,6 +1431,8 @@ class FastPool:
         people = s_static["people"]
         self.bonus = early_bonus(people, self.scene)  # 人际关系在一次模拟内固定，加成可预计算
         self.remote = s_static.get("remote") or {}
+        self.immersion = s_static.get("immersion") if isinstance(s_static.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
+        self.enabled = self.immersion.get("enabled", True) is True
         self.node = node_profile(s_static, s_static.get("location") or "")
         circle = owner_circle(s_static, self.scene)
         owner = (s_static.get("room_owner_id") or "") if self.scene == "other_private" else ""
@@ -1473,7 +1489,7 @@ class FastPool:
             if e["presence"] == "traveler" and self.node.get("access") == "secluded":
                 lore = self.remote.get("lore_mobility_floor", {}).get(cid, 0)
                 e["purposeful_known_ok"] = p.get("known", False) is True or (is_finite(lore) and float(lore) >= 1.0)
-                mv = STORE_DEFAULTS["immersion"].get("secluded_traveler_mult", 0.25)
+                mv = self.immersion.get("secluded_traveler_mult", 0.25)
                 e["traveler_mult"] = max(0.0, min(1.0, float(mv))) if is_finite(mv) else 0.25
 
     def build(self, total, slot, b, roam=None, excluded=(), frequency="", roam_else=None, resting=None):
@@ -1494,29 +1510,29 @@ class FastPool:
                 continue
             if e["presence"] in ("unavailable", "scheduled_elsewhere"):
                 continue
-            if cid and (cid in (roam_else or {}) or cid in (resting or {})):
+            if cid and (cid in (roam_else or {}) or (self.enabled and cid in (resting or {}))):
                 continue
             presence = "local" if cid and cid in roam else e["presence"]
             night = slot == "night" or slot not in TIME_SLOTS
             imm = s_dyn.get("immersion") if isinstance(s_dyn.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
             curfew = int(imm.get("curfew_min_tier", 5)) if is_finite(imm.get("curfew_min_tier", 5)) else 5
             night_tag = imm.get("nocturnal_tag") or "夜行"
-            night_hit = night and e["tier"] >= curfew and night_tag not in (e["p"].get("tags") or [])
+            night_hit = self.enabled and night and e["tier"] >= curfew and night_tag not in (e["p"].get("tags") or [])
             if night_hit and presence in ("invited", "traveler") and not (presence == "invited" and e["is_lover"]):
                 presence = "inaccessible"
-            if e["outdoor_only"] and s_dyn.get("indoor_state") != "outdoor":
+            if self.enabled and e["outdoor_only"] and s_dyn.get("indoor_state") != "outdoor":
                 continue
-            if e["encounter"] == "casual":
+            if self.enabled and e["encounter"] == "casual":
                 if s_dyn.get("indoor_state") != "outdoor":
                     continue
                 if cid and presence != "local" and self.node.get("access") != "open":
                     continue
                 if presence == "inaccessible":
                     continue
-            elif presence == "inaccessible" and e["encounter"] != "special":
+            elif self.enabled and presence == "inaccessible" and e["encounter"] != "special":
                 continue
             traveler_mult = 1.0
-            if e["encounter"] == "purposeful" and presence == "traveler" and self.node.get("access") == "secluded":
+            if self.enabled and e["encounter"] == "purposeful" and presence == "traveler" and self.node.get("access") == "secluded":
                 if not e["purposeful_known_ok"]:
                     continue
                 traveler_mult = e["traveler_mult"]
@@ -2878,6 +2894,49 @@ def selftest(chars, events, ev_doc):
     exp_c = {c for c, p in people.items() if c != owner and c in (people.get(owner, {}).get("close_to") or [])
              and owner in (p.get("close_to") or [])}
     t(f"房主社交圈 = 仅房主双向 close_to（{len(circ)} 人）", circ == exp_c)
+    # v1.3 返工：immersion.enabled 总开关、空 sub_spot 歇息、pending_power_tier
+    # 合成一名 T5 外地人，避免公有 37 人基线里没有 T5 时测试自失效。
+    cid_night = "char_probe_night"
+    night_p = {"name": "探针夜行客", "enabled": True, "gender": "female", "close_to": [],
+               "bind_node": "human_village", "power_tier": 5, "is_lover": False, "known": False,
+               "affection": 0, "memos": 0, "deep": 0, "tags": [], "agenda": [], "trait_mult": 1.0}
+    people_night = dict(people, **{cid_night: night_p})
+    s_night_on = dict(make_snapshot(people_night, hooks, "public", 1300), location="eientei",
+                      roaming_here={}, roaming_elsewhere={}, resting_elsewhere={})
+    s_off = dict(make_snapshot(people_night, hooks, "public", 600),
+                 immersion=dict(STORE_DEFAULTS["immersion"], enabled=False))
+    probe_card = copy.deepcopy(events["cards"][0])
+    probe_card.update({"id": "probe_night", "type": "visitor_arrival", "encounter": "purposeful",
+                       "when": {}, "time_slots": [], "weight_modifiers": [], "appointment": False,
+                       "base_weight": 10.0, "salience": 10})
+    ev_probe = {"pool": dict(events["pool"]), "cards": [probe_card]}
+    on_rows = build_pool(s_night_on, fresh_b(), ev_probe)["rows"]
+    off_rows = build_pool(dict(s_night_on, immersion=dict(STORE_DEFAULTS["immersion"], enabled=False)),
+                          fresh_b(), ev_probe)["rows"]
+    t("immersion.enabled=false：夜间 T5 不再判 night_blocked",
+      night_blocked(s_night_on, night_p, 5) is True
+      and night_blocked(s_off, night_p, 5) is False)
+    t("immersion.enabled=false：夜间 T5 可进池；开启时被拦",
+      not any(r["cid"] == cid_night for r in on_rows)
+      and any(r["cid"] == cid_night for r in off_rows))
+    t("immersion.enabled=false：忽略 resting_elsewhere 但仍认 roaming_elsewhere",
+      presence_of(cid_night, night_p, dict(s_off, resting_elsewhere={cid_night: True})) == "local"
+      and presence_of(cid_night, night_p, dict(s_off, roaming_elsewhere={cid_night: True})) == "scheduled_elsewhere")
+    node_off = node_profile(dict(s_off, location="eientei"), "eientei")
+    outdoor_card = dict(probe_card, when={"outdoor_only": True})
+    s_indoor_off = dict(s_off, location="eientei", indoor_state="indoor")
+    s_indoor_on = dict(s_night_on, location="eientei", indoor_state="indoor")
+    gate_on, _, _ = encounter_gate(outdoor_card, cid_night, night_p, s_indoor_on, node_off)
+    gate, pres, mult = encounter_gate(outdoor_card, cid_night, night_p, s_indoor_off, node_off)
+    t("immersion.enabled=false：跳过 outdoor_only 与 secluded traveler 门控",
+      gate_on == "outdoor_only" and gate == "" and pres == "local" and mult == 1.0)
+    rm_empty = roaming_maps([{"cid": "x", "node": "human_village", "sub_spot": "", "reason": "在客房歇息",
+                              "start": 0, "end": 1440, "target_day": 5}], "human_village", 600, 5, "")
+    t("空 sub_spot + 歇息原因归 resting_elsewhere（不再给 roaming_here ×2.0）",
+      "x" in rm_empty["resting_elsewhere"] and "x" not in rm_empty["roaming_here"])
+    t("pending_power_tier=3 生效且越界钳到 5",
+      char_tier_of({"power_tier": None}, dict(s_off, immersion=dict(STORE_DEFAULTS["immersion"], pending_power_tier=3))) == 3
+      and char_tier_of({"power_tier": None}, dict(s_off, immersion=dict(STORE_DEFAULTS["immersion"], pending_power_tier=9))) == 5)
     # 坏卡隔离
     doc = copy.deepcopy(ev_doc)
     doc["cards"].insert(3, dict(copy.deepcopy(doc["cards"][0]), id="bad_unknown_key", mystery_field=1))

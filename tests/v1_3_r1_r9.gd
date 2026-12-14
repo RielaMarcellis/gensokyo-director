@@ -6,6 +6,8 @@ const Rules = preload("res://mods/gensokyo_director/director_engine.gd")
 const World = preload("res://mods/gensokyo_director/world.gd")
 const Content = preload("res://mods/gensokyo_director/director_content.gd")
 const Notes = preload("res://mods/gensokyo_director/notes.gd")
+const Store = preload("res://mods/gensokyo_director/store.gd")
+const Director = preload("res://mods/autoloads/GensokyoDirector.gd")
 
 var checks: int = 0
 var failures: int = 0
@@ -151,7 +153,8 @@ func run() -> void:
 	_r7()
 	_r8()
 	_r9()
-	print("v1.3 R1-R9: %d groups, %d checks, %d failures" % [groups, checks, failures])
+	_r10()
+	print("v1.3 R1-R10: %d groups, %d checks, %d failures" % [groups, checks, failures])
 	quit(0 if failures == 0 else 1)
 
 func _r1() -> void:
@@ -399,3 +402,106 @@ func _r9() -> void:
 	check(not circle.has("char_koakuma_th06"), "R9 owner_circle 不再透传同 bind_node")
 	check(circle.has("char_youmu_th07"), "R9 owner_circle 保留房主双向 close_to")
 	group("R9 私宅双节点、房主卧室与 owner_circle")
+
+func _r10() -> void:
+	var nodes := {"eientei": node_profile("secluded", 2)}
+	var outsider := {"char_outsider": person("human_village", 5, [], false)}
+	var off := _immersion()
+	off["enabled"] = false
+	var s := snap("eientei", "", "outdoor", "public", "", outsider, nodes, {}, {}, {}, 5, 720,
+		{"immersion": off})
+	var p: Dictionary = Rules.build_pool(s, bucket(), events([card("motive_ask_help", "purposeful")]))
+	var row: Dictionary = has_row(p, "motive_ask_help", "char_outsider", "R10 总开关关闭：T5 外地人进秘境 purposeful 放行")
+	if not row.is_empty():
+		check(str(row.get("presence", "")) == "local", "R10 总开关关闭：presence 统一按可出场")
+		check(is_equal_approx(float(row.get("traveler_mult", 1.0)), 1.0), "R10 总开关关闭：不乘 secluded_traveler_mult")
+	var casual: Dictionary = Rules.build_pool(s, bucket(), events([card("motive_passing_by", "casual")]))
+	has_row(casual, "motive_passing_by", "char_outsider", "R10 总开关关闭：秘境外地人 casual 放行")
+	var indoor := snap("eientei", "", "indoor", "public", "", outsider, nodes, {}, {}, {}, 5, 720,
+		{"immersion": off})
+	var only: Dictionary = Rules.build_pool(indoor, bucket(), events([card("aya_scoop_visit", "purposeful", {"outdoor_only": true})]))
+	has_row(only, "aya_scoop_visit", "char_outsider", "R10 总开关关闭：outdoor_only 不拦截")
+	var night := snap("eientei", "", "outdoor", "public", "", outsider, nodes, {}, {}, {}, 5, 1350,
+		{"immersion": off})
+	var pn: Dictionary = Rules.build_pool(night, bucket(), events([card("motive_ask_help", "purposeful")]))
+	var rn: Dictionary = has_row(pn, "motive_ask_help", "char_outsider", "R10 总开关关闭：夜间 T5 放行")
+	if not rn.is_empty():
+		check(rn.get("night_blocked", true) == false, "R10 总开关关闭：night_blocked=false")
+	var rest := snap("eientei", "", "outdoor", "public", "", outsider, nodes, {}, {}, {"char_outsider": true}, 5, 720,
+		{"immersion": off})
+	var pr: Dictionary = Rules.build_pool(rest, bucket(), events([card("motive_ask_help", "purposeful")]))
+	has_row(pr, "motive_ask_help", "char_outsider", "R10 总开关关闭：忽略 resting_elsewhere")
+	var away := snap("eientei", "", "outdoor", "public", "", outsider, nodes, {}, {"char_outsider": true}, {}, 5, 720,
+		{"immersion": off})
+	var pa: Dictionary = Rules.build_pool(away, bucket(), events([card("motive_ask_help", "purposeful")]))
+	no_row(pa, "motive_ask_help", "char_outsider", "R10 总开关关闭：roaming_elsewhere 仍按 Step A 拦截")
+	var on := snap("eientei", "", "outdoor", "public", "", outsider, nodes, {}, {}, {}, 5, 720)
+	var pb: Dictionary = Rules.build_pool(on, bucket(), events([card("motive_ask_help", "purposeful")]))
+	no_row(pb, "motive_ask_help", "char_outsider", "R10 总开关开启：同一 T5 外地人仍被拦")
+	check(Director.agenda_hidden({"enabled": false, "hide_nonlocal_agenda": true}) == false,
+		"R10 总开关关闭：不隐藏非本地 {agenda}")
+	check(Director.agenda_hidden({"enabled": true, "hide_nonlocal_agenda": true}) == true,
+		"R10 总开关开启：隐藏非本地 {agenda}")
+
+	var gs := FakeGame.new()
+	gs.current_node = "eientei"
+	gs.time_mins = 720
+	gs.met_characters = ["char_unknown_tier"]
+	gs.first_met_day = {"char_unknown_tier": 1}
+	gs.affection = {"char_unknown_tier": 0}
+	gs.char_episodic_memos = {"char_unknown_tier": []}
+	gs.char_deep_events = {"char_unknown_tier": 0}
+	var db := FakeCards.new()
+	db.characters = {"char_unknown_tier": {"name": "无档角色", "bind_node": "human_village"}}
+	root.add_child(gs)
+	root.add_child(db)
+	var rules: Dictionary = Content.characters({"characters": {}})
+	var s3: Dictionary = World.social(gs, db, rules, {"enabled": true, "pending_power_tier": 3})
+	check(int(s3.get("people", {}).get("char_unknown_tier", {}).get("power_tier", -1)) == 3,
+		"R10 pending_power_tier=3 生效")
+	var s9: Dictionary = World.social(gs, db, rules, {"enabled": true, "pending_power_tier": 9})
+	check(int(s9.get("people", {}).get("char_unknown_tier", {}).get("power_tier", -1)) == 5,
+		"R10 pending_power_tier 越界钳到 5")
+	gs.met_characters.append("char_rest3")
+	gs.first_met_day["char_rest3"] = 1
+	gs.affection["char_rest3"] = 0
+	gs.char_episodic_memos["char_rest3"] = []
+	gs.char_deep_events["char_rest3"] = 0
+	db.characters["char_rest3"] = {"name": "歇息角色", "bind_node": "eientei"}
+	var sm := FakeSchedule.new()
+	sm.name = "ScheduleManager"
+	sm.daily_roam_plan = {"char_rest3": [{"node": "eientei", "sub_spot": "", "reason": "歇息",
+		"start": 0, "end": 1440, "target_day": 5}]}
+	root.add_child(sm)
+	var social_off: Dictionary = World.social(gs, db, rules, off)
+	check(social_off.get("resting_elsewhere", {}).is_empty() and social_off.get("roaming_here", {}).has("char_rest3"),
+		"R10 总开关关闭：world.social 不产出 resting_elsewhere")
+	var social_on: Dictionary = World.social(gs, db, rules, _immersion())
+	check(social_on.get("resting_elsewhere", {}).has("char_rest3"),
+		"R10 总开关开启：world.social 正常判客房歇息")
+	sm.queue_free()
+	gs.queue_free()
+	db.queue_free()
+
+	var plan := {"char_rest": [{"node": "human_village", "sub_spot": "", "reason": "在客房歇息",
+		"start": 0, "end": 1440, "target_day": 5}]}
+	var maps: Dictionary = World.roaming_maps(plan, "human_village", 720, 5, "")
+	check(maps.get("resting_elsewhere", {}).has("char_rest"), "R10 空 sub_spot 歇息归 resting_elsewhere")
+	check(not maps.get("roaming_here", {}).has("char_rest"), "R10 空 sub_spot 歇息不进 roaming_here")
+	var named := {"char_rest2": [{"node": "human_village", "sub_spot": "客房", "reason": "歇息",
+		"start": 0, "end": 1440, "target_day": 5}]}
+	check(World.roaming_maps(named, "human_village", 720, 5, "").get("resting_elsewhere", {}).has("char_rest2"),
+		"R10 具名客房歇息归 resting_elsewhere")
+	check(World.roaming_maps(named, "human_village", 720, 5, "客房").get("roaming_here", {}).has("char_rest2"),
+		"R10 玩家同房时视为在场")
+
+	var opts := {"nodes": {"eientei": {"access": "secluded", "max_tier": 2, "cluster": ""}}}
+	var raw := {"nodes": {"eientei": {"cluster": ""}}, "remote": {"regions": {"eientei": "underworld"}}}
+	Store._merge_legacy_regions(opts, raw)
+	check(str(opts["nodes"]["eientei"].get("cluster", "")) == "",
+		"R10 显式空 cluster 不被旧 remote.regions 覆盖")
+	var opts2 := {"nodes": {"eientei": {"access": "secluded", "max_tier": 2}}}
+	Store._merge_legacy_regions(opts2, {"remote": {"regions": {"eientei": "underworld"}}})
+	check(str(opts2["nodes"]["eientei"].get("cluster", "")) == "underworld",
+		"R10 未给 cluster 时仍兼容旧 remote.regions")
+	group("R10 浸入感总开关、pending 档位、歇息误判与 cluster 兼容")

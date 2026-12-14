@@ -93,7 +93,10 @@ static func roaming_maps(plan: Variant, location: String, mins: int, day: int, s
 				continue
 			var sub: String = str(rec.get("sub_spot", "")).strip_edges()
 			var reason: String = str(rec.get("reason", "")).strip_edges()
-			if (_hits(sub, rest_spot_keywords) or _hits(reason, rest_reason_keywords)) and sub != spot.strip_edges():
+			var here_spot: String = spot.strip_edges()
+			var rest_spot: bool = _hits(sub, rest_spot_keywords) and sub != here_spot
+			var rest_reason: bool = _hits(reason, rest_reason_keywords) and (sub.is_empty() or sub != here_spot)
+			if rest_spot or rest_reason:
 				out.resting_elsewhere[str(cid)] = true
 			else:
 				out.roaming_here[str(cid)] = true
@@ -287,7 +290,8 @@ static func social(gs: Node, db: Node, rules: Dictionary, immersion: Dictionary 
 		if tier < 0:
 			tier = power_tier_of(cards[cid].get("power_tier"))
 		if tier < 0:
-			tier = 5
+			var pending: Variant = immersion.get("pending_power_tier", 5)
+			tier = clampi(int(pending), 0, 5) if Content.finite(pending) else 5
 		people[cid] = {"name": display_name(cards[cid], cid), "known": cid in met or first.has(cid),
 			"enabled": ex.get("enabled", true), "gender": ex.get("gender", "female"), "close_to": ex.get("close_to", []).duplicate(),
 			"bind_node": bind_node if bind_node is String else "", "is_lover": partners.has(cid), "agenda": ex.get("agenda", []).duplicate(),
@@ -299,8 +303,17 @@ static func social(gs: Node, db: Node, rules: Dictionary, immersion: Dictionary 
 	var time := clock(gs)
 	var roam := {"roaming_here": {}, "roaming_elsewhere": {}, "resting_elsewhere": {}}
 	if location is String and not time.is_empty():
-		var rest_spots: Array = immersion.get("rest_spot_keywords", REST_SPOT_DEFAULT) if immersion.get("rest_spot_keywords", null) is Array else REST_SPOT_DEFAULT
-		var rest_reasons: Array = immersion.get("rest_reason_keywords", REST_REASON_DEFAULT) if immersion.get("rest_reason_keywords", null) is Array else REST_REASON_DEFAULT
+		var enabled: bool = immersion.get("enabled", true) == true
+		var rest_spots: Array = REST_SPOT_DEFAULT
+		var rest_reasons: Array = REST_REASON_DEFAULT
+		if enabled:
+			if immersion.get("rest_spot_keywords", null) is Array:
+				rest_spots = immersion.rest_spot_keywords
+			if immersion.get("rest_reason_keywords", null) is Array:
+				rest_reasons = immersion.rest_reason_keywords
+		else:
+			rest_spots = []
+			rest_reasons = []
 		roam = roaming_maps(sm.get("daily_roam_plan") if sm != null else null, location, time.mins, time.day,
 			spot if spot is String else "", rest_spots, rest_reasons)
 	return {"people": people, "hooks": gs.get("memory_hooks"), "present_npc_genders": _bath_genders(gs, exceptions),

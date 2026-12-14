@@ -426,6 +426,10 @@ func _immersion_cfg() -> Dictionary:
 	var cfg: Variant = _store.options.get("immersion")
 	return cfg if cfg is Dictionary else Store.OPTION_DEFAULTS.immersion
 
+## v1.3 总开关：关闭时不隐藏非本地角色的 {agenda}。
+static func agenda_hidden(immersion: Dictionary) -> bool:
+	return immersion.get("enabled", true) == true and immersion.get("hide_nonlocal_agenda", true) == true
+
 func _observe(s: Dictionary, move_signal: bool = false) -> String:
 	if not _store.load_state():
 		return "state_unwritable"
@@ -516,7 +520,7 @@ func _on_pb_turn(payload: Dictionary, _player_action: String) -> Dictionary:
 		ctx.memos = memos.get(cid, []) if memos is Dictionary else []
 		ctx.agenda = _store.content(Content.CHARACTERS).characters.get(cid, {}).get("agenda", [])
 		ctx.recent_agenda = Store.recent_agenda(_store.slot(_world_key), cid)
-		ctx.hide_nonlocal_agenda = bool(_immersion_cfg().get("hide_nonlocal_agenda", true))
+		ctx.hide_nonlocal_agenda = agenda_hidden(_immersion_cfg())
 		ctx.hooks = gs.get("memory_hooks")
 		ctx.daily_roam_plan = sm.get("daily_roam_plan") if sm != null else null
 		if pick.get("soft_move", false) != true:
