@@ -234,9 +234,11 @@ static func characters(doc: Variant) -> Dictionary:
 	var valid := {}
 	for cid: Variant in doc.characters:
 		var ex: Variant = doc.characters[cid]
-		if not identifier(cid) or not ex is Dictionary or not _only(ex, ["tags", "trait_stay_mult", "enabled", "gender", "close_to", "agenda", "power_tier"]) or not _strings(ex.get("tags", [])):
+		if not identifier(cid) or not ex is Dictionary or not _only(ex, ["tags", "trait_stay_mult", "enabled", "gender", "close_to", "agenda", "power_tier", "exempt_nodes"]) or not _strings(ex.get("tags", [])):
 			continue
 		if not ex.get("enabled", true) is bool or ex.get("gender", "female") not in ["male", "female"] or not _strings(ex.get("close_to", []), true) or not _strings(ex.get("agenda", [])):
+			continue
+		if not _strings(ex.get("exempt_nodes", []), true):
 			continue
 		if ex.has("power_tier") and not _valid_power_tier(ex.power_tier):
 			continue

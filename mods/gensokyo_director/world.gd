@@ -295,6 +295,7 @@ static func social(gs: Node, db: Node, rules: Dictionary, immersion: Dictionary 
 		people[cid] = {"name": display_name(cards[cid], cid), "known": cid in met or first.has(cid),
 			"enabled": ex.get("enabled", true), "gender": ex.get("gender", "female"), "close_to": ex.get("close_to", []).duplicate(),
 			"bind_node": bind_node if bind_node is String else "", "is_lover": partners.has(cid), "agenda": ex.get("agenda", []).duplicate(),
+			"exempt_nodes": ex.get("exempt_nodes", []).duplicate() if ex.get("exempt_nodes", []) is Array else [],
 			"affection": a, "memos": memories.size(), "deep": interactions.size() if interactions is Array else int(interactions > 0),
 			"tags": tags, "trait_mult": ex.get("trait_stay_mult", trait_mult), "power_tier": tier}
 	var sm := gs.get_node_or_null("/root/ScheduleManager") if gs.is_inside_tree() else null

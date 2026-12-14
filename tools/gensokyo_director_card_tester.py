@@ -85,8 +85,8 @@ STORE_DEFAULTS = json.loads(r'''{
 		"thwiki_suzunaan": {"access": "open", "max_tier": 5, "home_group": "village"},
 		"thwiki_nitunting": {"access": "open", "max_tier": 5, "home_group": "village"},
 		"thwiki_ryuujin": {"access": "open", "max_tier": 5, "home_group": "village"},
-		"thwiki_aqshouse": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"]},
-		"hieda_residence": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"]},
+		"thwiki_aqshouse": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"], "local_mult": 2.6, "traveler_cap": 0.30},
+		"hieda_residence": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"], "local_mult": 2.6, "traveler_cap": 0.30},
 		"hakurei_shrine": {"access": "open", "max_tier": 5},
 		"kourindou": {"access": "open", "max_tier": 5},
 		"misty_lake": {"access": "open", "max_tier": 5},
@@ -99,7 +99,7 @@ STORE_DEFAULTS = json.loads(r'''{
 		"thwiki_setdownpool": {"access": "open", "max_tier": 3},
 		"old_hell_street": {"access": "open", "max_tier": 2, "cluster": "underworld"},
 		"thwiki_oldhell": {"access": "open", "max_tier": 2, "cluster": "underworld"},
-		"bamboo_forest_of_the_lost": {"access": "secluded", "max_tier": 3},
+		"bamboo_forest_of_the_lost": {"access": "secluded", "max_tier": 3, "traveler_cap": 0.25},
 		"magic_forest": {"access": "secluded", "max_tier": 3},
 		"scarlet_devil_mansion_gate": {"access": "secluded", "max_tier": 3},
 		"youkai_mountain": {"access": "secluded", "max_tier": 3},
@@ -110,18 +110,18 @@ STORE_DEFAULTS = json.loads(r'''{
 		"thwiki_valley": {"access": "secluded", "max_tier": 3},
 		"thwiki_temple_graveyard": {"access": "secluded", "max_tier": 3},
 		"underground_cave": {"access": "secluded", "max_tier": 3, "cluster": "underworld"},
-		"eientei": {"access": "secluded", "max_tier": 2},
-		"kasen_palace": {"access": "secluded", "max_tier": 2},
+		"eientei": {"access": "secluded", "max_tier": 2, "traveler_cap": 0.15},
+		"kasen_palace": {"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist", "allowed_visitors": ["char_komachi_th09", "char_reimu_th06"]},
 		"moriya_ex": {"access": "secluded", "max_tier": 2},
-		"scarlet_devil_mansion_interior": {"access": "secluded", "max_tier": 2},
+		"scarlet_devil_mansion_interior": {"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist", "allowed_visitors": ["char_reimu_th06", "char_marisa_th06", "char_aya_th09", "char_alice_th07", "char_youmu_th07", "char_yuyuko_th07", "char_yukari_th07", "char_komachi_th09", "char_sanae_x1", "char_cirno_th06", "char_reisen_th08"]},
 		"sunflower_field": {"access": "secluded", "max_tier": 2},
 		"road_of_reconsideration": {"access": "secluded", "max_tier": 2},
 		"sanzu_river": {"access": "secluded", "max_tier": 2},
-		"hakugyokurou": {"access": "secluded", "max_tier": 2},
+		"hakugyokurou": {"access": "secluded", "max_tier": 2, "traveler_cap": 0.15},
 		"mayohiga": {"access": "secluded", "max_tier": 2},
 		"thwiki_scripturehall": {"access": "secluded", "max_tier": 2},
 		"thwiki_user_9edd3ea7c129a41e": {"access": "secluded", "max_tier": 2},
-		"chireiden": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"chireiden": {"access": "secluded", "max_tier": 2, "cluster": "underworld", "visitor_mode": "whitelist", "allowed_visitors": ["char_reimu_th06", "char_marisa_th06"]},
 		"thwiki_chireipalace": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
 		"thwiki_blowhole": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
 		"thwiki_deep_road": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
@@ -135,6 +135,10 @@ STORE_DEFAULTS = json.loads(r'''{
 		"curfew_min_tier": 5,
 		"nocturnal_tag": "夜行",
 		"secluded_traveler_mult": 0.25,
+		"secluded_local_mult": 2.3,
+		"secluded_invited_cap": 0.30,
+		"secluded_traveler_cap": 0.20,
+		"local_exempt_penalty_tags": ["宅居"],
 		"hide_nonlocal_agenda": true,
 		"rest_spot_keywords": ["客房", "卧室", "私室", "寝殿"],
 		"rest_reason_keywords": ["歇息", "休息", "睡觉", "就寝"]
@@ -406,7 +410,7 @@ WHEN_KEYS = {"need_met", "ids", "any_tags", "exclude_tags", "locations", "time_s
 SEASONS = ["盛夏", "深秋", "寒冬", "早春"]  # 镜像 director_content.gd SEASONS
 VARIANT_KEYS = {"when", "director_note", "title", "base_turns", "appointment"}
 VARIANT_WHEN_KEYS = {"time_slots", "has_agenda", "has_memo", "indoor"}
-CHAR_KEYS = {"enabled", "gender", "tags", "trait_stay_mult", "close_to", "agenda", "power_tier"}
+CHAR_KEYS = {"enabled", "gender", "tags", "trait_stay_mult", "close_to", "agenda", "power_tier", "exempt_nodes"}
 PLACEHOLDERS = {"char_name", "agenda", "last_memo", "pending_promise", "arrival_reason"}
 OPTIONAL_PH = ["agenda", "last_memo", "pending_promise", "arrival_reason"]
 DEFAULT_POOL = {"stranger_cap": 0.30, "idle_share": 0.15, "familiarity_half": 5.0, "familiarity_floor": 0.30}
@@ -480,6 +484,8 @@ def validate_characters(char_doc):
             missing = [x for x in ct if x not in roster]
             if missing:
                 warnings.append(f"[角色 {cid}] close_to 引用了本角色表未收录的 ID（运行时按未在册处理）: {missing}")
+        if "exempt_nodes" in ex and not check_strings(ex["exempt_nodes"], check_id=True):
+            bad.append("exempt_nodes 必须是节点 ID 数组")
         if "power_tier" in ex:
             pt = ex["power_tier"]
             ok_tier = (isinstance(pt, int) and not isinstance(pt, bool) and 0 <= pt <= 5) or (
@@ -777,11 +783,15 @@ def leave_probability(turns, budget):
     return 1.0 if budget <= 2.0 else max(0.0, min(1.0, (turns - 2.0) / (budget - 2.0)))
 
 
-def modified_weight(base_v, mods, tags):
+def modified_weight(base_v, mods, tags, exempt_penalty_tags=()):
     w = base_v
     for m in mods:
-        if "if_tag" in m and m["if_tag"] not in tags:
+        tag = m.get("if_tag")
+        if tag and tag not in tags:
             continue
+        if tag and tag in exempt_penalty_tags:
+            if (m["op"] == "add" and m["val"] < 0) or (m["op"] != "add" and m["val"] < 1.0):
+                continue
         if m["op"] == "add":
             w += m["val"]
         elif m["val"] == 0:
@@ -935,6 +945,16 @@ def node_profile(s, node_id):
             out[key] = raw[key]
     if isinstance(raw.get("residents"), list):
         out["residents"] = list(raw["residents"])
+    if raw.get("visitor_mode") in ("prob", "whitelist"):
+        out["visitor_mode"] = raw["visitor_mode"]
+    if isinstance(raw.get("allowed_visitors"), list):
+        out["allowed_visitors"] = list(raw["allowed_visitors"])
+    if is_finite(raw.get("local_mult")):
+        out["local_mult"] = max(1.0, min(5.0, float(raw["local_mult"])))
+    if is_finite(raw.get("invited_cap")):
+        out["invited_cap"] = max(0.0, min(0.95, float(raw["invited_cap"])))
+    if is_finite(raw.get("traveler_cap")):
+        out["traveler_cap"] = max(0.0, min(0.95, float(raw["traveler_cap"])))
     return out
 
 
@@ -1046,6 +1066,8 @@ def presence_of(cid, p, s):
         return "inaccessible" if night and p.get("is_lover", False) is not True else "invited"
     lore = (s.get("remote") or {}).get("lore_mobility_floor", {}).get(cid, 0)
     if (tier > int(node.get("max_tier", 5)) and not (is_finite(lore) and float(lore) >= 1.0)) or night:
+        return "inaccessible"
+    if node.get("visitor_mode") == "whitelist" and cid not in (node.get("allowed_visitors") or []):
         return "inaccessible"
     return "traveler"
 
@@ -1314,7 +1336,8 @@ def build_pool(s, b, events):
             if gate:
                 skipped[gate] = skipped.get(gate, 0) + 1
                 continue
-            far = remote_info(cid, p, remote)
+            immersive = ((s.get("immersion") or {}).get("enabled", True) is True)
+            far = {"remote": False, "mult": 1.0, "cluster": ""} if (immersive and presence == "local") else remote_info(cid, p, remote)
             if far["remote"] and s["total"] < remote_until:
                 skipped["remote_cooldown"] = skipped.get("remote_cooldown", 0) + 1
                 continue
@@ -1328,11 +1351,17 @@ def build_pool(s, b, events):
             w = float(card["base_weight"])
             if cid:
                 w *= lerp(options["familiarity_floor"], 1.0, f) * (1.0 + 0.5 * max(-1.0, min(1.0, a / 100.0)))
-            w = modified_weight(w + hooks.get(cid, 0), card["weight_modifiers"], p.get("tags", [])) * decay
+            imm = s.get("immersion") if isinstance(s.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
+            in_char_exempt = (s.get("location") or "") in (p.get("exempt_nodes") or [])
+            exempt_tags = tuple(imm.get("local_exempt_penalty_tags") or ["宅居"]) if (immersive and (presence == "local" or in_char_exempt)) else ()
+            w = modified_weight(w + hooks.get(cid, 0), card["weight_modifiers"], p.get("tags", []), exempt_tags) * decay
             roaming = bool(cid) and roam.get(cid, False) is True
             if roaming:
                 w *= ENGINE["ROAM_MULT"]
-            w *= far["mult"] * traveler_mult
+            imm = s.get("immersion") if isinstance(s.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
+            lm_v = node.get("local_mult", imm.get("secluded_local_mult", 2.3))
+            local_mult = max(1.0, min(5.0, float(lm_v))) if (immersive and node.get("access") == "secluded" and presence == "local" and is_finite(lm_v)) else 1.0
+            w *= far["mult"] * traveler_mult * local_mult
             wm = world_mult(card, cid, world)
             w *= wm * taste_suppress(card, a, world)
             if w <= 0.0:
@@ -1349,10 +1378,12 @@ def build_pool(s, b, events):
                                "remote": far["remote"], "explore": far["mult"], "cluster": far["cluster"], "world_mult": wm,
                                "budget": stay_budget(card["base_turns"], p.get("trait_mult", 1.0), relation)})
     return _finish_pool(candidates, skipped, highest, options, scene, mults, early_bonus(people, scene), remote,
-                        gate_mult(s.get("frequency", "")))
+                        gate_mult(s.get("frequency", "")),
+                        secluded_imm=(((s.get("immersion") or {}).get("enabled", True) is True) and node.get("access") == "secluded"),
+                        imm=s.get("immersion"), node=node)
 
 
-def _finish_pool(candidates, skipped, highest, options, scene, mults, bonus=0.0, remote=None, gate=1.0):
+def _finish_pool(candidates, skipped, highest, options, scene, mults, bonus=0.0, remote=None, gate=1.0, secluded_imm=False, imm=None, node=None):
     known = strangers = 0.0
     rows = []
     for row in candidates:
@@ -1363,14 +1394,15 @@ def _finish_pool(candidates, skipped, highest, options, scene, mults, bonus=0.0,
         if row["group"] == "known":
             known += row["weight"]
         elif row["group"] == "stranger":
-            strangers += row["weight"]
+            if not (secluded_imm and row.get("presence") == "local"):
+                strangers += row["weight"]
     floor_w = floor_weight(options)
     cap = max(options["stranger_cap"], 0.0) + bonus
     reference = max(known, floor_w)
     scale = min(1.0, cap * reference / strangers) if strangers > 0.0 else 1.0
     active = offstage = 0.0
     for row in rows:
-        if row["group"] == "stranger":
+        if row["group"] == "stranger" and not (secluded_imm and row.get("presence") == "local"):
             row["weight"] *= scale
         row["pre_scene"] = row["weight"]
         row["weight"] *= row["scene_mult"]
@@ -1387,6 +1419,34 @@ def _finish_pool(candidates, skipped, highest, options, scene, mults, bonus=0.0,
             for r in rows:
                 if r.get("remote"):
                     r["weight"] *= remote_scale
+    if secluded_imm:
+        imm_d = imm if isinstance(imm, dict) else STORE_DEFAULTS["immersion"]
+        node_d = node if isinstance(node, dict) else {}
+        ic_v = node_d.get("invited_cap", imm_d.get("secluded_invited_cap", 0.30))
+        icap = max(0.0, min(0.95, float(ic_v))) if is_finite(ic_v) else 0.30
+        local_w = sum(r["weight"] for r in rows if r.get("cid") and r.get("presence") == "local")
+        inv_w = sum(r["weight"] for r in rows if r.get("cid") and r.get("presence") == "invited")
+        if local_w > 0.0 and inv_w > 0.0 and icap < 1.0:
+            max_inv_w = (icap / (1.0 - icap)) * local_w
+            if inv_w > max_inv_w:
+                iscale = max_inv_w / inv_w
+                active -= inv_w * (1.0 - iscale)
+                for r in rows:
+                    if r.get("cid") and r.get("presence") == "invited":
+                        r["weight"] *= iscale
+        tc_v = node_d.get("traveler_cap", imm_d.get("secluded_traveler_cap", 0.20))
+        tcap = max(0.0, min(0.95, float(tc_v))) if is_finite(tc_v) else 0.20
+        trav_w = sum(r["weight"] for r in rows if r.get("cid") and r.get("presence") == "traveler")
+        non_trav_w = sum(r["weight"] for r in rows if r.get("cid") and r.get("presence") != "traveler")
+        if trav_w > 0.0:
+            ref = max(non_trav_w, floor_w)
+            max_trav_w = (tcap / (1.0 - tcap)) * ref if tcap < 1.0 else trav_w
+            if trav_w > max_trav_w:
+                tscale = max_trav_w / trav_w
+                active -= trav_w * (1.0 - tscale)
+                for r in rows:
+                    if r.get("cid") and r.get("presence") == "traveler":
+                        r["weight"] *= tscale
     p_roll = roll_chance(options["idle_share"], mults["quiet"], gate)
     return {"rows": rows, "known": known, "strangers": strangers, "scale": scale, "active": active,
             "offstage": offstage, "scene": scene, "quiet": mults["quiet"], "early_bonus": bonus, "gate_mult": gate, "p_roll": p_roll, "floor": floor_w,
@@ -1455,16 +1515,20 @@ class FastPool:
                 w = float(card["base_weight"])
                 if cid:
                     w *= lerp(o["familiarity_floor"], 1.0, f) * (1.0 + 0.5 * max(-1.0, min(1.0, a / 100.0)))
-                w = modified_weight(w + hooks.get(cid, 0), card["weight_modifiers"], p.get("tags", []))
+                w_base = modified_weight(w + hooks.get(cid, 0), card["weight_modifiers"], p.get("tags", []))
+                exempt_tags = tuple(self.immersion.get("local_exempt_penalty_tags") or ["宅居"])
+                w_local_base = modified_weight(w + hooks.get(cid, 0), card["weight_modifiers"], p.get("tags", []), exempt_tags)
                 wm = world_mult(card, cid, s_static.get("world") or {})
-                w *= wm * taste_suppress(card, a, s_static.get("world") or {})
+                w_base *= wm * taste_suppress(card, a, s_static.get("world") or {})
+                w_local_base *= wm * taste_suppress(card, a, s_static.get("world") or {})
                 met = p.get("known", False)
                 rel = relation_of(cid, p, owner, circle)
                 far = remote_info(cid, p, self.remote)
                 self.entries.append({
-                    "card": card, "cid": cid, "p": p, "w0": w, "sal": float(card["salience"]), "far": far,
+                    "card": card, "cid": cid, "p": p, "w0": w_base, "w0_local": w_local_base, "sal": float(card["salience"]), "far": far,
                     "group": "offstage" if not cid else ("known" if met else "stranger"), "relation": rel,
                     "scene_mult": float(self.mults[rel]),
+                    "in_char_exempt": (s_static.get("location") or "") in (p.get("exempt_nodes") or []),
                     "slots": [x for x in TIME_SLOTS if card_slots_ok(card, x)],
                     "budget": stay_budget(card["base_turns"], p.get("trait_mult", 1.0),
                                           tone(met, a, p.get("memos", 0), p.get("deep", 0))),
@@ -1499,6 +1563,7 @@ class FastPool:
                      char_until=b.get("char_until", {}))
         s_dyn["_node_cache"] = self.node
         s_dyn["_local_residents_cache"] = _local_residents(s_dyn, s_dyn.get("people") or {})
+        imm = s_dyn.get("immersion") if isinstance(s_dyn.get("immersion"), dict) else self.immersion
         cands, highest = [], -math.inf
         for e in self.entries:
             cid = e["cid"]
@@ -1506,13 +1571,14 @@ class FastPool:
                 continue
             if cid and (cid in excluded or total < int(b["char_until"].get(cid, -1))):
                 continue
-            if e["far"]["remote"] and total < int(b.get("remote_until", -1)):
-                continue
             if e["presence"] in ("unavailable", "scheduled_elsewhere"):
                 continue
             if cid and (cid in (roam_else or {}) or (self.enabled and cid in (resting or {}))):
                 continue
             presence = "local" if cid and cid in roam else e["presence"]
+            far = {"remote": False, "mult": 1.0, "cluster": ""} if (self.enabled and presence == "local") else e["far"]
+            if far["remote"] and total < int(b.get("remote_until", -1)):
+                continue
             night = slot == "night" or slot not in TIME_SLOTS
             imm = s_dyn.get("immersion") if isinstance(s_dyn.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
             curfew = int(imm.get("curfew_min_tier", 5)) if is_finite(imm.get("curfew_min_tier", 5)) else 5
@@ -1537,11 +1603,13 @@ class FastPool:
                     continue
                 traveler_mult = e["traveler_mult"]
             decay = recovery(total, int(b["char_until"].get(cid, -1))) * ENGINE["STREAK_DECAY"] ** b["recent_cast"].count(cid)
-            w = e["w0"] * decay
+            w = (e["w0_local"] if (self.enabled and (presence == "local" or e["in_char_exempt"])) else e["w0"]) * decay
             roaming = bool(cid) and roam.get(cid, False) is True
             if roaming:
                 w *= ENGINE["ROAM_MULT"]
-            w *= e["far"]["mult"] * traveler_mult
+            lm_v = self.node.get("local_mult", imm.get("secluded_local_mult", 2.3))
+            local_mult = max(1.0, min(5.0, float(lm_v))) if (self.enabled and self.node.get("access") == "secluded" and presence == "local" and is_finite(lm_v)) else 1.0
+            w *= far["mult"] * traveler_mult * local_mult
             if w <= 0.0:
                 continue
             highest = max(highest, e["sal"])
@@ -1550,8 +1618,9 @@ class FastPool:
                           "presence": presence, "char_tier": e["tier"],
                           "night_blocked": night_hit,
                           "traveler_mult": traveler_mult,
-                          "remote": e["far"]["remote"], "explore": e["far"]["mult"], "cluster": e["far"]["cluster"]})
-        return _finish_pool(cands, {}, highest, self.options, self.scene, self.mults, self.bonus, self.remote, gate_mult(frequency))
+                          "remote": far["remote"], "explore": far["mult"], "cluster": far["cluster"]})
+        return _finish_pool(cands, {}, highest, self.options, self.scene, self.mults, self.bonus, self.remote, gate_mult(frequency),
+                            secluded_imm=(self.enabled and self.node.get("access") == "secluded"), imm=imm, node=self.node)
 
 
 # ==============================================================================
@@ -1594,6 +1663,7 @@ def build_people(chars, preset_key):
             "power_tier": tier,
             "is_lover": cid in preset["lovers"], "known": cid in preset["known"], "affection": aff, "memos": memos,
             "deep": 0, "tags": list(c.get("tags", [])), "agenda": list(c.get("agenda", [])),
+            "exempt_nodes": list(c.get("exempt_nodes", [])) if isinstance(c.get("exempt_nodes"), list) else [],
             "trait_mult": c.get("trait_stay_mult", 1.0),
         }
     hooks = {k: v for k, v in preset["hooks"].items() if k in people}
@@ -3394,6 +3464,7 @@ def load_save_people(save_path, chars):
             "is_lover": cid in lovers, "known": (cid in met_set or cid in first_met),
             "affection": aff, "memos": memos_n, "deep": deep_n,
             "tags": list(c.get("tags", [])), "agenda": list(c.get("agenda", [])),
+            "exempt_nodes": list(c.get("exempt_nodes", [])) if isinstance(c.get("exempt_nodes"), list) else [],
             "trait_mult": c.get("trait_stay_mult", 1.0),
         }
     return people, {}, []

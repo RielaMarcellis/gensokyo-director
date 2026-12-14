@@ -1,5 +1,5 @@
 extends SceneTree
-## v1.3-unified-r3 Step 2：R1–R9 离线边界回归。先于实现落盘，R1/R2 必红。
+## v1.3-unified-r4 Step 2：R1–R11 离线边界回归。R11 先于 r4 实现落盘并复现失败。
 ## 只使用合成快照与纯函数，不读写真实存档。
 
 const Rules = preload("res://mods/gensokyo_director/director_engine.gd")
@@ -57,11 +57,11 @@ func group(label: String) -> void:
 	groups += 1
 
 func person(bind_node: String, tier: int, close_to: Array = [], known: bool = true,
-		enabled: bool = true, lover: bool = false, tags: Array = []) -> Dictionary:
+		enabled: bool = true, lover: bool = false, tags: Array = [], exempt_nodes: Array = []) -> Dictionary:
 	return {"name": "测试角色", "known": known, "enabled": enabled, "gender": "female",
 		"close_to": close_to, "bind_node": bind_node, "is_lover": lover, "agenda": [],
 		"affection": 0, "memos": 0, "deep": 0, "tags": tags, "trait_mult": 1.0,
-		"power_tier": tier}
+		"power_tier": tier, "exempt_nodes": exempt_nodes}
 
 func card(id: String, encounter: String = "purposeful", when: Dictionary = {},
 		type: String = "visitor_arrival") -> Dictionary:
@@ -70,22 +70,24 @@ func card(id: String, encounter: String = "purposeful", when: Dictionary = {},
 		"weight_modifiers": [], "appointment": false, "encounter": encounter,
 		"director_note": "{char_name}带着一件具体的东西找来。"}
 
-func events(cards: Array) -> Dictionary:
+func events(cards: Array, floor_w: float = 40.0) -> Dictionary:
 	var pool: Dictionary = Content.POOL.duplicate(true)
 	pool["stranger_cap"] = 0.30
-	pool["w_floor"] = 40.0
+	pool["w_floor"] = floor_w
 	pool["idle_share"] = 0.67
 	pool["familiarity_half"] = 5.0
 	pool["familiarity_floor"] = 0.30
 	return {"pool": pool, "cards": cards}
 
 func node_profile(access: String = "open", max_tier: int = 5, home_group: String = "",
-		residents: Array = []) -> Dictionary:
+		residents: Array = [], extra: Dictionary = {}) -> Dictionary:
 	var row := {"access": access, "max_tier": max_tier}
 	if not home_group.is_empty():
 		row["home_group"] = home_group
 	if not residents.is_empty():
 		row["residents"] = residents
+	for key: String in extra:
+		row[key] = extra[key]
 	return row
 
 func snap(location: String, spot: String, indoor: String, scene: String, owner: String,
@@ -110,7 +112,8 @@ func snap(location: String, spot: String, indoor: String, scene: String, owner: 
 func _immersion() -> Dictionary:
 	return {"enabled": true, "pending_power_tier": 5, "curfew_min_tier": 5,
 		"nocturnal_tag": "夜行", "secluded_traveler_mult": 0.25,
-		"hide_nonlocal_agenda": true,
+		"secluded_local_mult": 2.3, "secluded_invited_cap": 0.30, "secluded_traveler_cap": 0.20,
+		"local_exempt_penalty_tags": ["宅居"], "hide_nonlocal_agenda": true,
 		"rest_spot_keywords": ["客房", "卧室", "私室", "寝殿"],
 		"rest_reason_keywords": ["歇息", "休息", "睡觉", "就寝"]}
 
@@ -154,7 +157,8 @@ func run() -> void:
 	_r8()
 	_r9()
 	_r10()
-	print("v1.3 R1-R10: %d groups, %d checks, %d failures" % [groups, checks, failures])
+	_r11()
+	print("v1.3 R1-R11: %d groups, %d checks, %d failures" % [groups, checks, failures])
 	quit(0 if failures == 0 else 1)
 
 func _r1() -> void:
@@ -505,3 +509,251 @@ func _r10() -> void:
 	check(str(opts2["nodes"]["eientei"].get("cluster", "")) == "underworld",
 		"R10 未给 cluster 时仍兼容旧 remote.regions")
 	group("R10 浸入感总开关、pending 档位、歇息误判与 cluster 兼容")
+
+func _r11() -> void:
+	var nodes: Dictionary = Store.OPTION_DEFAULTS.nodes
+	check(nodes.size() == 48, "R11 节点表仍为 48 个")
+	check(is_equal_approx(float(nodes.get("bamboo_forest_of_the_lost", {}).get("traveler_cap", -1.0)), 0.25),
+		"R11 迷途竹林 traveler_cap=0.25")
+	check(is_equal_approx(float(nodes.get("eientei", {}).get("traveler_cap", -1.0)), 0.15),
+		"R11 永远亭 traveler_cap=0.15")
+	check(is_equal_approx(float(nodes.get("hakugyokurou", {}).get("traveler_cap", -1.0)), 0.15),
+		"R11 白玉楼 traveler_cap=0.15")
+	for id: String in ["thwiki_aqshouse", "hieda_residence"]:
+		var row: Dictionary = nodes.get(id, {})
+		check(is_equal_approx(float(row.get("local_mult", -1.0)), 2.6)
+			and is_equal_approx(float(row.get("traveler_cap", -1.0)), 0.30),
+			"R11 " + id + " local_mult=2.6 且 traveler_cap=0.30")
+	check(nodes.get("kasen_palace", {}).get("visitor_mode", "") == "whitelist"
+		and nodes.get("kasen_palace", {}).get("allowed_visitors", []) == ["char_komachi_th09", "char_reimu_th06"],
+		"R11 华扇宫 whitelist 原著白名单")
+	check(nodes.get("chireiden", {}).get("visitor_mode", "") == "whitelist"
+		and nodes.get("chireiden", {}).get("allowed_visitors", []) == ["char_reimu_th06", "char_marisa_th06"],
+		"R11 地灵殿 whitelist 原著白名单")
+	check(nodes.get("scarlet_devil_mansion_interior", {}).get("visitor_mode", "") == "whitelist"
+		and nodes.get("scarlet_devil_mansion_interior", {}).get("allowed_visitors", []) == [
+			"char_reimu_th06", "char_marisa_th06", "char_aya_th09", "char_alice_th07", "char_youmu_th07",
+			"char_yuyuko_th07", "char_yukari_th07", "char_komachi_th09", "char_sanae_x1", "char_cirno_th06", "char_reisen_th08"],
+		"R11 红魔馆内部 whitelist 原著白名单")
+	var imm: Dictionary = Store.OPTION_DEFAULTS.immersion
+	check(is_equal_approx(float(imm.get("secluded_local_mult", -1.0)), 2.3)
+		and is_equal_approx(float(imm.get("secluded_invited_cap", -1.0)), 0.30)
+		and is_equal_approx(float(imm.get("secluded_traveler_cap", -1.0)), 0.20)
+		and imm.get("local_exempt_penalty_tags", []) == ["宅居"],
+		"R11 immersion 新增 r4 默认键")
+	var coerced: Dictionary = Store._coerce_nodes({"hieda_residence": {
+		"local_mult": 9.0, "traveler_cap": 0.2, "visitor_mode": "bogus", "allowed_visitors": ["char_reimu_th06"]}})
+	var ch: Dictionary = coerced.get("hieda_residence", {})
+	check(is_equal_approx(float(ch.get("local_mult", -1.0)), 2.6)
+		and is_equal_approx(float(ch.get("traveler_cap", -1.0)), 0.2)
+		and not ch.has("visitor_mode") and ch.get("allowed_visitors", []) == ["char_reimu_th06"],
+		"R11 _coerce_nodes 逐键校验新字段并回退非法值")
+	var custom: Dictionary = Store._coerce_nodes({"custom_node": {
+		"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist",
+		"allowed_visitors": ["char_reimu_th06"], "local_mult": 3.0, "invited_cap": 0.1, "traveler_cap": 0.2}})
+	var cu: Dictionary = custom.get("custom_node", {})
+	check(cu.get("visitor_mode", "") == "whitelist" and cu.get("allowed_visitors", []) == ["char_reimu_th06"]
+		and is_equal_approx(float(cu.get("local_mult", -1.0)), 3.0)
+		and is_equal_approx(float(cu.get("invited_cap", -1.0)), 0.1)
+		and is_equal_approx(float(cu.get("traveler_cap", -1.0)), 0.2),
+		"R11 _coerce_nodes 接受合法自定义 whitelist 与倍率/封顶")
+	var bad_custom: Dictionary = Store._coerce_nodes({"custom_bad": {
+		"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist",
+		"allowed_visitors": ["bad id"], "local_mult": 0.5, "invited_cap": 1.5, "traveler_cap": -1.0}})
+	var cb: Dictionary = bad_custom.get("custom_bad", {})
+	check(not cb.has("allowed_visitors") and not cb.has("local_mult")
+		and not cb.has("invited_cap") and not cb.has("traveler_cap"),
+		"R11 _coerce_nodes 丢弃非法白名单与越界倍率")
+	var imm_co: Dictionary = Store._coerce_immersion({
+		"secluded_local_mult": 4.5, "secluded_invited_cap": 0.2,
+		"secluded_traveler_cap": 0.7, "local_exempt_penalty_tags": ["宅居", "懒散"]})
+	check(is_equal_approx(float(imm_co.get("secluded_local_mult", -1.0)), 2.3)
+		and is_equal_approx(float(imm_co.get("secluded_invited_cap", -1.0)), 0.2)
+		and is_equal_approx(float(imm_co.get("secluded_traveler_cap", -1.0)), 0.20)
+		and imm_co.get("local_exempt_penalty_tags", []) == ["宅居", "懒散"],
+		"R11 _coerce_immersion 校验新键范围并回退")
+	check(is_equal_approx(float(Store._coerce_immersion({"secluded_local_mult": 3.5}).get("secluded_local_mult", -1.0)), 3.5),
+		"R11 _coerce_immersion 接受范围内 secluded_local_mult")
+
+	var parsed: Dictionary = Content.characters({"characters": {
+		"char_ok": {"exempt_nodes": ["hakugyokurou"]},
+		"char_bad_id": {"exempt_nodes": ["坏 id"]},
+		"char_bad_type": {"exempt_nodes": "hakugyokurou"},
+		"char_after": {"gender": "male"}}})
+	check(parsed.get("characters", {}).has("char_ok") and parsed.get("characters", {}).has("char_after")
+		and not parsed.get("characters", {}).has("char_bad_id")
+		and not parsed.get("characters", {}).has("char_bad_type"),
+		"R11 characters 白名单接收合法 exempt_nodes 并只剔除坏条目")
+
+	var wl_nodes := {
+		"kasen_palace": node_profile("secluded", 2, "", [], {"visitor_mode": "whitelist",
+			"allowed_visitors": ["char_komachi_th09", "char_reimu_th06"]}),
+		"chireiden": node_profile("secluded", 2, "", [], {"cluster": "underworld", "visitor_mode": "whitelist",
+			"allowed_visitors": ["char_reimu_th06", "char_marisa_th06"]}),
+		"hakurei_shrine": node_profile("open", 5),
+		"human_village": node_profile("open", 5, "village"),
+	}
+	var wl_people := {
+		"char_kasen": person("kasen_palace", 1),
+		"char_reimu_th06": person("hakurei_shrine", 0),
+		"char_outsider": person("human_village", 0),
+	}
+	var s_wl := snap("kasen_palace", "", "outdoor", "public", "", wl_people, wl_nodes, {}, {}, {}, 5, 600)
+	check(Rules.presence_of("char_outsider", wl_people.char_outsider, s_wl) == "inaccessible",
+		"R11 华扇宫白名单拦截非白名单 T0 外地人")
+	check(Rules.presence_of("char_reimu_th06", wl_people.char_reimu_th06, s_wl) == "traveler",
+		"R11 华扇宫放行原著白名单访客")
+	var p_wl: Dictionary = Rules.build_pool(s_wl, bucket(), events([card("motive_ask_help", "purposeful")]))
+	has_row(p_wl, "motive_ask_help", "char_kasen", "R11 华扇宫本地人放行")
+	has_row(p_wl, "motive_ask_help", "char_reimu_th06", "R11 华扇宫白名单访客进池")
+	no_row(p_wl, "motive_ask_help", "char_outsider", "R11 华扇宫非白名单拦截")
+	var p_wl2: Dictionary = Rules.build_pool(snap("chireiden", "", "outdoor", "public", "",
+		wl_people, wl_nodes, {}, {}, {}, 5, 600), bucket(), events([card("motive_ask_help", "purposeful")]))
+	no_row(p_wl2, "motive_ask_help", "char_outsider", "R11 地灵殿白名单拦截非白名单 T0 外地人")
+
+	var hm_nodes := {
+		"hieda_residence": node_profile("secluded", 5, "village", ["char_akyuu"],
+			{"local_mult": 2.6, "traveler_cap": 0.30}),
+		"bamboo_forest_of_the_lost": node_profile("secluded", 3, "", [], {"traveler_cap": 0.25}),
+	}
+	var s_hm := snap("hieda_residence", "", "outdoor", "public", "",
+		{"char_akyuu": person("suzunaan", 5)}, hm_nodes, {}, {}, {}, 5, 600)
+	var p_hm: Dictionary = Rules.build_pool(s_hm, bucket(), events([card("motive_ask_help", "purposeful")]))
+	var row_hm: Dictionary = has_row(p_hm, "motive_ask_help", "char_akyuu", "R11 稗田邸 residents 判 local 进池")
+	if not row_hm.is_empty():
+		check(row_hm.get("presence", "") == "local", "R11 稗田邸 residents 标 local")
+		check(is_equal_approx(float(row_hm.get("weight", 0.0)), 7.8),
+			"R11 稗田邸 local_mult=2.6 加权（10×0.3×2.6）")
+	var p_bam: Dictionary = Rules.build_pool(snap("bamboo_forest_of_the_lost", "", "outdoor", "public", "",
+		{"char_mokou_th06": person("bamboo_forest_of_the_lost", 2)}, hm_nodes, {}, {}, {}, 5, 600),
+		bucket(), events([card("motive_ask_help", "purposeful")]))
+	var row_bam: Dictionary = has_row(p_bam, "motive_ask_help", "char_mokou_th06", "R11 竹林本地人进池")
+	if not row_bam.is_empty():
+		check(is_equal_approx(float(row_bam.get("weight", 0.0)), 6.9),
+			"R11 竹林默认 secluded_local_mult=2.3 加权（10×0.3×2.3）")
+
+	var many_people := {"char_akyuu": person("suzunaan", 5)}
+	for i: int in 10:
+		many_people["char_trav_%d" % i] = person("human_village", 5)
+	var p_cap: Dictionary = Rules.build_pool(snap("hieda_residence", "", "outdoor", "public", "",
+		many_people, hm_nodes, {}, {}, {}, 5, 600), bucket(),
+		events([card("motive_ask_help", "purposeful")], 0.0))
+	var trav_total := 0.0
+	var local_total := 0.0
+	for row: Dictionary in p_cap.get("rows", []):
+		if row.get("card", {}).get("id", "") != "motive_ask_help":
+			continue
+		if row.get("presence", "") == "traveler":
+			trav_total += float(row.get("weight", 0.0))
+		elif row.get("presence", "") == "local":
+			local_total += float(row.get("weight", 0.0))
+	var trav_limit: float = (0.30 / 0.70) * local_total
+	check(trav_total > 0.0 and trav_total <= trav_limit + 0.0001,
+		"R11 稗田邸 traveler_cap=0.30 分桶封顶（%.4f ≤ %.4f）" % [trav_total, trav_limit])
+
+	var inv_people := {"char_akyuu": person("suzunaan", 5)}
+	var close_ids: Array = []
+	for i: int in 5:
+		var cid := "char_inv_%d" % i
+		close_ids.append(cid)
+		inv_people[cid] = person("human_village", 5, ["char_akyuu"])
+	inv_people["char_akyuu"] = person("suzunaan", 5, close_ids)
+	var p_inv: Dictionary = Rules.build_pool(snap("hieda_residence", "", "outdoor", "public", "",
+		inv_people, hm_nodes, {}, {}, {}, 5, 600), bucket(),
+		events([card("motive_ask_help", "purposeful")], 0.0))
+	var inv_total := 0.0
+	local_total = 0.0
+	for row: Dictionary in p_inv.get("rows", []):
+		if row.get("card", {}).get("id", "") != "motive_ask_help":
+			continue
+		if row.get("presence", "") == "invited":
+			inv_total += float(row.get("weight", 0.0))
+		elif row.get("presence", "") == "local":
+			local_total += float(row.get("weight", 0.0))
+	var inv_limit: float = (0.30 / 0.70) * local_total
+	check(inv_total > 0.0 and inv_total <= inv_limit + 0.0001,
+		"R11 稗田邸 invited_cap=0.30 分桶封顶（%.4f ≤ %.4f）" % [inv_total, inv_limit])
+
+	var ex_nodes := {
+		"hieda_residence": node_profile("secluded", 5, "village", ["char_akyuu"],
+			{"local_mult": 2.6, "traveler_cap": 0.30}),
+		"hakugyokurou": node_profile("secluded", 2, "", [], {"traveler_cap": 0.15}),
+		"eientei": node_profile("secluded", 2, "", [], {"traveler_cap": 0.15}),
+		"mayohiga": node_profile("secluded", 2),
+	}
+	var ex_people := {
+		"char_house_local": person("hieda_residence", 5, [], true, true, false, ["宅居"]),
+		"char_house_trav": person("human_village", 5, [], true, true, false, ["宅居"]),
+		"char_yukari_th07": person("mayohiga", 0, [], true, true, false, ["宅居"], ["hakugyokurou"]),
+		"char_akyuu": person("suzunaan", 5),
+	}
+	var ex_card := card("motive_ask_help", "purposeful")
+	ex_card.weight_modifiers = [{"if_tag": "宅居", "op": "factor", "val": 0.4}]
+	var p_ex: Dictionary = Rules.build_pool(snap("hieda_residence", "", "outdoor", "public", "",
+		ex_people, ex_nodes, {}, {}, {}, 5, 600), bucket(), events([ex_card]))
+	var row_hl: Dictionary = has_row(p_ex, "motive_ask_help", "char_house_local", "R11 宅居本地人进池")
+	if not row_hl.is_empty():
+		check(is_equal_approx(float(row_hl.get("weight", 0.0)), 7.8),
+			"R11 local 豁免宅居惩罚并吃 local_mult（10×0.3×2.6）")
+	var row_ht: Dictionary = has_row(p_ex, "motive_ask_help", "char_house_trav", "R11 宅居外地人进池")
+	if not row_ht.is_empty():
+		check(is_equal_approx(float(row_ht.get("weight", 0.0)), 0.3),
+			"R11 非 local 无 exempt_nodes 仍吃宅居惩罚（10×0.3×0.4×0.25）")
+	var p_ex2: Dictionary = Rules.build_pool(snap("hakugyokurou", "", "outdoor", "public", "",
+		ex_people, ex_nodes, {}, {}, {}, 5, 600), bucket(), events([ex_card]))
+	var row_yk: Dictionary = has_row(p_ex2, "motive_ask_help", "char_yukari_th07", "R11 紫在白玉楼进池")
+	if not row_yk.is_empty():
+		check(is_equal_approx(float(row_yk.get("weight", 0.0)), 0.75),
+			"R11 exempt_nodes 使外地人在指定节点视同 local 豁免宅居惩罚（10×0.3×0.25）")
+	var p_ex3: Dictionary = Rules.build_pool(snap("eientei", "", "outdoor", "public", "",
+		ex_people, ex_nodes, {}, {}, {}, 5, 600), bucket(), events([ex_card]))
+	var row_yk2: Dictionary = has_row(p_ex3, "motive_ask_help", "char_yukari_th07", "R11 紫在永远亭进池")
+	if not row_yk2.is_empty():
+		check(is_equal_approx(float(row_yk2.get("weight", 0.0)), 0.3),
+			"R11 非 exempt_nodes 节点仍吃宅居惩罚")
+
+	var remote_cfg := {"regions": {"eientei": "underworld"}, "visited_clusters": {},
+		"lore_mobility_floor": {}, "b_base": 0.35, "m_floor": 0.1, "tag_factors": {},
+		"f_tags_min": 0.5, "f_tags_max": 1.6, "cap_normal": 0.06, "cap_incident": 0.15, "related_mult": 1.5}
+	var p_rem: Dictionary = Rules.build_pool(snap("eientei", "", "outdoor", "public", "",
+		{"char_tewi_th08": person("eientei", 3, [], false, true, false, ["宅居"])},
+		{"eientei": node_profile("secluded", 2)}, {}, {}, {}, 5, 600, {"remote": remote_cfg}),
+		bucket(), events([card("motive_ask_help", "purposeful")]))
+	var row_rem: Dictionary = has_row(p_rem, "motive_ask_help", "char_tewi_th08", "R11 本地人绕过偏远区压权进池")
+	if not row_rem.is_empty():
+		check(row_rem.get("presence", "") == "local" and row_rem.get("remote", true) == false
+			and is_equal_approx(float(row_rem.get("explore", 0.0)), 1.0),
+			"R11 local 不受 remote 探索衰减")
+	var sc_ev := events([card("motive_ask_help", "purposeful")], 0.0)
+	sc_ev.pool["stranger_cap"] = 0.0
+	var p_sc: Dictionary = Rules.build_pool(snap("human_village", "", "outdoor", "public", "",
+		{"char_renko": person("human_village", 5, [], false)},
+		{"human_village": node_profile("open", 5, "village")}, {}, {}, {}, 5, 600),
+		bucket(), sc_ev)
+	var row_sc: Dictionary = has_row(p_sc, "motive_ask_help", "char_renko", "R11 开放节点本地生面孔仍进池")
+	if not row_sc.is_empty():
+		check(is_equal_approx(float(row_sc.get("weight", -1.0)), 0.0)
+			and is_equal_approx(float(p_sc.get("scale", -1.0)), 0.0),
+			"R11 开放节点 local 仍计入生面孔封顶（保持 v1.2 底层权重口径）")
+	var p_sc2: Dictionary = Rules.build_pool(snap("chireiden", "", "outdoor", "public", "",
+		{"char_satori_th11": person("chireiden", 2, [], false)},
+		{"chireiden": node_profile("secluded", 2, "", [], {"cluster": "underworld"})}, {}, {}, {}, 5, 600),
+		bucket(), sc_ev)
+	var row_sc2: Dictionary = has_row(p_sc2, "motive_ask_help", "char_satori_th11", "R11 闭塞节点本地生面孔进池")
+	if not row_sc2.is_empty():
+		check(is_equal_approx(float(row_sc2.get("weight", 0.0)), 6.9)
+			and is_equal_approx(float(p_sc2.get("scale", -1.0)), 1.0),
+			"R11 闭塞节点 local 不计入生面孔封顶并吃 local_mult（10×0.3×2.3）")
+
+	var gs := FakeGame.new()
+	var db := FakeCards.new()
+	db.characters = {"char_yukari_th07": {"name": "八云紫", "bind_node": "mayohiga"}}
+	root.add_child(gs)
+	root.add_child(db)
+	var rules: Dictionary = Content.characters({"characters": {"char_yukari_th07": {"exempt_nodes": ["hakugyokurou"]}}})
+	var social: Dictionary = World.social(gs, db, rules)
+	check(social.get("people", {}).get("char_yukari_th07", {}).get("exempt_nodes", []) == ["hakugyokurou"],
+		"R11 world.social 透传 exempt_nodes")
+	gs.queue_free()
+	db.queue_free()
+	group("R11 r4 节点倍率/封顶/白名单、exempt_nodes 与 local 豁免")

@@ -2,6 +2,7 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-14 | v1.3-unified-r4 Step 2–4：闭塞节点倍率/分桶封顶、原著白名单、`exempt_nodes` 与全量离线验收（L3） | 待本人核验 |
 | 2026-12-14 | v1.3-unified-r3 盲审返工：immersion 总开关、pending 档位、歇息误判、cluster 覆盖与留证补齐（L3） | 待本人核验 |
 | 2026-12-14 | v1.3-unified-r3 Step 2–4 核心重构、全量离线验证与统计底线（L3） | 待本人核验 |
 | 2026-12-13 | v1.2.2 单 `.pck` 一键满血版 / 纯净轻量版双版本构建、首次启动自释放与边界修复（L2） | 本地验收通过；待推送确认 |
@@ -19,6 +20,27 @@
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-14 | v1.3-unified-r4 Step 2–4：闭塞节点倍率/分桶封顶、原著白名单、`exempt_nodes` 与全量离线验收（L3）
+
+**本人批准：待本人核验。**
+
+- 规格基线：`SPEC_v1_3.md`（`v1.3-unified-r4`，唯一真源）；对照参考镜像 `tools/gensokyo_director_card_tester_v13.py` 逐项核实并同步本地 `tools/gensokyo_director_card_tester.py`。
+- 核心实现：
+  1. `store.gd`：48 节点表补齐 7 处锁定配置（`thwiki_aqshouse` / `hieda_residence` 的 `local_mult: 2.6`、`traveler_cap: 0.30`；`bamboo_forest_of_the_lost` `traveler_cap: 0.25`；`eientei` / `hakugyokurou` `traveler_cap: 0.15`；`kasen_palace` / `chireiden` / `scarlet_devil_mansion_interior` 的 `visitor_mode: "whitelist"` 与 SPEC 原著白名单）；`immersion` 新增 `secluded_local_mult: 2.3`、`secluded_invited_cap: 0.30`、`secluded_traveler_cap: 0.20`、`local_exempt_penalty_tags: ["宅居"]`；`_coerce_nodes` / `_coerce_immersion` 按范围逐键校验并回退非法值。
+  2. `director_engine.gd`：`node_profile()` 读取/钳位新字段；`presence_of()` 在 `traveler` 通道执行 `whitelist` 白名单拦截；`modified_weight()` 支持按 `local_exempt_penalty_tags` 跳过扣分型修正；`build_pool()` 对 `local` 绕过偏远区衰减、按 `local_mult` 加权、对 `exempt_nodes` 命中者视同 `local` 豁免惩罚标签，并在闭塞节点汇总阶段执行 `invited_cap` / `traveler_cap` 分桶封顶。
+  3. 与参考镜像的基线兼容修正：参考镜像将 `scene_mult` 提前到生面孔封顶之前且对全部节点豁免 `local` 的生面孔封顶，会打破锁定的 v1.2 117/119 基线（极端空池、自家主卧与 2 条内置自测新增 FAIL）。按 SPEC §4「零新增 FAIL」与底层权重口径，保留 v1.2 生面孔封顶顺序（`pre_scene` 口径不变），并仅在 `node.access == "secluded"` 下将 `local` 排除出生面孔封顶，使 `tools/v1_3_stats.py` 六处秘境触发率降幅全部 < 5 个百分点；`tools/gensokyo_director_card_tester.py` 与引擎保持同一实现。
+  4. `director_content.gd` / `world.gd`：角色白名单新增可选 `exempt_nodes`（节点 ID 字符串数组，非法整条剔除）；`world.social()` 向候选角色透传 `exempt_nodes`。
+  5. 数据文件：`mods/gensokyo_director/defaults/gensokyo_director_characters.json` 与 `research/gensokyo_director_characters_v1.1_public.json` 为 `char_yukari_th07` 增加 `"exempt_nodes": ["hakugyokurou"]`；本地个人角色表同步（`research/_local_v1_1/` 按约定忽略不入库）。事件卡 `defaults/gensokyo_director_events.json` 与公开/个人卡表已具备 r4 要求的 `encounter` / `outdoor_only` / 场外地点与文案，本轮无需再改。
+  6. `tools/gensokyo_director_card_tester.py`：同步 r4 节点默认值、`immersion` 新键、`modified_weight` 惩罚豁免、`node_profile` 新字段、`presence_of` 白名单、`local` 远程衰减绕过与 `local_mult`、`exempt_nodes` 惩罚豁免、闭塞分桶封顶；`CHAR_KEYS` / `validate_characters` / `build_people` 支持 `exempt_nodes`。
+  7. `tests/v1_3_r1_r9.gd`：新增 R11（r4 节点表锁定值、`immersion` 默认键、配置校验回退、`exempt_nodes` 白名单与透传、白名单拦截、`local_mult`、`exempt_nodes` 惩罚豁免、分桶封顶、本地绕过远程衰减、开放/闭塞节点生面孔封顶口径）；先落测试实测 `11 groups, 113 checks, 26 failures` 红灯，落地后 `11 groups, 115 checks, 0 failures`。
+- 全量验证（最终代码字节，日志见 `research/_local_refs/v1_3_r4_step2_4_20261214/`）：
+  - Godot 4.7.2 `--headless` 14 套共 `13,556` 项断言 `0` 失败：batch_a_content 60、batch_a_world 106、phase1 406、phase2 196、phase3_backend 376、phase3_ui 83、sim_1000 10,515、v1_2_ux_fix 155、v1_2_phase3 63、v1_2_2_oneclick 28、module7 1,190、batch_b_notes 42、batch_b_state 221、v1_3_r1_r9 115；另 `batch_a_content -- --personal` 90/90、`pytest tests/test_sim_turns.py tests/test_pack_pck.py` 6/6。
+  - `gensokyo_director_card_tester.py --engine --store --taste-db --selftest --days 1000`：引擎常量与 `store.gd` 同步均 `[通过]`，37/37 角色与 22/22 公开卡有效，内置自测 `32/32` 全过，硬指标 `117/119`；仅既有 2 条探索型 high 档 `1.781` / `1.725`（期望 2~2.8，旧验收线未改）FAIL，无新增 FAIL，退出码 `2`；`defaults/` 双表快速校验同为 32/32 自测通过。
+  - `python tools/v1_3_stats.py`：`STATS_FAILED=[]`（退出码 0）；6 处秘境触发率降幅 `3.85 / 0.63 / 4.22 / 3.18 / 2.95 / 3.22` 个百分点（均 < 5），本地 + 熟人占比 `96.7% / 97.9% / 92.1% / 90.3% / 94.9% / 92.3%`（均 ≥ 55%），三处单居民点屋主 `owner_first=true`，全图昼夜可达 `66/66`，带冷却连续同人最大 `1`。
+- 改动范围（`git diff --name-only` 相对 `82eaab5`，单一提交含本 `LOG.md`）：`mods/gensokyo_director/defaults/gensokyo_director_characters.json`、`mods/gensokyo_director/director_content.gd`、`mods/gensokyo_director/director_engine.gd`、`mods/gensokyo_director/store.gd`、`mods/gensokyo_director/world.gd`、`research/gensokyo_director_characters_v1.1_public.json`、`tests/v1_3_r1_r9.gd`、`tools/gensokyo_director_card_tester.py`、`LOG.md`。
+- 交付边界：未打包 `.pck`、未手动上传云盘、未改动 `director_ui.gd`、`README.md` 与工作区原有未跟踪 `research/` 文件。
+- 原始日志：`research/_local_refs/v1_3_r4_step2_4_20261214/`（`step2_r11_red.log`、`r11_after.log`、`godot_suite_r4.log`、`card_tester_selftest_1000.log`、`card_tester_defaults_quick.log`、`stats_3seeds_2000.log`；本地忽略目录，仅留档不入库）。
 
 ## 2026-12-14 | v1.3-unified-r3 盲审返工：immersion 总开关、pending 档位、歇息误判、cluster 覆盖与留证补齐（L3）
 

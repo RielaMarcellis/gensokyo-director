@@ -28,8 +28,8 @@ const OPTION_DEFAULTS := {
 		"thwiki_suzunaan": {"access": "open", "max_tier": 5, "home_group": "village"},
 		"thwiki_nitunting": {"access": "open", "max_tier": 5, "home_group": "village"},
 		"thwiki_ryuujin": {"access": "open", "max_tier": 5, "home_group": "village"},
-		"thwiki_aqshouse": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"]},
-		"hieda_residence": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"]},
+		"thwiki_aqshouse": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"], "local_mult": 2.6, "traveler_cap": 0.30},
+		"hieda_residence": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"], "local_mult": 2.6, "traveler_cap": 0.30},
 		"hakurei_shrine": {"access": "open", "max_tier": 5},
 		"kourindou": {"access": "open", "max_tier": 5},
 		"misty_lake": {"access": "open", "max_tier": 5},
@@ -42,7 +42,7 @@ const OPTION_DEFAULTS := {
 		"thwiki_setdownpool": {"access": "open", "max_tier": 3},
 		"old_hell_street": {"access": "open", "max_tier": 2, "cluster": "underworld"},
 		"thwiki_oldhell": {"access": "open", "max_tier": 2, "cluster": "underworld"},
-		"bamboo_forest_of_the_lost": {"access": "secluded", "max_tier": 3},
+		"bamboo_forest_of_the_lost": {"access": "secluded", "max_tier": 3, "traveler_cap": 0.25},
 		"magic_forest": {"access": "secluded", "max_tier": 3},
 		"scarlet_devil_mansion_gate": {"access": "secluded", "max_tier": 3},
 		"youkai_mountain": {"access": "secluded", "max_tier": 3},
@@ -53,18 +53,18 @@ const OPTION_DEFAULTS := {
 		"thwiki_valley": {"access": "secluded", "max_tier": 3},
 		"thwiki_temple_graveyard": {"access": "secluded", "max_tier": 3},
 		"underground_cave": {"access": "secluded", "max_tier": 3, "cluster": "underworld"},
-		"eientei": {"access": "secluded", "max_tier": 2},
-		"kasen_palace": {"access": "secluded", "max_tier": 2},
+		"eientei": {"access": "secluded", "max_tier": 2, "traveler_cap": 0.15},
+		"kasen_palace": {"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist", "allowed_visitors": ["char_komachi_th09", "char_reimu_th06"]},
 		"moriya_ex": {"access": "secluded", "max_tier": 2},
-		"scarlet_devil_mansion_interior": {"access": "secluded", "max_tier": 2},
+		"scarlet_devil_mansion_interior": {"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist", "allowed_visitors": ["char_reimu_th06", "char_marisa_th06", "char_aya_th09", "char_alice_th07", "char_youmu_th07", "char_yuyuko_th07", "char_yukari_th07", "char_komachi_th09", "char_sanae_x1", "char_cirno_th06", "char_reisen_th08"]},
 		"sunflower_field": {"access": "secluded", "max_tier": 2},
 		"road_of_reconsideration": {"access": "secluded", "max_tier": 2},
 		"sanzu_river": {"access": "secluded", "max_tier": 2},
-		"hakugyokurou": {"access": "secluded", "max_tier": 2},
+		"hakugyokurou": {"access": "secluded", "max_tier": 2, "traveler_cap": 0.15},
 		"mayohiga": {"access": "secluded", "max_tier": 2},
 		"thwiki_scripturehall": {"access": "secluded", "max_tier": 2},
 		"thwiki_user_9edd3ea7c129a41e": {"access": "secluded", "max_tier": 2},
-		"chireiden": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"chireiden": {"access": "secluded", "max_tier": 2, "cluster": "underworld", "visitor_mode": "whitelist", "allowed_visitors": ["char_reimu_th06", "char_marisa_th06"]},
 		"thwiki_chireipalace": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
 		"thwiki_blowhole": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
 		"thwiki_deep_road": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
@@ -78,6 +78,10 @@ const OPTION_DEFAULTS := {
 		"curfew_min_tier": 5,
 		"nocturnal_tag": "夜行",
 		"secluded_traveler_mult": 0.25,
+		"secluded_local_mult": 2.3,
+		"secluded_invited_cap": 0.30,
+		"secluded_traveler_cap": 0.20,
+		"local_exempt_penalty_tags": ["宅居"],
 		"hide_nonlocal_agenda": true,
 		"rest_spot_keywords": ["客房", "卧室", "私室", "寝殿"],
 		"rest_reason_keywords": ["歇息", "休息", "睡觉", "就寝"]
@@ -548,6 +552,20 @@ static func _coerce_nodes(raw: Variant) -> Dictionary:
 			var residents: Variant = value.residents
 			if residents is Array and not residents.is_empty() and residents.all(func(x: Variant) -> bool: return x is String and Content.identifier(x)):
 				base.residents = residents.duplicate()
+		var mode: Variant = value.get("visitor_mode")
+		if mode is String and mode in ["prob", "whitelist"]:
+			base.visitor_mode = mode
+		if value.has("allowed_visitors"):
+			var visitors: Variant = value.allowed_visitors
+			if visitors is Array and visitors.all(func(x: Variant) -> bool: return x is String and Content.identifier(x)):
+				base.allowed_visitors = visitors.duplicate()
+		var local_mult: Variant = value.get("local_mult")
+		if Content.finite(local_mult) and float(local_mult) >= 1.0 and float(local_mult) <= 5.0:
+			base.local_mult = float(local_mult)
+		for cap_key: String in ["invited_cap", "traveler_cap"]:
+			var cap: Variant = value.get(cap_key)
+			if Content.finite(cap) and float(cap) >= 0.0 and float(cap) <= 0.95:
+				base[cap_key] = float(cap)
 		d[node] = base
 	return d
 
@@ -579,6 +597,16 @@ static func _coerce_immersion(raw: Variant) -> Dictionary:
 	var mult: Variant = raw.get("secluded_traveler_mult")
 	if _in(mult, 0.0, 1.0):
 		d.secluded_traveler_mult = float(mult)
+	var local_mult: Variant = raw.get("secluded_local_mult")
+	if _in(local_mult, 1.0, 4.0):
+		d.secluded_local_mult = float(local_mult)
+	for cap_key: String in ["secluded_invited_cap", "secluded_traveler_cap"]:
+		var cap: Variant = raw.get(cap_key)
+		if _in(cap, 0.0, 0.6):
+			d[cap_key] = float(cap)
+	var exempt: Array = _keywords(raw.get("local_exempt_penalty_tags"))
+	if not exempt.is_empty():
+		d.local_exempt_penalty_tags = exempt
 	for key: String in ["rest_spot_keywords", "rest_reason_keywords"]:
 		var words: Array = _keywords(raw.get(key))
 		if not words.is_empty():

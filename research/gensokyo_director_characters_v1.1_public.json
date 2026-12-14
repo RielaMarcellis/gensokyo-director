@@ -443,6 +443,9 @@
         "猎奇"
       ],
       "trait_stay_mult": 1.0,
+      "exempt_nodes": [
+        "hakugyokurou"
+      ],
       "close_to": [
         "char_ran_th07",
         "char_yuyuko_th07",
