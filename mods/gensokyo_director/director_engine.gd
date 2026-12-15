@@ -1,5 +1,7 @@
 extends RefCounted
 ## 只收快照、只返回值。无需节点、单例、文件或系统时钟；随机流属于本次调用。
+
+const Content = preload("res://mods/gensokyo_director/director_content.gd")
 ##
 ## v1.1 抽签管线（顺序即公式；gensokyo_director_card_tester.py 逐行复刻，改这里必须同步改那里）：
 ##   ① 硬排除（权重置 0）：卡停用 / time_slots / 卡冷却 / locations / 角色 enabled=false /
@@ -185,11 +187,17 @@ static func hook_bonuses(hooks: Variant, people: Dictionary) -> Dictionary:
 			scores[cid] = mini(8, int(scores.get(cid, 0)) + 4)
 	return scores
 
-static func modified_weight(base_value: float, modifiers: Array, tags: Array) -> float:
+static func modified_weight(base_value: float, modifiers: Array, tags: Array, exempt_penalty_tags: Array = []) -> float:
 	var w := base_value
 	for m: Dictionary in modifiers:
-		if m.has("if_tag") and m.if_tag not in tags:
+		var tag: Variant = m.get("if_tag")
+		if tag is String and not tag.is_empty() and tag not in tags:
 			continue
+		if tag is String and not tag.is_empty() and tag in exempt_penalty_tags:
+			var op := _s(m.get("op"))
+			var val := float(m.val) if _num(m.get("val")) else 0.0
+			if (op == "add" and val < 0.0) or (op != "add" and val < 1.0):
+				continue
 		if m.op == "add":
 			w += m.val
 		elif m.val == 0:
@@ -268,7 +276,159 @@ static func bath_genders(s: Dictionary) -> Array:
 			out.append(norm)
 	return out
 
-## 他人私室的房主社交圈：房主 close_to 名单 ∪ close_to 名单里有房主的人 ∪ 与房主同 bind_node 的居民（不含房主本人）。
+## v1.3：地点档案缺省 = open / max_tier 5，保证第三方地图零误杀。
+static func node_profile(s: Dictionary, node_id: String) -> Dictionary:
+	var rows := _dict(s.get("nodes"))
+	var raw := _dict(rows.get(node_id))
+	var out := {"access": "open", "max_tier": 5}
+	if _s(raw.get("access")) in ["open", "secluded"]:
+		out.access = _s(raw.get("access"))
+	if _num(raw.get("max_tier")):
+		out.max_tier = clampi(int(raw.get("max_tier")), 0, 5)
+	if raw.get("cluster") is String:
+		out.cluster = raw.get("cluster")
+	if raw.get("home_group") is String:
+		out.home_group = raw.get("home_group")
+	if raw.get("residents") is Array:
+		out.residents = raw.get("residents")
+	if _s(raw.get("visitor_mode")) in ["prob", "whitelist"]:
+		out.visitor_mode = _s(raw.get("visitor_mode"))
+	if raw.get("allowed_visitors") is Array:
+		out.allowed_visitors = raw.get("allowed_visitors")
+	if _num(raw.get("local_mult")):
+		out.local_mult = clampf(float(raw.get("local_mult")), 1.0, 5.0)
+	if _num(raw.get("invited_cap")):
+		out.invited_cap = clampf(float(raw.get("invited_cap")), 0.0, 0.95)
+	if _num(raw.get("traveler_cap")):
+		out.traveler_cap = clampf(float(raw.get("traveler_cap")), 0.0, 0.95)
+	return out
+
+## 原生/覆写 power_tier 归一：整数或 `T{0..5}` 文本；缺失或非法返回 pending。
+static func char_tier_of(p: Dictionary, s: Dictionary) -> int:
+	var v: Variant = p.get("power_tier")
+	if _num(v):
+		return clampi(int(v), 0, 5)
+	if v is String:
+		var re := RegEx.create_from_string(r"^T\s*(\d{1,2})")
+		var m := re.search(v)
+		if m != null:
+			return clampi(m.get_string(1).to_int(), 0, 5)
+	var imm := _dict(s.get("immersion"))
+	var pending: Variant = imm.get("pending_power_tier", 5)
+	return clampi(int(pending), 0, 5) if _num(pending) else 5
+
+## v1.3 浸入感总开关：缺省开启；显式 false 时旁路 presence 分级、夜间门禁与 encounter 门控。
+static func immersion_on(s: Dictionary) -> bool:
+	var imm := _dict(s.get("immersion"))
+	return imm.get("enabled", true) == true
+
+static func night_blocked(s: Dictionary, p: Dictionary, tier: int) -> bool:
+	if not immersion_on(s):
+		return false
+	var slot := _s(s.get("time_slot"))
+	var night: bool = slot == "night" or slot not in TIME_SLOTS
+	if not night:
+		return false
+	var imm := _dict(s.get("immersion"))
+	var curfew: Variant = imm.get("curfew_min_tier", 5)
+	if not _num(curfew):
+		curfew = 5
+	var tag := _s(imm.get("nocturnal_tag"))
+	if tag.is_empty():
+		tag = "夜行"
+	return tier >= int(curfew) and tag not in _list(p.get("tags"))
+
+static func _mutual_close(a: String, b: String, people: Dictionary) -> bool:
+	if a.is_empty() or b.is_empty() or a == b:
+		return false
+	var ap := _dict(people.get(a))
+	var bp := _dict(people.get(b))
+	return a in _list(bp.get("close_to")) and b in _list(ap.get("close_to"))
+
+## 本节点的 local 常驻居民（用于非房主私室的 invited 锚点）；严格剔除同行者与路人立绘。
+static func _local_residents(s: Dictionary, people: Dictionary) -> Dictionary:
+	var out := {}
+	var node := node_profile(s, _s(s.get("location")))
+	for cid: Variant in _list(node.get("residents")):
+		if Content.identifier(cid):
+			out[str(cid)] = true
+	for key: Variant in people:
+		var cid := _s(key)
+		var p := _dict(people[key])
+		if cid.is_empty() or p.get("bind_node") != s.get("location"):
+			continue
+		if cid == s.get("played") or cid in _list(s.get("companions")) or _dict(s.get("portraits")).has(cid):
+			continue
+		out[cid] = true
+	return out
+
+## Stage 1 单次分流：unavailable / scheduled_elsewhere / local / invited / traveler / inaccessible。
+## 命中即止；不可用与行程是物理铁律，special 也不可穿透。
+static func presence_of(cid: String, p: Dictionary, s: Dictionary) -> String:
+	if cid.is_empty():
+		return "offstage"
+	if p.get("enabled", true) != true:
+		return "unavailable"
+	if cid == _s(s.get("played")) or cid in _list(s.get("companions")) or _dict(s.get("portraits")).has(cid) or cid in _list(s.get("departed")):
+		return "unavailable"
+	if s.has("can_arrive") and s.get("can_arrive") != true:
+		return "unavailable"
+	if _dict(s.get("reserved")).has(cid):
+		return "unavailable"
+	if s.total < int(_dict(s.get("char_until")).get(cid, -1)):
+		return "unavailable"
+	if s.get("bath_same_gender", false) == true:
+		var allowed := bath_genders(s)
+		if not allowed.is_empty() and gender_of(p.get("gender")) not in allowed:
+			return "unavailable"
+	if _dict(s.get("ineligible")).has(cid):
+		return "unavailable"
+	var enabled := immersion_on(s)
+	var elsewhere: bool = _dict(s.get("roaming_elsewhere")).has(cid)
+	if enabled and _dict(s.get("resting_elsewhere")).has(cid):
+		elsewhere = true
+	if elsewhere:
+		return "scheduled_elsewhere"
+	if not enabled:
+		# 总开关关闭：只保留 Step A 物理铁律；v1.3 的 local/invited/traveler 分级与夜间门禁不生效。
+		return "local"
+	var tier := char_tier_of(p, s)
+	var night := night_blocked(s, p, tier)
+	var node := node_profile(s, _s(s.get("location")))
+	var local := false
+	if _s(p.get("bind_node")) == _s(s.get("location")):
+		local = true
+	elif cid in _list(node.get("residents")):
+		local = true
+	elif _s(node.get("access")) == "open" and _s(node.get("home_group")) != "":
+		var home := node_profile(s, _s(p.get("bind_node")))
+		if _s(home.get("home_group")) == _s(node.get("home_group")):
+			local = true
+	if _dict(s.get("roaming_here")).has(cid) or cid == _s(s.get("room_owner_id")):
+		local = true
+	if local:
+		return "local"
+	var people := _dict(s.get("people"))
+	var owner := _s(s.get("room_owner_id"))
+	var invited: bool = p.get("is_lover", false) == true
+	if not invited:
+		if not owner.is_empty():
+			invited = _mutual_close(cid, owner, people)
+		else:
+			for anchor: Variant in _local_residents(s, people).keys():
+				if _mutual_close(cid, str(anchor), people):
+					invited = true
+					break
+	if invited:
+		return "inaccessible" if night and p.get("is_lover", false) != true else "invited"
+	var lore: Variant = _dict(_dict(s.get("remote")).get("lore_mobility_floor")).get(cid, 0)
+	if (tier > int(node.get("max_tier", 5)) and not (_num(lore) and float(lore) >= 1.0)) or night:
+		return "inaccessible"
+	if _s(node.get("visitor_mode")) == "whitelist" and cid not in _list(node.get("allowed_visitors")):
+		return "inaccessible"
+	return "traveler"
+
+## 他人私室的房主社交圈：仅房主与角色的双向 close_to（不含单向、不含同 bind_node）。
 static func owner_circle(s: Dictionary, scene: String) -> Dictionary:
 	var out := {}
 	if scene != "other_private":
@@ -278,21 +438,13 @@ static func owner_circle(s: Dictionary, scene: String) -> Dictionary:
 		return out
 	var people: Dictionary = _dict(s.get("people"))
 	var op := _dict(people.get(owner))
-	for f: Variant in _list(op.get("close_to")):
-		var fid := _s(f)
-		if not fid.is_empty():
-			out[fid] = true
-	var node := _s(op.get("bind_node"))
 	for key: Variant in people:
-		var p := _dict(people[key])
 		var pid := _s(key)
-		if pid.is_empty():
+		if pid.is_empty() or pid == owner:
 			continue
-		if owner in _list(p.get("close_to")):
+		var p := _dict(people[key])
+		if owner in _list(p.get("close_to")) and pid in _list(op.get("close_to")):
 			out[pid] = true
-		if not node.is_empty() and _s(p.get("bind_node")) == node:
-			out[pid] = true
-	out.erase(owner)
 	return out
 
 ## 关系档位优先级：owner > lover > circle > known / stranger；offstage 单列。
@@ -516,6 +668,9 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 	var remote := _dict(s.get("remote"))
 	var remote_until := int(b.get("remote_until", -1))
 	var world := _dict(s.get("world"))
+	var immersion := _dict(s.get("immersion"))
+	var immersive := immersion_on(s)
+	var node := node_profile(s, _s(s.get("location")))
 	var candidates: Array[Dictionary] = []
 	var skipped := {}
 	var highest := -INF
@@ -529,7 +684,43 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 			if not why.is_empty():
 				_skip(skipped, why)
 				continue
+			var presence := presence_of(cid, p, s)
+			if presence in ["unavailable", "scheduled_elsewhere"]:
+				_skip(skipped, presence)
+				continue
+			var encounter := _s(card.get("encounter"))
+			if encounter not in ["casual", "purposeful", "special"]:
+				encounter = "purposeful"
+			var outdoor_only: bool = _dict(card.get("when")).get("outdoor_only", false) == true
+			if immersive and outdoor_only and _s(s.get("indoor_state")) != "outdoor":
+				_skip(skipped, "outdoor_only")
+				continue
+			if immersive and encounter == "casual":
+				if _s(s.get("indoor_state")) != "outdoor":
+					_skip(skipped, "casual_indoor")
+					continue
+				if not cid.is_empty() and presence != "local" and _s(node.get("access")) != "open":
+					_skip(skipped, "casual_secluded")
+					continue
+				if presence == "inaccessible":
+					_skip(skipped, "inaccessible")
+					continue
+			elif immersive and presence == "inaccessible" and encounter != "special":
+				_skip(skipped, "inaccessible")
+				continue
+			var traveler_mult := 1.0
+			if immersive and encounter == "purposeful" and presence == "traveler" and _s(node.get("access")) == "secluded":
+				var lore: Variant = _dict(remote.get("lore_mobility_floor")).get(cid, 0)
+				if p.get("known", false) != true and not (_num(lore) and float(lore) >= 1.0):
+					_skip(skipped, "secluded_unknown")
+					continue
+				var mv: Variant = immersion.get("secluded_traveler_mult", 0.25)
+				traveler_mult = clampf(float(mv), 0.0, 1.0) if _num(mv) else 0.25
+			var tier := char_tier_of(p, s)
+			var night := night_blocked(s, p, tier)
 			var far := remote_info(cid, p, remote)
+			if immersive and presence == "local":
+				far = {"remote": false, "mult": 1.0, "cluster": ""}
 			if far.remote and s.total < remote_until:
 				_skip(skipped, "remote_cooldown")
 				continue
@@ -546,11 +737,20 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 			var w: float = card.base_weight
 			if not cid.is_empty():
 				w *= lerpf(options.familiarity_floor, 1.0, f) * (1.0 + 0.5 * clampf(a / 100.0, -1.0, 1.0))
-			w = modified_weight(w + hooks.get(cid, 0), card.weight_modifiers, p.get("tags", [])) * decay
+			var in_char_exempt: bool = _s(s.get("location")) in _list(p.get("exempt_nodes"))
+			var exempt_tags: Array = []
+			if immersive and (presence == "local" or in_char_exempt):
+				var raw_exempt: Variant = immersion.get("local_exempt_penalty_tags", ["宅居"])
+				exempt_tags = _list(raw_exempt) if raw_exempt is Array and not raw_exempt.is_empty() else ["宅居"]
+			w = modified_weight(w + hooks.get(cid, 0), card.weight_modifiers, p.get("tags", []), exempt_tags) * decay
 			var roaming: bool = not cid.is_empty() and roam.get(cid, false) == true
 			if roaming:
 				w *= ROAM_MULT
-			w *= float(far.mult)
+			var lm_v: Variant = node.get("local_mult", immersion.get("secluded_local_mult", 2.3))
+			var local_mult := 1.0
+			if immersive and _s(node.get("access")) == "secluded" and presence == "local" and _num(lm_v):
+				local_mult = clampf(float(lm_v), 1.0, 5.0)
+			w *= float(far.mult) * traveler_mult * local_mult
 			var wm := world_mult(card, cid, world)
 			w *= wm * taste_suppress(card, a, world)
 			if w <= 0.0:
@@ -561,11 +761,13 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 			candidates.append({"card": card, "cid": cid, "name": p.get("name", ""), "group": group, "tone": relation,
 				"negative": a < 0, "f": f, "hooks": hooks.get(cid, 0), "k": k, "recovery": recover, "decay": decay,
 				"roam": roaming, "relation": rel, "scene_mult": float(mults[rel]),
+				"presence": presence, "char_tier": tier, "night_blocked": night, "traveler_mult": traveler_mult,
 				"remote": far.remote, "explore": far.mult, "cluster": far.cluster, "world_mult": wm,
 				"budget": stay_budget(card.base_turns, p.get("trait_mult", 1.0), relation), "weight": w})
 	var known := 0.0
 	var strangers := 0.0
 	var rows: Array[Dictionary] = []
+	var secluded_on: bool = immersive and _s(node.get("access")) == "secluded"
 	for row: Dictionary in candidates:
 		if row.card.salience < highest - DELTA:
 			_skip(skipped, "salience")
@@ -574,7 +776,8 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 		if row.group == "known":
 			known += row.weight
 		elif row.group == "stranger":
-			strangers += row.weight
+			if not (secluded_on and _s(row.get("presence")) == "local"):
+				strangers += row.weight
 	var floor_w := floor_weight(options)
 	var bonus := early_bonus(people, scene)
 	var cap := maxf(options.stranger_cap, 0.0) + bonus
@@ -583,10 +786,10 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 	var active := 0.0
 	var offstage := 0.0
 	for row: Dictionary in rows:
-		if row.group == "stranger":
+		if row.group == "stranger" and not (secluded_on and _s(row.get("presence")) == "local"):
 			row.weight *= scale
 		row["pre_scene"] = row.weight
-		row.weight *= row.scene_mult
+		row.weight *= float(row.scene_mult)
 		active += row.weight
 		if row.group == "offstage":
 			offstage += row.weight
@@ -604,6 +807,48 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 			for row: Dictionary in rows:
 				if row.remote:
 					row.weight *= remote_scale
+	# v1.3-r4 闭塞节点分桶封顶：invited / traveler 相对 local 与空签封顶，防止人数稀释本地与熟人。
+	if secluded_on:
+		var ic_v: Variant = node.get("invited_cap", immersion.get("secluded_invited_cap", 0.30))
+		var icap: float = clampf(float(ic_v), 0.0, 0.95) if _num(ic_v) else 0.30
+		var local_w := 0.0
+		var inv_w := 0.0
+		for row: Dictionary in rows:
+			if _s(row.get("cid")) == "":
+				continue
+			var pres := _s(row.get("presence"))
+			if pres == "local":
+				local_w += row.weight
+			elif pres == "invited":
+				inv_w += row.weight
+		if local_w > 0.0 and inv_w > 0.0 and icap < 1.0:
+			var max_inv_w: float = (icap / (1.0 - icap)) * local_w
+			if inv_w > max_inv_w:
+				var iscale: float = max_inv_w / inv_w
+				active -= inv_w * (1.0 - iscale)
+				for row: Dictionary in rows:
+					if _s(row.get("cid")) != "" and _s(row.get("presence")) == "invited":
+						row.weight *= iscale
+		var tc_v: Variant = node.get("traveler_cap", immersion.get("secluded_traveler_cap", 0.20))
+		var tcap: float = clampf(float(tc_v), 0.0, 0.95) if _num(tc_v) else 0.20
+		var trav_w := 0.0
+		var non_trav_w := 0.0
+		for row: Dictionary in rows:
+			if _s(row.get("cid")) == "":
+				continue
+			if _s(row.get("presence")) == "traveler":
+				trav_w += row.weight
+			else:
+				non_trav_w += row.weight
+		if trav_w > 0.0:
+			var ref := maxf(non_trav_w, floor_w)
+			var max_trav_w: float = ((tcap / (1.0 - tcap)) * ref) if tcap < 1.0 else trav_w
+			if trav_w > max_trav_w:
+				var tscale: float = max_trav_w / trav_w
+				active -= trav_w * (1.0 - tscale)
+				for row: Dictionary in rows:
+					if _s(row.get("cid")) != "" and _s(row.get("presence")) == "traveler":
+						row.weight *= tscale
 	var gate: float = gate_mult(_s(s.get("frequency")))
 	var p_roll: float = roll_chance(options.idle_share, mults.quiet, gate)
 	# idle / idle_only 保留 v1.0 键名供日志与旧调用方读取；idle 现在等于固定空签 W_floor。

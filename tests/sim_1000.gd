@@ -17,6 +17,7 @@ func add_director() -> void:
 	director = Probe.new()
 	director.name = "GensokyoDirector"
 	director.get("_store").directory = case_dir
+	director.get("_store").defaults_dir = "res://build/no_defaults"
 	root.add_child(director)
 
 func clock_steps() -> Array[int]:
@@ -77,7 +78,7 @@ func simulate(frequency: String, steps: Array[int]) -> void:
 	var probe: Probe = director as Probe
 	var elapsed := 0
 	var gates := 0
-	var draws := {"known":0, "stranger":0, "offstage":0, "gate":0, "floor":0}
+	var draws := {"known":0, "stranger":0, "offstage":0, "gate":0, "floor":0, "empty":0}
 	var last_day := {}
 	var card_next := {}
 	var char_next := {}
@@ -113,9 +114,12 @@ func simulate(frequency: String, steps: Array[int]) -> void:
 			inspect_pool(probe.observed, frequency)
 			if probe.outcome in ["gate", "floor"]:
 				draws[probe.outcome] += 1
+			elif probe.outcome == "empty_pool":
+				draws.empty += 1
 			else:
 				check(probe.outcome.is_empty(), "模拟不应有其他拦截")
 				var r: Dictionary = probe.get("_pending_pick")
+				check(r.has("group"), "抽中行必须带 group")
 				draws[r.group] += 1
 				check(remaining == 0 and now >= int(card_next.get(r.card.id, 0)) and now >= int(char_next.get(r.cid, 0)), "不得在全局、单卡或单人硬冷却内连庄")
 				last_day[world.day] = 1 + int(last_day.get(world.day, 0))
@@ -127,11 +131,11 @@ func simulate(frequency: String, steps: Array[int]) -> void:
 		check(probe.get_ui_snapshot().cooldown_remaining_turns == remaining, "每回合面板计数与独立时间轴相符")
 		elapsed += step
 	var hits: int = draws.known + draws.stranger + draws.offstage
-	var legal: int = hits + draws.gate + draws.floor
+	var legal: int = hits + draws.gate + draws.floor + draws.empty
 	check(elapsed == DAYS * 1440 and legal + gates == TURNS, "1000 回合归类完整，覆盖整日")
 	check(records().size() == hits and legal > 0 and hits > 0, "输出分母与磁盘事件账一致")
 	print("%s: turns=%d days=%d triggers=%d avg/day=%.3f legal_draws=%d pace_skips=%d" % [frequency, steps.size(), DAYS, hits, float(hits)/DAYS, legal, gates])
-	print("  legal_draws: known=%d, stranger=%d, gate=%d, floor=%d, offstage=%d" % [draws.known, draws.stranger, draws.gate, draws.floor, draws.offstage])
+	print("  legal_draws: known=%d, stranger=%d, gate=%d, floor=%d, offstage=%d, empty=%d" % [draws.known, draws.stranger, draws.gate, draws.floor, draws.offstage, draws.empty])
 	group(frequency + "：成对分钟与实际总线结算")
 
 func _run() -> void:

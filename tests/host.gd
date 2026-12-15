@@ -25,7 +25,7 @@ class Bus extends Node:
 			unregisters += 1
 
 class Cards extends Node:
-	var characters: Dictionary = {"char_aya_th09": {"name": "射命丸文"}}
+	var characters: Dictionary = {"char_aya_th09": {"name": "射命丸文", "power_tier": "T1"}}
 
 class World extends Node:
 	var player_name: String = "测试甲"

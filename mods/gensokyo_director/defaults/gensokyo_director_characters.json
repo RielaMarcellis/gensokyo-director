@@ -1,0 +1,753 @@
+{
+  "schema_version": "1.1",
+  "trait_multipliers": {
+    "爱热闹": 1.4,
+    "爱搞事": 1.4,
+    "嗜酒": 1.4,
+    "吃货": 1.0,
+    "猎奇": 1.0,
+    "乐于助人": 1.0,
+    "文艺雅趣": 1.0,
+    "手工匠人": 1.0,
+    "音乐演艺": 1.0,
+    "爱试药": 0.7,
+    "正事": 0.7,
+    "宅居": 1.0,
+    "地底": 1.0,
+    "孩童心智": 1.0,
+    "禁足": 0.7
+  },
+  "characters": {
+    "char_reimu_th06": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱热闹",
+        "吃货",
+        "正事"
+      ],
+      "trait_stay_mult": 1.0,
+      "close_to": [
+        "char_marisa_th06",
+        "char_suika_th075",
+        "char_yukari_th07"
+      ],
+      "agenda": [
+        "盘点本月见底的赛钱箱与茶点余粮",
+        "清扫神社石阶落叶并顺手查结界",
+        "琢磨下次宴会该找谁分摊酒水钱"
+      ]
+    },
+    "char_marisa_th06": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱热闹",
+        "爱搞事",
+        "猎奇"
+      ],
+      "trait_stay_mult": 1.4,
+      "close_to": [
+        "char_reimu_th06",
+        "char_alice_th07",
+        "char_patchouli_th06",
+        "char_rinnosuke_th06"
+      ],
+      "agenda": [
+        "在魔法之森采发光蘑菇配新火药",
+        "琢磨从红魔馆书库再借两本魔导书",
+        "调试新扫帚握把和八卦炉散热口"
+      ]
+    },
+    "char_rumia_th06": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "吃货",
+        "猎奇",
+        "孩童心智"
+      ],
+      "trait_stay_mult": 1.0,
+      "close_to": [
+        "char_cirno_th06",
+        "char_wriggle_th08",
+        "char_mystia_th08"
+      ],
+      "agenda": [
+        "在树荫下晃悠找顺口的夜宵",
+        "练习在黑暗球里不撞树的飞行路线",
+        "找妖精伙伴一起漫无目的地瞎逛"
+      ]
+    },
+    "char_daiyousei_th06": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "乐于助人",
+        "孩童心智"
+      ],
+      "trait_stay_mult": 1.0,
+      "close_to": [
+        "char_cirno_th06",
+        "char_lily_th07"
+      ],
+      "agenda": [
+        "给玩疯了的琪露诺收拾丢在湖边的冰块",
+        "在雾之湖畔采小花编新的发饰",
+        "帮迷路的小妖精指回树林的路"
+      ]
+    },
+    "char_cirno_th06": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱热闹",
+        "爱搞事",
+        "孩童心智"
+      ],
+      "trait_stay_mult": 1.4,
+      "close_to": [
+        "char_daiyousei_th06",
+        "char_rumia_th06",
+        "char_wriggle_th08",
+        "char_mystia_th08",
+        "char_letty_th07"
+      ],
+      "agenda": [
+        "在雾之湖比赛冻青蛙刷新最强纪录",
+        "到处找人挑战证明自己是幻想乡最强",
+        "数清楚今天在湖边捡到的闪亮冰晶"
+      ]
+    },
+    "char_meiling_th06": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "吃货",
+        "正事",
+        "乐于助人"
+      ],
+      "trait_stay_mult": 1.0,
+      "close_to": [
+        "char_sakuya_th06",
+        "char_remilia_th06",
+        "char_koakuma_th06",
+        "char_patchouli_th06"
+      ],
+      "agenda": [
+        "趁咲夜不注意在红魔馆大门打个小盹",
+        "修剪门前花坛顺便练一套太极拳",
+        "打听人里最近新上的中华点心铺子"
+      ]
+    },
+    "char_koakuma_th06": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "正事",
+        "乐于助人",
+        "嗜酒"
+      ],
+      "trait_stay_mult": 0.7,
+      "close_to": [
+        "char_patchouli_th06",
+        "char_sakuya_th06",
+        "char_meiling_th06"
+      ],
+      "agenda": [
+        "整理大图书馆被魔理沙翻乱的书架",
+        "替帕秋莉采购红茶茶叶与新墨水",
+        "核对地下书库受潮古籍的晾晒清单"
+      ]
+    },
+    "char_patchouli_th06": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "宅居",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 1.0,
+      "close_to": [
+        "char_remilia_th06",
+        "char_koakuma_th06",
+        "char_sakuya_th06",
+        "char_marisa_th06"
+      ],
+      "agenda": [
+        "调配缓解哮喘的新型草本熏香",
+        "查清被魔理沙借走未还的几卷魔导书",
+        "记录最近魔力波动与元素失衡数据"
+      ]
+    },
+    "char_sakuya_th06": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "正事",
+        "乐于助人"
+      ],
+      "trait_stay_mult": 0.7,
+      "close_to": [
+        "char_remilia_th06",
+        "char_meiling_th06",
+        "char_patchouli_th06",
+        "char_flandre_th06"
+      ],
+      "agenda": [
+        "去人里市场采买红魔馆晚宴新鲜食材",
+        "擦拭银制餐具并清点飞刀损耗",
+        "巡视馆内顺便抓美铃偷懒打瞌睡"
+      ]
+    },
+    "char_remilia_th06": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱热闹",
+        "嗜酒"
+      ],
+      "trait_stay_mult": 1.0,
+      "close_to": [
+        "char_sakuya_th06",
+        "char_patchouli_th06",
+        "char_flandre_th06",
+        "char_reimu_th06"
+      ],
+      "agenda": [
+        "挑选今晚红茶会用的新阳伞和茶具",
+        "打听幻想乡最近有没有够格的乐子",
+        "盘算下一次去博丽神社开宴会的借口"
+      ]
+    },
+    "char_flandre_th06": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "禁足",
+        "宅居",
+        "孩童心智"
+      ],
+      "trait_stay_mult": 1.0,
+      "close_to": [
+        "char_remilia_th06",
+        "char_sakuya_th06",
+        "char_patchouli_th06"
+      ],
+      "agenda": [
+        "在地下室找耐玩的布偶和新点心",
+        "研究刚从咲夜那拿到的新奇小玩具",
+        "听人讲讲红魔馆外面今天发生了什么"
+      ]
+    },
+    "char_letty_th07": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "宅居",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7,
+      "close_to": [
+        "char_cirno_th06",
+        "char_lily_th07"
+      ],
+      "agenda": [
+        "挑个背阴凉快的地方静静纳凉",
+        "观察今年气候变化与寒气聚散",
+        "劝告到处惹事的琪露诺别闹过头"
+      ]
+    },
+    "char_chen_th07": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱热闹",
+        "孩童心智"
+      ],
+      "trait_stay_mult": 1.4,
+      "close_to": [
+        "char_ran_th07",
+        "char_yukari_th07"
+      ],
+      "agenda": [
+        "替蓝大人跑腿送信顺便在路边追蝴蝶",
+        "找个晒得到太阳的屋檐舒舒服服打滚",
+        "向附近流浪猫打听最近哪家鱼摊香"
+      ]
+    },
+    "char_alice_th07": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "宅居",
+        "手工匠人",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7,
+      "close_to": [
+        "char_marisa_th06",
+        "char_patchouli_th06",
+        "char_rinnosuke_th06"
+      ],
+      "agenda": [
+        "给上海人偶换一套更结实的丝线关节",
+        "去人里吴服店挑新式样的人偶衣料",
+        "排练下一场去神社演出的自律人偶剧"
+      ]
+    },
+    "char_lily_th07": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱热闹",
+        "孩童心智"
+      ],
+      "trait_stay_mult": 1.0,
+      "close_to": [
+        "char_daiyousei_th06",
+        "char_cirno_th06"
+      ],
+      "agenda": [
+        "顺着花香四处播报春意和好天气",
+        "收集不同颜色的花瓣做成小花环",
+        "找路过的人分享刚采到的甜花蜜"
+      ]
+    },
+    "char_lunasa_th07": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "正事",
+        "音乐演艺",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7,
+      "close_to": [
+        "char_merlin_th07",
+        "char_lyrica_th07",
+        "char_mystia_th08"
+      ],
+      "agenda": [
+        "给小提琴重新上松香并校对低音弦",
+        "核对三姐妹下一场演出的曲目排期",
+        "找安静角落把新编的独奏乐谱写完"
+      ]
+    },
+    "char_merlin_th07": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱热闹",
+        "音乐演艺"
+      ],
+      "trait_stay_mult": 1.4,
+      "close_to": [
+        "char_lunasa_th07",
+        "char_lyrica_th07",
+        "char_mystia_th08"
+      ],
+      "agenda": [
+        "擦亮小号准备在广场来段即兴独奏",
+        "拉着姐妹们给旧曲子加更欢快的变奏",
+        "打听最近哪里要办热闹的宴会或庙会"
+      ]
+    },
+    "char_lyrica_th07": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱搞事",
+        "音乐演艺",
+        "猎奇"
+      ],
+      "trait_stay_mult": 1.0,
+      "close_to": [
+        "char_lunasa_th07",
+        "char_merlin_th07",
+        "char_mystia_th08"
+      ],
+      "agenda": [
+        "琢磨把新听来的民间小调编进键盘谱",
+        "偷溜出来找新鲜声音当合奏灵感",
+        "盘算怎么在下次合奏里悄悄抢个风头"
+      ]
+    },
+    "char_youmu_th07": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "正事",
+        "乐于助人"
+      ],
+      "trait_stay_mult": 0.7,
+      "close_to": [
+        "char_yuyuko_th07",
+        "char_reisen_th08",
+        "char_ran_th07"
+      ],
+      "agenda": [
+        "去人里替幽幽子大人采购三倍分量食材",
+        "修剪白玉楼庭院花木并保养楼观剑",
+        "练习新悟出的拔刀斩收势与步法"
+      ]
+    },
+    "char_yuyuko_th07": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱热闹",
+        "吃货",
+        "嗜酒"
+      ],
+      "trait_stay_mult": 1.4,
+      "close_to": [
+        "char_youmu_th07",
+        "char_yukari_th07",
+        "char_mystia_th08"
+      ],
+      "agenda": [
+        "盘算今天下午茶要配哪家的新鲜点心",
+        "悠闲赏花顺便逗弄认真过头的妖梦",
+        "打听人里或夜雀摊有没有新出的时令菜"
+      ]
+    },
+    "char_ran_th07": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "正事",
+        "嗜酒",
+        "吃货"
+      ],
+      "trait_stay_mult": 0.7,
+      "close_to": [
+        "char_yukari_th07",
+        "char_chen_th07",
+        "char_youmu_th07",
+        "char_reimu_th06"
+      ],
+      "agenda": [
+        "核算结界巡检账目与式神日常开支",
+        "顺路去人里豆腐坊买刚出锅的油豆腐",
+        "找偷偷跑出去玩的橙回来汇报功课"
+      ]
+    },
+    "char_yukari_th07": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "宅居",
+        "嗜酒",
+        "爱搞事",
+        "猎奇"
+      ],
+      "trait_stay_mult": 1.0,
+      "exempt_nodes": [
+        "hakugyokurou"
+      ],
+      "close_to": [
+        "char_ran_th07",
+        "char_yuyuko_th07",
+        "char_reimu_th06",
+        "char_suika_th075"
+      ],
+      "agenda": [
+        "借散步之名顺手观察幻想乡的边界微澜",
+        "找合眼缘的对象试探几句耐人寻味的话",
+        "从隙间里翻出一件外界旧物打发闲暇"
+      ]
+    },
+    "char_suika_th075": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱热闹",
+        "嗜酒"
+      ],
+      "trait_stay_mult": 1.4,
+      "close_to": [
+        "char_reimu_th06",
+        "char_yukari_th07"
+      ],
+      "agenda": [
+        "晃着伊吹瓢到处找酒量过关的酒友",
+        "怂恿灵梦在博丽神社再攒一场大宴会",
+        "收集各地特色佳酿比较哪家后劲更足"
+      ]
+    },
+    "char_wriggle_th08": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱热闹",
+        "猎奇"
+      ],
+      "trait_stay_mult": 1.0,
+      "close_to": [
+        "char_mystia_th08",
+        "char_cirno_th06",
+        "char_rumia_th06"
+      ],
+      "agenda": [
+        "带着萤火虫群在草丛里巡视虫群领地",
+        "替被人类小瞧的虫子们打抱不平",
+        "找夜雀和笨蛋妖精们一起夜间巡游"
+      ]
+    },
+    "char_mystia_th08": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱热闹",
+        "音乐演艺",
+        "吃货"
+      ],
+      "trait_stay_mult": 1.4,
+      "close_to": [
+        "char_wriggle_th08",
+        "char_cirno_th06",
+        "char_rumia_th06",
+        "char_yuyuko_th07",
+        "char_lunasa_th07"
+      ],
+      "agenda": [
+        "试制烧烤摊的新款八目鳗秘制酱料",
+        "去人里提前采购今晚出摊用的炭火食材",
+        "练两首能在夜摊边弹边唱的新歌谣"
+      ]
+    },
+    "char_keine_th06": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "正事",
+        "乐于助人",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7,
+      "close_to": [
+        "char_mokou_th06",
+        "char_reimu_th06"
+      ],
+      "agenda": [
+        "备明天的寺子屋历史课并批改作业",
+        "巡查人间之里周边确认没有妖怪闹事",
+        "替妹红带些顺手买的日用品和点心"
+      ]
+    },
+    "char_tewi_th08": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱搞事",
+        "爱热闹"
+      ],
+      "trait_stay_mult": 1.4,
+      "close_to": [
+        "char_reisen_th08",
+        "char_eirin_th08",
+        "char_kaguya_th08"
+      ],
+      "agenda": [
+        "在迷途竹林外围挖几个无伤大雅的小坑",
+        "兜售新编的幸运胡萝卜护身符赚零花",
+        "偷溜出永远亭躲开铃仙的抓差巡逻"
+      ]
+    },
+    "char_reisen_th08": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "正事",
+        "乐于助人",
+        "爱试药"
+      ],
+      "trait_stay_mult": 0.7,
+      "close_to": [
+        "char_eirin_th08",
+        "char_kaguya_th08",
+        "char_tewi_th08",
+        "char_youmu_th07"
+      ],
+      "agenda": [
+        "背着药箱到人间之里挨家推销永远亭成药",
+        "满竹林抓又偷溜出去设陷阱的因幡帝",
+        "核对永琳交代的草药采收与研磨清单"
+      ]
+    },
+    "char_eirin_th08": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "正事",
+        "爱试药",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7,
+      "close_to": [
+        "char_kaguya_th08",
+        "char_reisen_th08",
+        "char_tewi_th08",
+        "char_yukari_th07"
+      ],
+      "agenda": [
+        "采摘竹林稀有药草调配温和试制新药",
+        "观察人里常见季节病并改良常备药方",
+        "顺路检查铃仙外出卖药的账目和反馈"
+      ]
+    },
+    "char_kaguya_th08": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "宅居",
+        "文艺雅趣",
+        "猎奇"
+      ],
+      "trait_stay_mult": 1.0,
+      "close_to": [
+        "char_eirin_th08",
+        "char_reisen_th08",
+        "char_mokou_th06",
+        "char_tewi_th08"
+      ],
+      "agenda": [
+        "打听幻想乡最近有没有有趣的新奇玩意",
+        "整理盆栽展览会的珍奇花木参赛名单",
+        "琢磨给妹红下封什么花样的新战书"
+      ]
+    },
+    "char_mokou_th06": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "乐于助人",
+        "正事"
+      ],
+      "trait_stay_mult": 1.0,
+      "close_to": [
+        "char_keine_th06",
+        "char_kaguya_th08",
+        "char_reisen_th08"
+      ],
+      "agenda": [
+        "在迷途竹林护送迷路的村民平安回家",
+        "替慧音把借来的旧书或包裹捎回人里",
+        "找个僻静竹林烤两串野味顺便喘口气"
+      ]
+    },
+    "char_aya_th09": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱搞事",
+        "猎奇",
+        "嗜酒"
+      ],
+      "trait_stay_mult": 1.4,
+      "close_to": [
+        "char_reimu_th06"
+      ],
+      "agenda": [
+        "为下一期《文文。新闻》抢抓独家花边",
+        "擦拭相机镜头并在风里捕捉远处八卦",
+        "四处找目击者核实一条真假参半的传闻"
+      ]
+    },
+    "char_medicine_th09": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "宅居",
+        "爱试药",
+        "孩童心智"
+      ],
+      "trait_stay_mult": 0.7,
+      "close_to": [
+        "char_eirin_th08",
+        "char_yuuka_th06",
+        "char_alice_th07"
+      ],
+      "agenda": [
+        "在无名之丘收集铃兰露水配新奇毒药",
+        "带着小铃兰观察路过人类的有趣反应",
+        "找永琳请教几种少见植物毒素的调和法"
+      ]
+    },
+    "char_yuuka_th06": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "宅居",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7,
+      "close_to": [
+        "char_medicine_th09",
+        "char_wriggle_th08"
+      ],
+      "agenda": [
+        "撑着阳伞巡视太阳花田查看花苞长势",
+        "顺路去人里花铺或茶室悠闲喝杯花茶",
+        "留意最近有没有不长眼的家伙踩踏花圃"
+      ]
+    },
+    "char_komachi_th09": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "爱热闹",
+        "嗜酒",
+        "吃货"
+      ],
+      "trait_stay_mult": 1.4,
+      "close_to": [
+        "char_eiki_th09",
+        "char_reimu_th06"
+      ],
+      "agenda": [
+        "趁四季映姬忙着审判偷溜出来躲半天懒",
+        "找个凉快树荫一边嗑瓜子一边扯闲篇",
+        "盘算等会儿回去怎么编个像样的请假理由"
+      ]
+    },
+    "char_eiki_th09": {
+      "enabled": true,
+      "gender": "female",
+      "tags": [
+        "正事",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7,
+      "close_to": [
+        "char_komachi_th09"
+      ],
+      "agenda": [
+        "微服巡视幻想乡顺手把翘班的小町抓回去",
+        "记录众人近期善恶言行准备必要的忠告",
+        "在是非曲直厅休庭间隙出来走动散心"
+      ]
+    },
+    "char_rinnosuke_th06": {
+      "enabled": true,
+      "gender": "male",
+      "tags": [
+        "宅居",
+        "手工匠人",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7,
+      "close_to": [
+        "char_marisa_th06",
+        "char_reimu_th06",
+        "char_alice_th07"
+      ],
+      "agenda": [
+        "鉴定香霖堂新收进门的一件外界古怪旧物",
+        "整理落灰的账本顺便盘算如何向魔理沙催账",
+        "外出采买修补古董用的细木料与保养油"
+      ]
+    }
+  }
+}

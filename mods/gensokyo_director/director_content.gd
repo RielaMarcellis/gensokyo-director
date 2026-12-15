@@ -9,7 +9,8 @@ const TIME_SLOTS := ["morning", "noon", "afternoon", "evening", "night"]
 const SEASONS := ["盛夏", "深秋", "寒冬", "早春"]
 const POOL := {"stranger_cap": 0.30, "w_floor": 40.0, "idle_share": 0.67, "familiarity_half": 5.0, "familiarity_floor": 0.30}
 const CARD := {"type": "visitor_arrival", "enabled": true, "base_weight": 24.0, "salience": 10,
-	"cooldown_mins": 90, "base_turns": 5.0, "when": {}, "weight_modifiers": [], "appointment": false}
+	"cooldown_mins": 90, "base_turns": 5.0, "when": {}, "weight_modifiers": [], "appointment": false,
+	"encounter": "purposeful"}
 const CARDS := [
 	{"id": "aya_interview", "title": "风里的速记本", "base_turns": 3, "when": {"ids": ["char_aya_th09"]},
 		"director_note": "{char_name}用扇骨压住翻飞的速记页，想把眼前的一件小事问清楚。让她先问一个主角确实能回答的问题。"},
@@ -64,6 +65,8 @@ static func _seasons(v: Variant) -> bool:
 static func _valid_card(c: Dictionary) -> bool:
 	if not identifier(c.get("id")) or c.type not in ["visitor_arrival", "offstage"] or not c.enabled is bool or not c.appointment is bool:
 		return false
+	if c.get("encounter", "purposeful") not in ["casual", "purposeful", "special"]:
+		return false
 	if not c.get("director_note") is String or c.director_note.strip_edges().is_empty() or not c.get("title", "") is String:
 		return false
 	for k: String in ["base_weight", "salience", "cooldown_mins", "base_turns"]:
@@ -71,7 +74,9 @@ static func _valid_card(c: Dictionary) -> bool:
 			return false
 	if c.cooldown_mins < 0 or c.cooldown_mins != floor(c.cooldown_mins) or c.base_turns < 0 or not c.when is Dictionary:
 		return false
-	if not _only(c.when, ["need_met", "ids", "any_tags", "exclude_tags", "locations", "time_slots", "seasons"]) or not c.when.get("need_met", false) is bool:
+	if not _only(c.when, ["need_met", "ids", "any_tags", "exclude_tags", "locations", "time_slots", "seasons", "outdoor_only"]) or not c.when.get("need_met", false) is bool:
+		return false
+	if not c.when.get("outdoor_only", false) is bool:
 		return false
 	if (c.when.has("seasons") and not _seasons(c.when.seasons)) or (c.has("season_affinity") and not _seasons(c.season_affinity)):
 		return false
@@ -208,6 +213,17 @@ static func load_event_packs(doc: Variant, packs_dir: String = PACKS_DIR) -> Dic
 				result.cards.append(card)
 	return result
 
+static func _valid_power_tier(v: Variant) -> bool:
+	if v is int:
+		return 0 <= int(v) and int(v) <= 5
+	if v is float:
+		return is_finite(v) and v == floor(v) and 0 <= v and v <= 5
+	if v is String:
+		var re := RegEx.create_from_string(r"^T\s*(\d{1,2})")
+		var m := re.search(v)
+		return m != null and 0 <= m.get_string(1).to_int() and m.get_string(1).to_int() <= 5
+	return false
+
 static func characters(doc: Variant) -> Dictionary:
 	if not doc is Dictionary or not doc.get("characters") is Dictionary or not doc.get("trait_multipliers", {}) is Dictionary:
 		return {}
@@ -218,9 +234,13 @@ static func characters(doc: Variant) -> Dictionary:
 	var valid := {}
 	for cid: Variant in doc.characters:
 		var ex: Variant = doc.characters[cid]
-		if not identifier(cid) or not ex is Dictionary or not _only(ex, ["tags", "trait_stay_mult", "enabled", "gender", "close_to", "agenda"]) or not _strings(ex.get("tags", [])):
+		if not identifier(cid) or not ex is Dictionary or not _only(ex, ["tags", "trait_stay_mult", "enabled", "gender", "close_to", "agenda", "power_tier", "exempt_nodes"]) or not _strings(ex.get("tags", [])):
 			continue
 		if not ex.get("enabled", true) is bool or ex.get("gender", "female") not in ["male", "female"] or not _strings(ex.get("close_to", []), true) or not _strings(ex.get("agenda", [])):
+			continue
+		if not _strings(ex.get("exempt_nodes", []), true):
+			continue
+		if ex.has("power_tier") and not _valid_power_tier(ex.power_tier):
 			continue
 		if ex.get("agenda", []).any(func(item: String) -> bool: return item.length() > 30):
 			continue

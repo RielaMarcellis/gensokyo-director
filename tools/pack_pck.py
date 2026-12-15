@@ -110,7 +110,7 @@ def encode(files: dict[str, bytes]) -> bytes:
 def _verify_payload_semantics(target: str, text: str, variant: str) -> None:
     if target == "modmeta/mod.json":
         meta = json.loads(text)
-        if meta.get("id") != "GensokyoDirector" or meta.get("version") != "1.2.2":
+        if meta.get("id") != "GensokyoDirector" or meta.get("version") != "1.3.0":
             raise ValueError(f"modmeta/mod.json 元数据不符：{meta.get('id')}@{meta.get('version')}")
     elif target == "mods/gensokyo_director/defaults/gensokyo_director_characters.json":
         if variant != "full":

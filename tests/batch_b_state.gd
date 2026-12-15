@@ -20,6 +20,7 @@ func add_director() -> void:
 	director = PendingProbe.new()
 	director.name = "GensokyoDirector"
 	director.get("_store").directory = case_dir
+	director.get("_store").defaults_dir = "res://build/no_defaults"
 	root.add_child(director)
 
 func turns_left() -> int:
@@ -349,6 +350,7 @@ func failed_tick_and_legacy() -> void:
 
 func rooms_and_context() -> void:
 	var sm := setup_pool(1, 0)
+	cards.characters["guest_0"]["bind_node"] = "human_village"
 	world.current_sub_spot = "馆主私室"
 	world.char_episodic_memos = {"guest_0":[{"text":"从前的风车"}]}
 	world.memory_hooks = ["guest_0明日（第2天）修琴"]
