@@ -2,6 +2,7 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-16 | v1.3.0 本地发版收口：升版 1.3.0、重打三件套、pytest、隔离冒烟、隐私扫描、文档回填、`--no-ff` 合入 `master` 并打本地 tag `v1.3.0`（L3，不 push） | 本地打包与 tag 就绪，待推送发布 |
 | 2026-12-14 | v1.3-unified-r4 Step 2–4：闭塞节点倍率/分桶封顶、原著白名单、`exempt_nodes` 与全量离线验收（L3） | 待本人核验 |
 | 2026-12-14 | v1.3-unified-r3 盲审返工：immersion 总开关、pending 档位、歇息误判、cluster 覆盖与留证补齐（L3） | 待本人核验 |
 | 2026-12-14 | v1.3-unified-r3 Step 2–4 核心重构、全量离线验证与统计底线（L3） | 待本人核验 |
@@ -20,6 +21,25 @@
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-16 | v1.3.0 本地发版收口：升版 1.3.0、重打三件套、pytest、隔离冒烟、隐私扫描、文档回填、合入 master 与本地 tag（L3，不 push）
+
+**本人批准：待本人核验（本地打包与 tag 就绪，待推送发布）。**
+
+- 基线：分支 `v1.3-unified-r3`，HEAD `ce9b1c7`；规格真源 `SPEC_v1_3.md`（`v1.3-unified-r4`）；基线发布 tag `v1.2.2` = `c3d6f8b`。全部修改在独立临时 worktree（`release/v1.3.0-prep`）完成；主仓原工作树既有他人改动（`AGENTS.md`、`SPEC.md`、`research/SPEC_v1_4_DRAFT.md` 等）零触碰。
+- 升版与提交：应用 `mod.json.v1.3.0.patch` 将 `modmeta/mod.json` 的 `version` 升为 `"1.3.0"`（`id` 保持 `GensokyoDirector`）；同步 `tools/pack_pck.py` 版本校验与 `tests/test_pack_pck.py` 夹具为 `1.3.0`；提交 `chore(release): prepare v1.3.0 metadata, docs, and verified checksums`。未修改业务源码（`mods/gensokyo_director/*.gd`、`mods/autoloads/*.gd` 零改动）。
+- 合入与 tag：在临时 worktree 执行 `git checkout master`、`git merge --no-ff release/v1.3.0-prep -m "Release v1.3.0: spatial presence & secluded pipeline"`、`git tag -a v1.3.0 -m "Release v1.3.0"`；**未执行 `git push`，未调用 `gh`**，远端发布待后续授权。
+- 自动化验证：`python -m pytest tests` `6/6` 全绿。Godot 4.7.2 `--headless` 预审基线（2026-12-15，代码与 `ce9b1c7` 一致）14 套合计 `13,556` checks / `0` failures；`batch_a_content -- --personal` `90/90`；`card_tester` 保持 `117/119` 基线（仅既有 2 条探索型 high 旧验收线 FAIL，无新增 FAIL）；`v1_3_stats.py` `STATS_FAILED=[]`。
+- 最终 1.3.0 三件套（`python tools/pack_pck.py --variant all` + 按 v1.2.2 同法确定性生成 zip）：
+  - 完整一键版 `dist/gensokyo_director.pck`：`297,030` 字节，SHA256 `753b0488ffe5e8b56f116eabcc328a4f3933f060a4fe746e3ed9b78c3417a689`（13 条目，包内 `modmeta/mod.json` 为 `1.3.0`）。
+  - 纯净轻量版 `dist/gensokyo_director_lite.pck`：`260,650` 字节，SHA256 `5c20484f0804de9bab2e4f6e63f031caa9143022bd83d6a394d5b874f9b3665e`（11 条目，不含 `defaults/`）。
+  - 独立公开双表模板 `dist/public_vanilla_pack.zip`：`9,015` 字节，SHA256 `8ef0f72cf08425ca0ff95a85dbfb57f61b9443be8487ff708260ab33c56a6c9f`（2 条目：角色表 19,087 B、事件表 17,077 B，固定时间戳 2026-12-16 00:00:00）。
+- 隔离成品冒烟（临时无源码宿主 `build/final_v1_3_0/host`，不含 `mods/`）：full `26/26`、lite `25/25`，均 `0` failures，退出码 `0`。
+- 隐私扫描（固定脚本 `scan_pck_privacy.py`）：最终 full / lite pck 与 zip 两个条目全部 `hits=0`、`RESULT=PASS`。
+- 云端盲审：PASS（无 Blocker / Major）；记录 1 条非阻塞 Minor：`presence_of` 白名单缺少 `access == "secluded"` 前置判断，明确延后至 `v1.4` 处理，本版不修改业务源码。
+- 文档回填：`README.md` 应用 `README.v1.3.0.patch` 并回填最终三包 SHA256；`工坊投稿简介.md` 更新为 v1.3.0（无占位符）；新增 `RELEASE_NOTES_v1.3.0.md`（日期 `2026-12-16`、Release 链接 `https://github.com/RielaMarcellis/gensokyo-director/releases/tag/v1.3.0`、盲审与 Minor 记录）。
+- 落盘与清理：最终三件套复制至主仓 `dist/`；full 版替换游戏 `mods/gensokyo_director.pck` 与云盘 `_云端交接箱/MOD_已修复成品/gensokyo_director.pck`（均校验 SHA256 一致，不动 `_mod_backups` 原 1.2.2 备份）；删除临时 worktree 与临时分支 `release/v1.3.0-prep`。
+- 改动范围（`git diff --name-only ce9b1c7..v1.3.0`）：`README.md`、`RELEASE_NOTES_v1.3.0.md`、`LOG.md`、`modmeta/mod.json`、`tests/test_pack_pck.py`、`tools/pack_pck.py`、`工坊投稿简介.md`。
 
 ## 2026-12-14 | v1.3-unified-r4 Step 2–4：闭塞节点倍率/分桶封顶、原著白名单、`exempt_nodes` 与全量离线验收（L3）
 

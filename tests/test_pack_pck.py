@@ -41,7 +41,7 @@ class PackPckTest(unittest.TestCase):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             if name == "modmeta/mod.json":
-                path.write_text(json.dumps({"id": "GensokyoDirector", "version": "1.2.2", "description": "desc"}), encoding="utf-8")
+                path.write_text(json.dumps({"id": "GensokyoDirector", "version": "1.3.0", "description": "desc"}), encoding="utf-8")
             else:
                 path.write_bytes(b"extends Node\n")
         chars_src = self.root / pack_pck.DEFAULT_PACK_FILES["mods/gensokyo_director/defaults/gensokyo_director_characters.json"]

@@ -9,7 +9,7 @@
 <p><b>以前是你在逛幻想乡；装上它，幻想乡开始主动来找你。</b></p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.2.2-b03a2e?style=for-the-badge" alt="Version v1.2.2" />
+  <img src="https://img.shields.io/badge/Version-v1.3.0-b03a2e?style=for-the-badge" alt="Version v1.3.0" />
   <img src="https://img.shields.io/badge/Game-幻想乡沙盒_V1.2.4+-3f51b5?style=for-the-badge" alt="幻想乡沙盒 V1.2.4+" />
   <img src="https://img.shields.io/badge/Framework-东方幻想绘卷_v2.0+-8e44ad?style=for-the-badge" alt="东方幻想绘卷框架 v2.0+" />
   <img src="https://img.shields.io/badge/Godot-4.7.2-478cbf?style=for-the-badge&logo=godotengine&logoColor=white" alt="Godot 4.7.2" />
@@ -27,6 +27,7 @@
   <a href="#-这个-mod-解决什么问题">✨ 核心简介</a> &nbsp;·&nbsp;
   <a href="#-安装与上手">🚀 安装上手</a> &nbsp;·&nbsp;
   <a href="#-不是无脑随机借鉴经典大作的-ai-导演机制">🎬 导演机制</a> &nbsp;·&nbsp;
+  <a href="#-v13-新特性空间一致性与在场通道重构">🌍 v1.3 新特性</a> &nbsp;·&nbsp;
   <a href="#-核心体验">💫 核心体验</a> &nbsp;·&nbsp;
   <a href="#-跨-mod-联动可选不装也能正常玩">🔗 跨 MOD 联动</a> &nbsp;·&nbsp;
   <a href="#-diy-扩展接入第三方角色-mod--自写事件卡">🛠️ DIY 扩展</a> &nbsp;·&nbsp;
@@ -94,6 +95,29 @@ flowchart LR
 
 ---
 
+## 🌍 v1.3 新特性：空间一致性与在场通道重构
+
+> 解决“普通人类半夜被瞬移进永远亭”“博丽巫女顺路路过迷途竹林”等空间一致性破防问题；既有底层权重公式与节奏参数保持不变。
+
+- **先定人，再配卡**：每位候选角色先经过一次 `presence_of` 在场通道分流，按“物理铁律 → 本地身份 → 熟人邀请 → 外地访客”单行道依次判定，互斥归入 `local` / `invited` / `traveler` 三态；生病、战斗、别处行程中或正在客房/私室歇息的角色会被物理铁律直接排除，任何事件卡与关系都无法穿透。
+- **地点档案单一真源**：48 个已验证地点节点的开放/闭塞属性、实力门槛、同城生活圈与私宅屋主统一收口到 `nodes` 配置；未登记的第三方地图节点默认按 `open`、`max_tier: 5` 处理，避免误杀。
+- **闭塞地点分流与原著白名单**：偏僻秘境只允许本地人自然偶遇；`purposeful` 专程来访在闭塞节点受本地加权与熟人/外地访客分桶占比封顶约束；华扇宫、地灵殿、红魔馆内部启用原著访客白名单，仅放行本地、熟人与白名单访客。
+- **私室与熟人圈收口**：`owner_circle` 仅认房主本人双向 `close_to`，不再把同 `bind_node` 居民或单向熟人算作私室主人圈；同行者与路人立绘不会授予 `invited`。
+- **`exempt_nodes` 定点豁免**：角色档案可为特定角色声明常去地点（如 `char_yukari_th07` 的 `hakugyokurou`），在这些地点视同 `local` 豁免“宅居”等惩罚标签。
+- **事件卡三态 `encounter` 与异地隐藏 `{agenda}`**：事件卡支持 `casual` / `purposeful` / `special` 三态与 `when.outdoor_only` 室内外门控；非本地在场时按配置隐藏角色手头事 `{agenda}`，避免 AI 硬编“顺路路过”的老家日常；旧 `appointment` 字段仍可读取以兼容旧自定义卡包。
+- **浸入感总开关**：`immersion.enabled` 可关闭整套在场分流、夜间门禁与偶遇门控（只保留物理铁律）；`pending_power_tier`、`curfew_min_tier`、`nocturnal_tag`、闭塞倍率/封顶、`hide_nonlocal_agenda`、歇息关键词等均可在配置中调整。
+
+---
+
+## ⬆️ 从 v1.2.x 升级与兼容说明
+
+- **存档兼容**：本 MOD 不修改《幻想乡沙盒》原版存档；独立账本 `user://mods/gensokyo_director_state.json` 仍沿用 `version: 1` 结构，v1.2.x 的冷却、来访与流言/口味记录可直接沿用，读档回退仍会自动回滚。
+- **旧配置兼容**：`gensokyo_director_config.json` 中若仍保留旧版 `remote.regions`，读取时会按低优先级并入对应地点的 `cluster`（若 `nodes` 中已显式配置 `cluster` 则以显式值为准），不会报错；缺失的新 `nodes` / `immersion` 键会逐键回退默认值。
+- **旧双表如何处理**：完整一键版只在 `user://mods/` 下**尚无对应文件**时自动释放内置默认双表，**不会覆盖**你已有的 `gensokyo_director_events.json` / `gensokyo_director_characters.json`。旧版 v1.2.x 双表仍可正常加载：缺少 `encounter` 的旧卡按默认 `purposeful` 处理、缺少 `when.outdoor_only` 按 `false` 处理、旧 `appointment` 字段继续兼容；角色缺少 `power_tier` 时回退读取游戏本体角色卡的原生实力档位（再缺省按 `pending_power_tier: 5`），缺少 `exempt_nodes` 视为空数组。若想获得 v1.3 的完整卡面标注（`casual` / `special`、`outdoor_only`、场外卡地点限制、文案微调）与 `char_yukari_th07` 的 `exempt_nodes`，请先备份旧双表，再删除旧文件让完整版重新释放，或用新版 `public_vanilla_pack.zip` 覆盖；`gensokyo_director_packs/` 里的自定义卡包可继续保留。
+- **旧双表自动迁移/提示机制**：待确认（当前代码仅保留旧文件、不自动改写；是否在后续版本提供自动迁移或游戏内提示待定）。
+
+---
+
 ## 🎬 不是无脑随机：借鉴经典大作的 AI 导演机制
 
 很多随机事件插件玩久了会腻，因为本质上只是在掷硬币。为了让长篇存档越玩越自然，本 MOD 的抽签与节奏设计参考了几款经典策略与模拟游戏的导演思路：
@@ -152,7 +176,7 @@ flowchart LR
 装了新角色 MOD 后，哪怕不改任何配置，导演也能自动识别她们并用通用事件卡抽中。如果想给她们加上专属性格标签、挚友圈和日常手头事，编辑 `user://mods/gensokyo_director_characters.json` 即可。
 
 <details>
-<summary><b>📄 点此展开：角色配置 JSON 示例与 6 个字段说明</b></summary>
+<summary><b>📄 点此展开：角色配置 JSON 示例与字段说明</b></summary>
 
 先查清角色的 `char_id`（看该角色 MOD 的说明文件或游戏存档，例如 `char_kosuzu`、`char_satori_th11`），然后往 `"characters"` 对象里加一条：
 
@@ -171,13 +195,15 @@ flowchart LR
 }
 ```
 
-仅支持以下 6 个字段：
+支持以下字段（最后两项为 v1.3 可选新增）：
 - `enabled`（bool）：是否允许被抽中，设为 `false` 可彻底屏蔽该角色来访。
 - `gender`：`"female"` 或 `"male"`。
 - `tags`（字符串数组）：性格标签，用于匹配事件卡条件和权重。常用标签：`爱热闹`、`爱搞事`、`嗜酒`、`吃货`、`猎奇`、`乐于助人`、`文艺雅趣`、`手工匠人`、`音乐演艺`、`爱试药`、`正事`、`宅居`、`地底`、`孩童心智`、`禁足`（带 `禁足` 标签的角色默认不触发通用外出卡）。
 - `trait_stay_mult`（数值）：停留回合倍率（如爱凑热闹 `1.4`，忙着办正事 `0.7`，常规 `1.0`）。
 - `close_to`（角色 ID 数组）：挚友/熟人圈。
-- `agenda`（字符串数组，每条 ≤ 30 字）：角色平时手头在忙的 2–4 件具体小事，模板里带 `{agenda}` 时会随机挑一条给 AI 当开场引子。
+- `agenda`（字符串数组，每条 ≤ 30 字）：角色平时手头在忙的 2–4 件具体小事，模板里带 `{agenda}` 时会随机挑一条给 AI 当开场引子；当角色在非本地地点在场且开启 `immersion.hide_nonlocal_agenda` 时，`{agenda}` 会被自动隐藏。
+- `power_tier`（可选，整数 `0..5` 或 `"T0".."T5"` 字符串）：覆盖游戏本体角色卡的原生实力档位；不填时读取原生 `power_tier`，仍缺失则按 `immersion.pending_power_tier`（默认 `5`）保守兜底。
+- `exempt_nodes`（可选，节点 ID 字符串数组）：该角色在这些地点视同本地人，豁免“宅居”等惩罚标签（例如 `["hakugyokurou"]`）。
 
 </details>
 
@@ -220,13 +246,15 @@ flowchart LR
   - `director_note`：给 AI 的导演提示，支持占位符 `{char_name}`、`{agenda}`、`{last_memo}`、`{pending_promise}`、`{arrival_reason}`。
 - **常用可选字段**（不填则继承 `defaults`）：
   - `type`：`"visitor_arrival"`（角色来访）或 `"offstage"`（场外风声/动静，不拉角色入场）。
-  - `enabled`、`base_weight`（基础权重）、`salience`（重要度）、`cooldown_mins`（单卡冷却游戏分钟数，整数 ≥ 0）、`base_turns`（基础停留回合数）、`appointment`（是否为正式邀约）。
+  - `enabled`、`base_weight`（基础权重）、`salience`（重要度）、`cooldown_mins`（单卡冷却游戏分钟数，整数 ≥ 0）、`base_turns`（基础停留回合数）、`appointment`（旧字段，仍可读取兼容；v1.3 起推荐用 `encounter`）。
+  - `encounter`（v1.3，默认 `"purposeful"`）：`"casual"` 偶遇/顺路（仅室外，且仅开放节点或本地在场）、`"purposeful"` 专程来访、`"special"` 破格设定（可跳过 `inaccessible`，但不可跳过物理铁律 `unavailable` / `scheduled_elsewhere`）。
   - `time_slots` / `season_affinity` / `allow_culprit`（卡面时段、季节倾向、是否允许异变黑手触发）。
-- **`when` 触发条件（仅支持以下 7 个键）**：
+- **`when` 触发条件（仅支持以下 8 个键）**：
   - `need_met`（bool：`true` 仅限已认识角色；`false` 表示不限，不是“仅限陌生人”）。
   - `ids`（限定角色 ID 数组）、`any_tags`（命中任一标签）、`exclude_tags`（排除标签）、`locations`（限定地点 ID 数组）。
   - `time_slots`（可选值：`morning` / `noon` / `afternoon` / `evening` / `night`）。
   - `seasons`（可选值：`盛夏` / `深秋` / `寒冬` / `早春`）。
+  - `outdoor_only`（v1.3，bool，默认 `false`）：设为 `true` 时仅室外可触发，室内/私室/未知一律拦截。
 - **`weight_modifiers`**：权重修正数组，每项格式为 `{"if_tag": "标签名", "op": "add" | "factor", "val": 数值}`。
 - **`variants`**：情境变体数组，每项包含 `when`（支持 `time_slots` / `has_agenda` / `has_memo` / `indoor`）和需要覆盖的 `director_note` 等字段。
 
@@ -244,6 +272,7 @@ flowchart LR
 
 - **`arrival_draw`（默认 `true`）**：换地图落脚当回合是否允许直接开始刷新；设为 `false` 则换图当回合必跳过。
 - **`allow_intimacy_visitor`（默认 `false`）**：关闭时亲密回合完全不介入；开启后仅允许本体认证的恋人/配偶（`lover_id` / `lover_ids` / `spouse_id` / `spouse_ids`）在门外产生敲门、轻唤等可忽略动静，不会推门闯入，也不对其他角色生效。
+- **`immersion`（v1.3 浸入感配置）**：`gensokyo_director_config.json` 的 `"options.immersion"` 可调整 `enabled`（总开关，默认 `true`）、`pending_power_tier`、`curfew_min_tier`、`nocturnal_tag`、`secluded_local_mult`、`secluded_invited_cap`、`secluded_traveler_cap`、`hide_nonlocal_agenda`、`rest_spot_keywords`、`rest_reason_keywords`、`local_exempt_penalty_tags`；`"options.nodes"` 可按节点 ID 覆盖 `access` / `max_tier` / `cluster` / `home_group` / `residents` / `visitor_mode` / `allowed_visitors` / `local_mult` / `invited_cap` / `traveler_cap`。
 
 <details>
 <summary><b>📂 点此展开：user://mods/ 目录下的运行期文件清单</b></summary>
@@ -261,10 +290,10 @@ flowchart LR
 
 ---
 
-## 🗺️ 后续计划（v1.3 规划中）
+## 🗺️ 后续计划
 
-- [ ] **按角色实力与常驻地限制可到达地点**：直接读取角色卡自带实力档位与老家设置，避免普通人类等低战力角色无故随机出现在永远亭、地灵殿、后户之国等高危或封闭秘境（保留老家与专属事件豁免）。
-- [ ] **普通人深夜出行限制**：避免非战斗型普通人在凌晨深夜随机满地图乱跑。
+- [x] **按角色实力与常驻地限制可到达地点**（已在 v1.3.0 实现）：直接读取角色卡自带实力档位与老家设置，避免普通人类等低战力角色无故随机出现在永远亭、地灵殿、后户之国等高危或封闭秘境（保留老家与专属事件豁免）。
+- [x] **普通人深夜出行限制**（已在 v1.3.0 实现）：避免非战斗型普通人在凌晨深夜随机满地图乱跑。
 - [ ] **游戏内设置弹窗**：在右侧栏增加一个小设置入口，把进阶选项、门禁开关、单卡启停和当前角色 `char_id` 查询收进去，不用再手改配置文件。
 - [ ] **一键导卡与可视化配置工具**：帮普通玩家一键装卡包，也方便创作者填空生成事件卡和角色配置并实时检查格式。
 
@@ -274,8 +303,9 @@ flowchart LR
 
 | 发布包 | 说明 | SHA256 |
 | :--- | :--- | :--- |
-| **`gensokyo_director.pck`** | 完整一键版（Godot 4.7.2，内置 37 角色 + 22 卡自动释放，工坊主推） | `fdab71074de4f469fbdd1185aea4a562342ea17cdccd0d7cc777847fa6e51e38` |
-| **`gensokyo_director_lite.pck`** | 纯净轻量版（Godot 4.7.2，仅内置 4 张保底日常卡，不自动释放） | `80604674d271b6d76e3f77d8e88893326ada4ecf0317f02f7b26fddff30bce61` |
+| **`gensokyo_director.pck`** | 完整一键版（Godot 4.7.2，内置 37 角色 + 22 卡自动释放，工坊主推） | `753b0488ffe5e8b56f116eabcc328a4f3933f060a4fe746e3ed9b78c3417a689` |
+| **`gensokyo_director_lite.pck`** | 纯净轻量版（Godot 4.7.2，仅内置 4 张保底日常卡，不自动释放） | `5c20484f0804de9bab2e4f6e63f031caa9143022bd83d6a394d5b874f9b3665e` |
+| **`public_vanilla_pack.zip`** | 独立公开双表模板（37 角色 + 22 卡，可解压至 `user://mods/` 重置） | `8ef0f72cf08425ca0ff95a85dbfb57f61b9443be8487ff708260ab33c56a6c9f` |
 
 > [!CAUTION]
 > - **免费开源声明**：本 MOD **永久免费开源**，唯一官方发布源为本 GitHub 仓库的 Releases 页面，严禁任何形式的付费倒卖或二次打包收费。
