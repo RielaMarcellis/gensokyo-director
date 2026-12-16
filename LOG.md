@@ -2,6 +2,7 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-16 | v1.4-engine-r3 底层根治（事件/状态解耦、全局时间坐标、CK3 单池空签槽）与 Option B 去硬编码（L3） | 待本人核验 |
 | 2026-12-16 | v1.4-engine-r2 Stage 3 盲审返工：4 项源码修复 + 4 项黑盒补齐与全量复跑（L3） | 待本人核验 |
 | 2026-12-16 | v1.4-engine-r2 三层优先级漏斗、统一节奏真源、永久账本与 R1–R6 全量离线验收（L3） | 待本人核验 |
 | 2026-12-14 | v1.3-unified-r4 Step 2–4：闭塞节点倍率/分桶封顶、原著白名单、`exempt_nodes` 与全量离线验收（L3） | 待本人核验 |
@@ -22,6 +23,42 @@
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-16 | v1.4-engine-r3 底层根治（事件/状态解耦、全局时间坐标、CK3 单池空签槽）与 Option B 去硬编码（L3）
+
+**本人批准：待本人核验。**
+
+- 规格基线：`SPEC_v1_4_ENGINE.md`（`v1.4-engine-r3`「底层根治定稿」）；配套内容包格式见 `SPEC_v1_4_CONTENT_PACK.md`。分支 `v1.4-engine-r2`，基线 `commit:ce9b1c7`，本次实施前 HEAD `commit:a5d347f`。
+- 核心实现（4 项架构根治 + Option B 去硬编码）：
+  1. **事件/状态解耦**：`director_engine.gd::hook_bus()` 的 `reactive` 层仅消费瞬时钩子（原生 `memory_hooks` ＋ 外部信箱），移除 `affection <= -1` 伪钩子。
+  2. **统一全局世界时间坐标**：记忆/外部钩子以全局 `total_mins = day×1440 + mins` 记账，跨房 `hist_len` 不再误杀。
+  3. **CK3 单池空签槽**：以 `nothing_weight` / `rest_mult` / `pity_div`（`store.gd` SSOT）取代旧 `gate_chance` 两段式硬门禁，空签权重按 `nothing_weight / pow(pity_div, miss_streak)` 衰减。
+  4. **SSOT 收口与模板外置**：引擎调参收口 `store.gd`（`PACE` / `TIME_SLOTS` / `HOOK_WINDOW_SIZE`），叙事模板与预算外置 `mods/gensokyo_director/defaults/narrative_templates.json`，`notes.gd` 不再写死 `HEADER` / `AFTER` / `BUDGET`。
+- 全量验证（最终源码字节，日志见 `research/_local_refs/v1_4_engine_r3_20261216/`）：
+  - Godot 4.7.2 `--headless` 原 v1.3 回归 14 套共 `13,556` 项断言 `0` 失败（含 `--personal` 90、`batch_b_state -- --samples` 221）；另 `pytest tests/test_sim_turns.py tests/test_pack_pck.py` 6/6。
+  - 新增 `tests/v1_4_r1_r6.gd`：`8 groups, 2405 checks, 0 failures, scenes 52 pass / 0 fail / 0 pending`（R1–R6 原样 ＋ B1 10 场景 ＋ S1–S4 专项）；逐场景明细见 `research/v1_4_engine_r3_test_receipt.md`。
+  - 300 日节奏模拟（S3）：`turns=900`（300 日 × 每日 3 回合采样），`sim_sig=6`（专属命中）、`sim_amb=594`（日常命中）、`max_day_amb=2`（每日日常不超 medium 上限 2），同状态两跑逐回合一致；空签保底（S4）连空 30 次后专属命中 `pity=12`（基线 `2`），回档后 `track_b_miss` 连击清零。
+  - 成品包：复用本轮已重打的未压缩 `dist/gensokyo_director.pck`，**349,529 字节**，**14 条目**（`narrative_templates.json` ＋ 10 运行时 `.gd` ＋ `modmeta/mod.json`（`GensokyoDirector@1.2.2`）＋ 2 `defaults/` 公开表），SHA256 `4C836B3235ED26F7EE29B4830FC9D928F499A68536555AB99401620593EC57B7`，载荷未压缩；无源码隔离宿主 `pck_smoke.gd -- --variant=full` 30/30 通过。
+  - 四处确定性隐私扫描（`tools/pack_pck.py::privacy_patterns()`，脱敏不回显）：① 源码/配置/模板/测试/报表/`LOG.md` `files_scanned=46 privacy_hits=0`；② 根目录 `README.md` 与 `SPEC*.md` `files_scanned=4 privacy_hits=0`；③ 成品 PCK 14 条目 `privacy_hits=0`；④ 本分支 Git 历史（HEAD 可达提交消息 ＋ 相对基线 `ce9b1c7` diff）`privacy_hits=0`；提交后复跑四处计数随提交增加但均 `privacy_hits=0`（原始结果见 `research/_local_refs/v1_4_engine_r3_20261216/privacy_scan_postcommit.log`）。
+- 改动范围（`git diff --name-only a5d347f..HEAD`，单一提交含本 `LOG.md`）：
+  ```text
+  LOG.md
+  mods/autoloads/GensokyoDirector.gd
+  mods/gensokyo_director/defaults/narrative_templates.json
+  mods/gensokyo_director/director_content.gd
+  mods/gensokyo_director/director_engine.gd
+  mods/gensokyo_director/notes.gd
+  mods/gensokyo_director/store.gd
+  mods/gensokyo_director/world.gd
+  research/v1_4_engine_r3_test_receipt.md
+  tests/pck_smoke.gd
+  tests/test_pack_pck.py
+  tests/v1_4_r1_r6.gd
+  tools/pack_pck.py
+  ```
+- `director_ui.gd` 零改动证明：`git diff mods/gensokyo_director/director_ui.gd` 输出为空（无任何差异）；且 `git diff --name-only a5d347f..HEAD` 不含该文件。
+- 交付边界：未改 `modmeta/mod.json`（版本保持 `1.2.2`）、`README.md`；未调用/依赖 `ForcePortraitsModUI`；未改 `Rules.pace_block` 原签名；未打 Tag、未 push、未改游戏安装目录；`M AGENTS.md`、`D SPEC.md`、`.codeartsdoer/`、`.security/`、`tests/_repro_r2.gd`、`packs/` 及未跟踪文档/`research/` 文件保持不动、未纳入提交。
+- 原始日志：`research/_local_refs/v1_4_engine_r3_20261216/`（`v1_4_r1_r6.log`、`smoke_full.log`、`suite_pytest.log`、`privacy_scan.log`、`privacy_scan_postcommit.log`、`pack_pck.log` 等，本地忽略目录，仅留档不入库）。
 
 ## 2026-12-16 | v1.4-engine-r2 Stage 3 盲审返工：4 项源码修复 + 4 项黑盒补齐与全量复跑（L3）
 

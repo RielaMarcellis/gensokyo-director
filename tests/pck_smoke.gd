@@ -5,6 +5,7 @@ const ENTRY := "res://mods/autoloads/GensokyoDirector.gd"
 const FRONTEND := "res://mods/gensokyo_director/director_ui.gd"
 const DEFAULT_CHARS := "res://mods/gensokyo_director/defaults/gensokyo_director_characters.json"
 const DEFAULT_EVENTS := "res://mods/gensokyo_director/defaults/gensokyo_director_events.json"
+const TEMPLATES := "res://mods/gensokyo_director/defaults/narrative_templates.json"
 const DEFAULT_PACK := "res://../../../dist/gensokyo_director.pck"
 const CID := "char_aya_th09"
 
@@ -69,6 +70,9 @@ func run() -> void:
 		check(not FileAccess.file_exists(DEFAULT_CHARS) and not FileAccess.file_exists(DEFAULT_EVENTS), "纯净轻量版不含内置默认双表")
 	else:
 		check(FileAccess.file_exists(DEFAULT_CHARS) and FileAccess.file_exists(DEFAULT_EVENTS), "完整一键版内置公开默认双表")
+	var tpl := FileAccess.get_file_as_string(TEMPLATES)
+	var tpl_doc: Variant = JSON.parse_string(tpl)
+	check(tpl_doc is Dictionary and tpl_doc.get("header") is String and tpl_doc.get("tones") is Dictionary, "双变体均携带可用叙事模板")
 	if failures:
 		quit(1)
 		return
@@ -198,7 +202,8 @@ func run() -> void:
 		check(not ev.has("error") and (ev.get("rejected", []) as Array).is_empty(), "内联三层漏斗事件包可解析")
 		var flow_opts: Dictionary = cfg_options.duplicate(true)
 		flow_opts["track_b"] = flow_opts.get("track_b", {}).duplicate(true)
-		flow_opts.track_b["gate_chance"] = 1.0
+		flow_opts.track_b["nothing_weight"] = 0.0
+		flow_opts.track_b["nothing_weight_floor"] = 0.0
 		var with_hook: Dictionary = snap.duplicate(true)
 		with_hook["hooks"] = ["答应帮射命丸文补完采访记录"]
 		var no_target: Dictionary = snap.duplicate(true)

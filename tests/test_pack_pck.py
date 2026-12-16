@@ -42,6 +42,8 @@ class PackPckTest(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             if name == "modmeta/mod.json":
                 path.write_text(json.dumps({"id": "GensokyoDirector", "version": "1.2.2", "description": "desc"}), encoding="utf-8")
+            elif name == pack_pck.TEMPLATE_FILE:
+                path.write_text(json.dumps({"header": "【模板】", "tones": {"熟人": "示例"}}, ensure_ascii=False), encoding="utf-8")
             else:
                 path.write_bytes(b"extends Node\n")
         chars_src = self.root / pack_pck.DEFAULT_PACK_FILES["mods/gensokyo_director/defaults/gensokyo_director_characters.json"]
@@ -79,4 +81,5 @@ class PackPckTest(unittest.TestCase):
         self.assertIn("mods/gensokyo_director/defaults/gensokyo_director_characters.json", full_paths)
         self.assertIn("mods/gensokyo_director/defaults/gensokyo_director_events.json", full_paths)
         self.assertEqual(len(lite_paths), len(pack_pck.FILES))
-        self.assertFalse(any(p.startswith(pack_pck.DEFAULTS_PREFIX) for p in lite_paths))
+        self.assertIn(pack_pck.TEMPLATE_FILE, lite_paths, "轻量版仍须携带叙事模板")
+        self.assertFalse(any(p.startswith(pack_pck.DEFAULTS_PREFIX) and p != pack_pck.TEMPLATE_FILE for p in lite_paths))

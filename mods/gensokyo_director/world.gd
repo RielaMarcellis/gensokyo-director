@@ -513,6 +513,6 @@ static func date_promise(gs: Node, sm: Node, cid: String, day: int, mins: int) -
 				place = shown.strip_edges()
 		if Content.finite(st):
 			@warning_ignore("integer_division")
-			return "今天%02d:%02d在%s与玩家有约" % [int(st) / 60 % 24, int(st) % 60, place.left(16)]
-		return "今天在%s与玩家有约" % place.left(16)
+			return "今天%02d:%02d在%s与你有约" % [int(st) / 60 % 24, int(st) % 60, place.left(16)]
+		return "今天在%s与你有约" % place.left(16)
 	return ""

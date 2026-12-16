@@ -37,6 +37,7 @@ const DEFAULT_SOURCES := [
 	"research/gensokyo_director_characters_v1.1_public.json",
 	"research/gensokyo_director_events_v1.1_public.json",
 ]
+const TEMPLATE_PATH := "mods/gensokyo_director/defaults/narrative_templates.json"
 
 class ErrorCounter extends Logger:
 	var errors := 0
@@ -135,8 +136,12 @@ func base_opts() -> Dictionary:
 	return Store.OPTION_DEFAULTS.duplicate(true)
 
 func gate_opts(gate: float) -> Dictionary:
+	# v1.4-r3：空签槽与卡片同池一次抽取。gate=1.0 等价空签权重 0；gate=0.0 等价极高空签权重。
 	var o := base_opts()
-	o.track_b.gate_chance = gate
+	o.track_b.nothing_weight = 0.0 if gate >= 1.0 else (1000000000.0 if gate <= 0.0 else (1.0 - gate) * 100.0)
+	o.track_b.nothing_weight_floor = 0.0 if gate >= 1.0 else o.track_b.nothing_weight
+	o.track_b.rest_mult = 1.0
+	o.track_b.pity_div = 1.0
 	return o
 
 func person(bind_node: String, extra: Dictionary = {}) -> Dictionary:
@@ -271,7 +276,8 @@ func _r1() -> void:
 		check(str(card1.get("id", "")) == "rxn_promise", "R1-1a 选中追问卡")
 		check(str(pick1.get("track", "")) == "reactive", "R1-1a pick.track=reactive")
 		check(str(pick1.get("cid", "")) == REIMU, "R1-1a pick.cid=灵梦")
-		check(str(card1.get("director_note", "")).contains("钩子线索：答应帮灵梦整理赛钱箱的账目。"), "R1-1a 钩子摘要注入 note")
+		check(str(card1.get("director_note", "")).contains("答应帮灵梦整理赛钱箱的账目。"), "R1-1a 钩子摘要注入 note")
+		check(not str(card1.get("director_note", "")).contains("钩子线索"), "R1-1a 注入不再带元词汇前缀")
 		rec(st1, b1, stamp_of(DAY, 480, "hakurei_shrine", 1), pick1)
 	var hid1 := str(plan1.get("hook_id", ""))
 	check(b1.records.size() == 1 and str(b1.records[0].get("track", "")) == "reactive", "R1-1a 记录 track=reactive")
@@ -287,23 +293,22 @@ func _r1() -> void:
 		"广场晨 480，灵梦+魔理沙，memory_hooks=答应帮灵梦整理赛钱箱的账目",
 		"layer=%s card=%s hook_id=%s today_ambient=%d consumed=%s" % [str(plan1.get("layer", "")), str(pick1.get("card", {}).get("id", "")), hid1, Store.today(b1, DAY), str(b1.consumed_hooks.get(hid1, {}))])
 
-	# R1-1b/1c：第一层已限额后让位第二层；不挤占第二层额度
+	# R1-1b/1c：第一层已限额后让位第二层；好感是持续状态，不再伪造信号钩子
 	var p_marisa_neg := person("hakurei_shrine", {"name": "雾雨魔理沙", "affection": -1})
 	var s2 := snap_at("hakurei_shrine", {REIMU: p_reimu, MARISA: p_marisa_neg}, DAY, 500, 2, {"hooks": prompt})
 	var bus2 := Rules.hook_bus(s2, b1, opts)
 	before = failures
-	check(bus2.size() == 1 and str(bus2[0].get("hook_id", "")) == "affection_" + MARISA, "R1-1b 负好感钩子进入信号池")
-	check(str(bus2[0].get("hook_id", "")) != hid1, "R1-1b 已消费记忆钩子不再出现")
-	check(Rules.reactive_rows(s2, b1, ev, opts, bus2).is_empty(), "R1-1b 负好感钩子无匹配卡时不出卡")
+	check(bus2.is_empty(), "R1-1b 负好感不再伪造信号钩子")
+	check(Rules.reactive_rows(s2, b1, ev, opts, bus2).is_empty(), "R1-1b 无信号钩子时第一层不出卡")
 	check(not Rules._signature_daily_used(b1, "sig_reimu_a", DAY), "R1-1b 专属卡当日未使用")
 	check(Rules.pace_block_cfg(5, 0, "medium", opts) == "", "R1-1b 节奏门槛已满足")
 	var plan2 := Rules.plan_turn(s2, b1, ev, opts, 5)
 	var plan2_id := str(plan2.get("pick", {}).get("card", {}).get("id", ""))
-	check(str(plan2.get("layer", "")) == "signature", "R1-1b 第一层限额后落入第二层")
+	check(str(plan2.get("layer", "")) == "signature", "R1-1b 第一层无信号后落入第二层")
 	check(plan2_id == "sig_marisa_b", "R1-1b 灵梦在角色冷却，抽中魔理沙专属卡")
-	scene(failures == before, "R1-1b", "第一层已用满后让位第二层且不挤占其额度",
+	scene(failures == before, "R1-1b", "第一层已用满/无信号后让位第二层且不挤占其额度",
 		"神社 500/hist2，灵梦有 char_until=7860，魔理沙好感 -1，memory_hooks 已消费",
-		"hook_id=%s layer=%s picked=%s" % [str(bus2[0].get("hook_id", "")) if bus2.size() == 1 else "-", str(plan2.get("layer", "")), plan2_id])
+		"bus=%s layer=%s picked=%s" % [str(bus2.size()), str(plan2.get("layer", "")), plan2_id])
 
 	# R1-2：同卡同日不重复
 	var b2 := empty_bucket()
@@ -510,7 +515,11 @@ func _r2() -> void:
 	var tb: Dictionary = d.get("track_b", {})
 	check(int(tb.get("min_global_idle", -1)) == 2, "R2-3 min_global_idle 默认 2")
 	check(int(tb.get("revisit_away_turns", -1)) == 3, "R2-3 revisit_away_turns 默认 3")
-	check(is_equal_approx(float(tb.get("gate_chance", -1.0)), 0.80), "R2-3 gate_chance 默认 0.80")
+	check(is_equal_approx(float(tb.get("nothing_weight", -1.0)), 120.0), "R2-3 空签权重默认 120")
+	check(is_equal_approx(float(tb.get("rest_mult", -1.0)), 2.0) and is_equal_approx(float(tb.get("pity_div", -1.0)), 1.35), "R2-3 休息倍率 2.0 / 保底除数 1.35")
+	check(is_equal_approx(float(tb.get("nothing_weight_floor", -1.0)), 10.0), "R2-3 空签权重下限 10")
+	check(Store.PACE.medium == [5, 2] and Store.TIME_SLOTS.size() == 5 and Store.HOOK_WINDOW_SIZE == 16, "R2-3 节奏/时段/窗口唯一真源在 Store")
+	check(Store.PROMPT_LIMITS.budget == 650 and Store.PROMPT_LIMITS.hook_max == 70 and Store.PROMPT_LIMITS.arrival_max == 35, "R2-3 提示预算唯一真源在 Store")
 	var rw: Dictionary = tb.get("rarity_weights", {})
 	check(is_equal_approx(float(rw.get("common", -1.0)), 25.0) and is_equal_approx(float(rw.get("uncommon", -1.0)), 40.0), "R2-3 rarity 权重 common=25 uncommon=40")
 	check(is_equal_approx(float(rw.get("rare", -1.0)), 60.0) and is_equal_approx(float(rw.get("landmark", -1.0)), 85.0), "R2-3 rarity 权重 rare=60 landmark=85")
@@ -519,12 +528,12 @@ func _r2() -> void:
 	check(int(cc.get("long", -1)) == 2880 and int(cc.get("once", -1)) == 0, "R2-3 cadence long=2880 once=0")
 	check(Rules.PACE.low == [8, 1] and Rules.PACE.medium == [5, 2] and Rules.PACE.high == [3, 3], "R2-3 PACE 模板 low/medium/high 原值")
 	var fb := Rules._track_b_cfg({})
-	check(int(fb.min_global_idle) == 2 and int(fb.revisit_away_turns) == 3 and is_equal_approx(float(fb.gate_chance), 0.80), "R2-3 引擎缺键回退 track_b 一致")
+	check(int(fb.min_global_idle) == 2 and int(fb.revisit_away_turns) == 3 and is_equal_approx(float(fb.nothing_weight), 120.0), "R2-3 引擎缺键回退 track_b 一致")
 	var rcfg := Rules._reactive_cfg({})
 	check(int(rcfg.get("daily_cap", -1)) == 1, "R2-3 引擎缺键回退 reactive.daily_cap=1")
 	scene(failures == before, "R2-3", "统一节奏配置默认值收口单一真源",
 		"Store.OPTION_DEFAULTS 与 Rules 缺键回退",
-		"reactive=%d track_b idle=%d away=%d gate=%.2f weights=%s cadence=%s" % [int(d.reactive.daily_cap), int(tb.min_global_idle), int(tb.revisit_away_turns), float(tb.gate_chance), str(rw), str(cc)])
+		"reactive=%d track_b idle=%d away=%d nothing=%.1f weights=%s cadence=%s" % [int(d.reactive.daily_cap), int(tb.min_global_idle), int(tb.revisit_away_turns), float(tb.nothing_weight), str(rw), str(cc)])
 
 	# R2-4：配置项校验与配置文件读取
 	before = failures
@@ -544,23 +553,23 @@ func _r2() -> void:
 	check(int(r3.daily_cap) == 1, "R2-4 reactive.daily_cap -1 回退 1")
 	var r4: Dictionary = Store.coerce_option("reactive", Store.OPTION_DEFAULTS.reactive, {"daily_cap": 1.0})
 	check(int(r4.daily_cap) == 1, "R2-4 reactive.daily_cap 1.0→1")
-	var tb_part: Dictionary = Store.coerce_option("track_b", Store.OPTION_DEFAULTS.track_b, {"min_global_idle": 4, "revisit_away_turns": 6, "gate_chance": 0.5, "rarity_weights": {"common": 10.0}, "cadence_cooldown_mins": {"short": 60}})
-	check(int(tb_part.min_global_idle) == 4 and int(tb_part.revisit_away_turns) == 6 and is_equal_approx(float(tb_part.gate_chance), 0.5), "R2-4 track_b 部分覆写生效")
+	var tb_part: Dictionary = Store.coerce_option("track_b", Store.OPTION_DEFAULTS.track_b, {"min_global_idle": 4, "revisit_away_turns": 6, "nothing_weight": 50.0, "rarity_weights": {"common": 10.0}, "cadence_cooldown_mins": {"short": 60}})
+	check(int(tb_part.min_global_idle) == 4 and int(tb_part.revisit_away_turns) == 6 and is_equal_approx(float(tb_part.nothing_weight), 50.0), "R2-4 track_b 部分覆写生效")
 	check(is_equal_approx(float(tb_part.rarity_weights.common), 10.0) and is_equal_approx(float(tb_part.rarity_weights.rare), 60.0), "R2-4 track_b rarity 未写键回退默认")
 	check(int(tb_part.cadence_cooldown_mins.short) == 60 and int(tb_part.cadence_cooldown_mins.medium) == 1440, "R2-4 track_b cadence 未写键回退默认")
-	var tb_bad: Dictionary = Store.coerce_option("track_b", Store.OPTION_DEFAULTS.track_b, {"min_global_idle": -5, "gate_chance": 2.0})
-	check(int(tb_bad.min_global_idle) == 2 and is_equal_approx(float(tb_bad.gate_chance), 0.8), "R2-4 track_b 越界键回退默认")
+	var tb_bad: Dictionary = Store.coerce_option("track_b", Store.OPTION_DEFAULTS.track_b, {"min_global_idle": -5, "nothing_weight": -2.0})
+	check(int(tb_bad.min_global_idle) == 2 and is_equal_approx(float(tb_bad.nothing_weight), 120.0), "R2-4 track_b 越界键回退默认")
 
 	var stc := fresh_store("r2_4")
 	stc.options = {}
 	var cfg_text := JSON.stringify({"options": {"custom_daily_cap": -1, "custom_idle_turns": 12, "signature_enabled": false,
-		"reactive": {"daily_cap": 2}, "track_b": {"min_global_idle": 4, "revisit_away_turns": 6, "gate_chance": 0.5,
+		"reactive": {"daily_cap": 2}, "track_b": {"min_global_idle": 4, "revisit_away_turns": 6, "nothing_weight": 50.0,
 		"rarity_weights": {"common": 10.0}, "cadence_cooldown_mins": {"short": 60}}}})
 	check(write_text(stc.directory.path_join(Store.CONFIG), cfg_text), "R2-4 写入配置文件夹具")
 	var ro: Dictionary = stc.read_options(Store.option_schema(), false)
 	check(int(ro.custom_daily_cap) == -1 and int(ro.custom_idle_turns) == 12 and ro.signature_enabled == false, "R2-4 配置文件自定义节奏生效")
 	check(int(ro.reactive.daily_cap) == 2, "R2-4 配置文件 reactive.daily_cap=2")
-	check(int(ro.track_b.min_global_idle) == 4 and int(ro.track_b.revisit_away_turns) == 6 and is_equal_approx(float(ro.track_b.gate_chance), 0.5), "R2-4 配置文件 track_b 生效")
+	check(int(ro.track_b.min_global_idle) == 4 and int(ro.track_b.revisit_away_turns) == 6 and is_equal_approx(float(ro.track_b.nothing_weight), 50.0), "R2-4 配置文件 track_b 生效")
 	check(is_equal_approx(float(ro.track_b.rarity_weights.common), 10.0) and is_equal_approx(float(ro.track_b.rarity_weights.rare), 60.0), "R2-4 配置文件 rarity 部分覆写回退")
 	check(int(ro.track_b.cadence_cooldown_mins.short) == 60 and int(ro.track_b.cadence_cooldown_mins.medium) == 1440, "R2-4 配置文件 cadence 部分覆写回退")
 	check(int(ro.crowd_limit_public) == 5 and ro.nodes.has("hakurei_shrine"), "R2-4 配置文件未写项保持默认")
@@ -585,12 +594,12 @@ func _r2() -> void:
 			hit_zero += 1
 		if str(Rules.plan_turn(sk, empty_bucket(), ev_sig, opts_def, 0).get("layer", "")) == "signature":
 			hit_def += 1
-	check(hit_hi == 60, "R2-4 gate=1.0 60/60 命中第二层")
-	check(hit_zero == 0, "R2-4 gate=0.0 0/60 命中第二层")
-	check(hit_def > 0 and hit_def < 60, "R2-4 默认 gate=0.80 呈概率分布")
-	scene(failures == before, "R2-4", "自定义节奏配置校验、读取与门控确定性",
-		"coerce_option 边界 + config 文件读取 + 60 个不同 seed 的 gate 0/0.8/1.0",
-		"coerce=PASS config=PASS gate1.0=%d/60 gate0.0=%d/60 gate0.8=%d/60" % [hit_hi, hit_zero, hit_def])
+	check(hit_hi == 60, "R2-4 空签 0 时 60/60 命中第二层")
+	check(hit_zero == 0, "R2-4 空签极大时 0/60 命中第二层")
+	check(hit_def > 0 and hit_def < 60, "R2-4 默认空签权重呈概率分布")
+	scene(failures == before, "R2-4", "自定义节奏配置校验、读取与空签槽确定性",
+		"coerce_option 边界 + config 文件读取 + 60 个不同 seed 的空签权重 0/巨大/默认",
+		"coerce=PASS config=PASS nothing0=%d/60 nothingMax=%d/60 default=%d/60" % [hit_hi, hit_zero, hit_def])
 
 	# R2-5：custom_daily_cap（-1/2/5）与 custom_idle_turns 生效；tick_idle 封顶
 	before = failures
@@ -755,7 +764,7 @@ func _r3() -> void:
 	var plan4 := Rules.plan_turn(s4, b4, ev_ext, opts, 0)
 	var card4: Dictionary = plan4.get("pick", {}).get("card", {})
 	check(str(plan4.get("layer", "")) == "reactive" and str(plan4.get("hook_id", "")) == "ext_r3", "R3-2b 外部钩子触发第一层")
-	check(str(card4.get("director_note", "")).contains("钩子线索：记得去神社还伞。"), "R3-2b 外部钩子摘要注入 note")
+	check(str(card4.get("director_note", "")).contains("记得去神社还伞。") and not str(card4.get("director_note", "")).contains("钩子线索"), "R3-2b 外部钩子摘要注入 note")
 	if plan4.get("pick") is Dictionary:
 		rec(st4, b4, stamp_of(DAY, 480, "hakurei_shrine", 1), plan4.pick)
 	check(b4.consumed_hooks.has("ext_r3"), "R3-2b ext_r3 写入 consumed_hooks")
@@ -1332,48 +1341,58 @@ func _r5() -> void:
 			ok_bad += 1
 	check(ok_bad == 4, "R5-3 四种坏信箱 4/4 静默跳过")
 	var mixed := {"schema_version": 1, "hooks": [
-		{"hook_id": "ext_ok", "char_id": REIMU, "type": "rumor_tip", "summary": "灵梦听见了集市附近的传言。", "source_day": DAY, "expires_day": 8, "hist_len": 5},
-		{"hook_id": "ext_future", "char_id": REIMU, "type": "rumor_tip", "summary": "未来的钩子。", "source_day": 9, "expires_day": 12, "hist_len": 99},
-		{"hook_id": "ext_expired", "char_id": REIMU, "type": "rumor_tip", "summary": "过期的钩子。", "source_day": 4, "expires_day": 4, "hist_len": 1},
-		{"hook_id": "ext_unknown", "char_id": "char_nobody", "type": "rumor_tip", "summary": "未知角色。", "source_day": DAY, "expires_day": 9, "hist_len": 1},
-		{"hook_id": "ext_badtype", "char_id": REIMU, "type": 7, "summary": "类型非法。", "source_day": DAY, "expires_day": 9, "hist_len": 1},
-		{"hook_id": "ext_nosrc", "char_id": REIMU, "type": "rumor_tip", "summary": "缺来源日。", "expires_day": 9, "hist_len": 1},
-		{"hook_id": "x".repeat(129), "char_id": REIMU, "type": "rumor_tip", "summary": "ID过长。", "source_day": DAY, "expires_day": 9, "hist_len": 1},
-		{"hook_id": "ext_badsum", "char_id": REIMU, "type": "rumor_tip", "summary": 123, "source_day": DAY, "expires_day": 9, "hist_len": 1},
+		{"hook_id": "ext_ok", "char_id": REIMU, "type": "rumor_tip", "summary": "灵梦听见了集市附近的传言。", "source_day": DAY, "expires_day": 8},
+		{"hook_id": "ext_future", "char_id": REIMU, "type": "rumor_tip", "summary": "未来的钩子。", "source_day": 9, "expires_day": 12},
+		{"hook_id": "ext_expired", "char_id": REIMU, "type": "rumor_tip", "summary": "过期的钩子。", "source_day": 4, "expires_day": 4},
+		{"hook_id": "ext_unknown", "char_id": "char_nobody", "type": "rumor_tip", "summary": "未知角色。", "source_day": DAY, "expires_day": 9},
+		{"hook_id": "ext_badtype", "char_id": REIMU, "type": 7, "summary": "类型非法。", "source_day": DAY, "expires_day": 9},
+		{"hook_id": "ext_nosrc", "char_id": REIMU, "type": "rumor_tip", "summary": "缺来源日。", "expires_day": 9},
+		{"hook_id": "x".repeat(129), "char_id": REIMU, "type": "rumor_tip", "summary": "ID过长。", "source_day": DAY, "expires_day": 9},
+		{"hook_id": "ext_badsum", "char_id": REIMU, "type": "rumor_tip", "summary": 123, "source_day": DAY, "expires_day": 9},
 		"oops",
-		{"hook_id": "  ", "char_id": REIMU, "type": "rumor_tip", "summary": "空ID。", "source_day": DAY, "expires_day": 9, "hist_len": 1},
+		{"hook_id": "  ", "char_id": REIMU, "type": "rumor_tip", "summary": "空ID。", "source_day": DAY, "expires_day": 9},
+		{"hook_id": "ext_hist_future", "char_id": REIMU, "type": "rumor_tip", "summary": "旧局部 hist 很大。", "source_day": DAY, "expires_day": 8, "hist_len": 999},
+		{"hook_id": "ext_total_future", "char_id": REIMU, "type": "rumor_tip", "summary": "全局时间在将来。", "source_day": DAY, "expires_day": 8, "source_total_mins": 99999, "hist_len": 1},
+		{"hook_id": "ext_total_ok", "char_id": REIMU, "type": "rumor_tip", "summary": "全局时间已到。", "source_day": DAY, "expires_day": 8, "source_total_mins": 7000, "hist_len": 1},
+		{"hook_id": "ext_legacy_nohist", "char_id": REIMU, "type": "rumor_tip", "summary": "旧版无 hist 字段。", "source_day": DAY, "expires_day": 8},
 	]}
 	write_external(ste, JSON.stringify(mixed))
 	var ext_all := ste.external_hooks()
 	var ext_ids: Array = []
 	for ev2: Variant in ext_all:
 		ext_ids.append(str((ev2 as Dictionary).get("hook_id", "")))
-	check(ext_ids == ["ext_ok", "ext_future", "ext_expired", "ext_unknown"], "R5-3 混合文档保留 4 条结构合法条目")
+	check(ext_ids == ["ext_ok", "ext_future", "ext_expired", "ext_unknown", "ext_hist_future", "ext_total_future", "ext_total_ok", "ext_legacy_nohist"], "R5-3 混合文档保留 8 条结构合法条目")
 	var s_mix := snap_at("hakurei_shrine", {REIMU: p_r}, DAY, 480, 5, {"external_hooks": ext_all})
 	var bus_mix := Rules.hook_bus(s_mix, empty_bucket(), opts)
-	check(bus_mix.size() == 1 and str(bus_mix[0].get("hook_id", "")) == "ext_ok", "R5-3 仅 ext_ok 通过 day/hist/角色 校验")
+	var bus_ids: Array = []
+	for hv: Variant in bus_mix:
+		bus_ids.append(str((hv as Dictionary).get("hook_id", "")))
+	check(bus_ids == ["ext_ok", "ext_hist_future", "ext_total_ok", "ext_legacy_nohist"], "R5-3 只按全局时间与来源日过滤，旧 hist_len 不再误杀")
 	var rows_mix := Rules.reactive_rows(s_mix, empty_bucket(), ev_rxn_ext, opts)
-	check(rows_mix.size() == 1 and str(rows_mix[0].get("hook_id", "")) == "ext_ok", "R5-3 混合信箱仅 ext_ok 生成第一层候选")
+	check(rows_mix.size() == 4, "R5-3 混合信箱生成 4 条第一层候选")
 	var plan_mix := Rules.plan_turn(s_mix, empty_bucket(), ev_rxn_ext, opts, 0)
-	check(str(plan_mix.get("layer", "")) == "reactive" and str(plan_mix.get("hook_id", "")) == "ext_ok", "R5-3 混合信箱触发 ext_ok")
-	check(str(plan_mix.get("pick", {}).get("card", {}).get("director_note", "")).contains("钩子线索：灵梦听见了集市附近的传言。"), "R5-3 ext_ok 摘要注入 note")
+	check(str(plan_mix.get("layer", "")) == "reactive" and str(plan_mix.get("hook_id", "")) in bus_ids, "R5-3 混合信箱触发一条合法钩子")
+	check(str(plan_mix.get("pick", {}).get("card", {}).get("director_note", "")).contains("灵梦听见了集市附近的传言。") or str(plan_mix.get("pick", {}).get("card", {}).get("director_note", "")).contains("全局时间已到。") or str(plan_mix.get("pick", {}).get("card", {}).get("director_note", "")).contains("旧局部") or str(plan_mix.get("pick", {}).get("card", {}).get("director_note", "")).contains("旧版无"), "R5-3 钩子摘要进入卡面")
 	var stb := ste.slot("r1r9")
 	check(stb.records.is_empty(), "R5-3 新桶为空")
-	if plan_mix.get("pick") is Dictionary:
-		rec(ste, stb, stamp_of(DAY, 480, "hakurei_shrine", 5), plan_mix.pick)
+	rec(ste, stb, stamp_of(DAY, 480, "hakurei_shrine", 5), make_pick(card_by(ev_rxn_ext, "rxn_ext"), REIMU, "reactive", 0, "ext_ok"))
 	check(stb.consumed_hooks.has("ext_ok"), "R5-3 ext_ok 消费落账")
 	if stb.consumed_hooks.has("ext_ok"):
 		var cm: Dictionary = stb.consumed_hooks["ext_ok"]
 		check(int(cm.total_mins) == 7680 and int(cm.hist_len) == 5, "R5-3 ext_ok 消费时间戳 7680/5")
 	var ext_ref := ste.external_hooks()
-	check(ext_ref.size() == 4, "R5-3 消费后外部信箱仍返回 4 条")
+	check(ext_ref.size() == 8, "R5-3 消费后外部信箱仍返回 8 条")
 	var s_mix2 := snap_at("hakurei_shrine", {REIMU: p_r}, DAY, 600, 6, {"external_hooks": ext_ref})
-	check(Rules.hook_bus(s_mix2, stb, opts).is_empty(), "R5-3 消费后且 hist=6 时未来/过期/未知/已消费全部过滤")
-	check(Rules.reactive_rows(s_mix2, stb, ev_rxn_ext, opts).is_empty(), "R5-3 无候选")
-	check(str(Rules.plan_turn(s_mix2, stb, ev_rxn_ext, opts, 1).get("layer", "")) == "ambient", "R5-3 回落第三层")
-	scene(failures == before, "R5-3", "坏信箱/未来 hist_len/过期/未知角色 全部 0 误放行且 0 崩溃",
-		"坏 JSON/schema2/hooks 非数组/缺 hooks；混合 10 条信箱 day=5 hist=5→6",
-		"bad=%d/4 kept=%s active=%s consumed=%s after_hist6_bus=0" % [ok_bad, str(ext_ids), str(bus_mix[0].get("hook_id", "")) if bus_mix.size() == 1 else "-", str(stb.consumed_hooks.get("ext_ok", {}))])
+	var bus_after := Rules.hook_bus(s_mix2, stb, opts)
+	var after_ids: Array = []
+	for hv: Variant in bus_after:
+		after_ids.append(str((hv as Dictionary).get("hook_id", "")))
+	check(after_ids == ["ext_hist_future", "ext_total_ok", "ext_legacy_nohist"], "R5-3 全局时间之后/过期/未知/已消费被过滤，已消费不复活")
+	check(str(Rules.plan_turn(s_mix2, stb, ev_rxn_ext, opts, 1).get("layer", "")) == "ambient", "R5-3 第一层当日额度已用尽时回落第三层")
+	check(Rules.hook_bus(s_mix2, stb, opts).size() == 3, "R5-3 消费后仍有 3 条合法信号")
+	scene(failures == before, "R5-3", "坏信箱/未来全局时间/过期/未知角色 全部 0 误放行且 0 崩溃，旧 hist_len 忽略",
+		"坏 JSON/schema2/hooks 非数组/缺 hooks；混合 14 条信箱 day=5 hist=5→6",
+		"bad=%d/4 kept=%s bus=%s after_consumed=%s" % [ok_bad, str(ext_ids), str(bus_ids), str(after_ids)])
 	group("R5 损坏字段与坏信箱 pending 熔断")
 
 # ---------------------------------------------------------------------------
@@ -1420,15 +1439,17 @@ func _b1() -> void:
 	var row_append := {"card": {"id": "note_append", "director_note": "她敲了敲门。"}}
 	var out_append := Rules.inject_hook(row_append, "她托你带句话")
 	var note_append := str(out_append.get("card", {}).get("director_note", ""))
-	check(note_append == "她敲了敲门。\n钩子线索：她托你带句话。", "B1-1b 无占位符末尾追加钩子线索")
+	check(note_append == "她敲了敲门。\n她托你带句话。", "B1-1b 无占位符以自然句追加，不带元词汇前缀")
 	var row_long := {"card": {"id": "note_long", "director_note": "她敲了敲门。"}}
 	var out_long := Rules.inject_hook(row_long, "{" + "长".repeat(80) + "}")
 	var note_long := str(out_long.get("card", {}).get("director_note", ""))
-	check(note_long.contains("钩子线索：" + "长".repeat(70) + "。"), "B1-1b 摘要剥离花括号并截断到 70 字")
-	check(not note_long.contains("长".repeat(71)) and not note_long.contains("{"), "B1-1b 摘要不超长且无花括号")
+	check(note_long.contains("长".repeat(70)) and not note_long.contains("长".repeat(71)), "B1-1b 摘要剥离花括号并智能截断到 70 字")
+	check(not note_long.contains("{") and not note_long.contains("钩子线索"), "B1-1b 摘要不超长且无元词汇")
+	var row_empty := {"card": {"id": "note_empty", "director_note": "她敲了敲门。"}}
+	check(str(Rules.inject_hook(row_empty, "  ").get("card", {}).get("director_note", "")) == "她敲了敲门。", "B1-1b 空摘要整行省略")
 	check(str(row_slot.get("card", {}).get("director_note", "")) == "她敲了敲门。{hook_summary}随后侧过身。" and str(row_append.get("card", {}).get("director_note", "")) == "她敲了敲门。", "B1-1b 注入不污染原行卡字典")
-	scene(failures == before, "B1-1b", "{hook_summary} 占位符替换与末尾追加双分支",
-		"含占位符 / 无占位符 / 超长含花括号摘要",
+	scene(failures == before, "B1-1b", "{hook_summary} 占位符替换与自然句追加双分支",
+		"含占位符 / 无占位符 / 超长含花括号摘要 / 空摘要",
 		"slot=%s append=%s long_tail=%s" % [note_slot, note_append, note_long.right(12)])
 
 	# B1-2：external_hooks 与原生 memory_hooks 同回合共存
@@ -1640,15 +1661,15 @@ func _b1() -> void:
 	var plan_off := Rules.plan_turn(s_off, empty_bucket(), ev_off, opts, 0)
 	check(str(plan_off.get("layer", "")) == "reactive" and str(plan_off.get("pick", {}).get("card", {}).get("id", "")) == "off_signal", "B1-5b 场外反应卡进入第一层")
 	check(str(plan_off.get("pick", {}).get("cid", "x")) == "", "B1-5b 场外卡 pick.cid 为空")
-	check(str(plan_off.get("pick", {}).get("card", {}).get("director_note", "")).contains("钩子线索：答应帮灵梦整理赛钱箱的账目。"), "B1-5b 场外卡仍注入钩子摘要")
+	check(str(plan_off.get("pick", {}).get("card", {}).get("director_note", "")).contains("答应帮灵梦整理赛钱箱的账目。"), "B1-5b 场外卡仍注入钩子摘要")
 	var p_neg := person("hakurei_shrine", {"name": "灵梦", "affection": -1})
 	var s_neg := snap_at("hakurei_shrine", {REIMU: p_neg}, DAY, 480, 1)
 	var bus_neg := Rules.hook_bus(s_neg, empty_bucket(), opts)
-	check(bus_neg.size() == 1 and str(bus_neg[0].get("hook_id", "")) == "affection_" + REIMU, "B1-5b 负好感无承诺钩子进入信号池")
+	check(bus_neg.is_empty(), "B1-5b 负好感不再生成信号钩子")
 	check(Rules.reactive_rows(s_neg, empty_bucket(), ev_off, opts, bus_neg).is_empty(), "B1-5b has_promise=true 对无承诺钩子仍拦截")
 	scene(failures == before, "B1-5b", "offstage 反应卡按信号池类型匹配而非钩子归属人",
 		"记忆承诺（正）/ 负好感无承诺（负）分别对同一场外卡",
-		"rows=1 layer=%s cid='%s' neg_rows=0" % [str(plan_off.get("layer", "")), str(plan_off.get("pick", {}).get("cid", ""))])
+		"rows=1 layer=%s cid='%s' neg_bus=0" % [str(plan_off.get("layer", "")), str(plan_off.get("pick", {}).get("cid", ""))])
 
 	# B1-5c：无专属候选时跳过 track_b_buffer 回落 ambient
 	before = failures
@@ -1659,7 +1680,7 @@ func _b1() -> void:
 	var ev_present := events_for([amb_seed, sig_present], "B1-present")
 	var bb := empty_bucket()
 	var bst := fresh_store("b1_buffer")
-	rec(bst, bb, stamp_of(DAY, 480, "hakurei_shrine", 1), make_pick(card_by(ev_absent, "amb_seed"), REIMU, "ambient", 0))
+	rec(bst, bb, stamp_of(DAY, 480, "hakurei_shrine", 1), make_pick(card_by(ev_absent, "amb_seed"), MARISA, "ambient", 0))
 	var s_same := snap_at("hakurei_shrine", {REIMU: p_reimu}, DAY, 490, 2)
 	var plan_absent := Rules.plan_turn(s_same, bb, ev_absent, opts, 0)
 	check(str(plan_absent.get("layer", "")) == "ambient", "B1-5c 无专属候选时不报 track_b_buffer")
@@ -1899,7 +1920,7 @@ func _r6() -> void:
 		var meta_text := "-"
 		if parsed.get("ok", false) == true:
 			entries = parsed.get("entries", {})
-			check(entries.size() == 13, "R6-1 PCK 恰 13 条目")
+			check(entries.size() == 14, "R6-1 PCK 恰 14 条目")
 			for name: String in RUNTIME_FILES:
 				check(entries.has(name), "R6-1 PCK 含条目 " + name)
 				if name.ends_with(".gd"):
@@ -1922,6 +1943,8 @@ func _r6() -> void:
 				else:
 					print("FAIL R6-1 默认表不一致: ", DEFAULT_PATHS[di])
 			check(defaults_total == 2 and defaults_match == 2, "R6-1 两张公开默认表与公开源一致")
+			var tpb: PackedByteArray = entries.get(TEMPLATE_PATH, PackedByteArray())
+			check(not tpb.is_empty() and tpb.get_string_from_utf8() == _read_norm("res://" + TEMPLATE_PATH), "R6-1 叙事模板随包且与工作树一致")
 			var mbytes: PackedByteArray = entries.get("modmeta/mod.json", PackedByteArray())
 			meta_text = mbytes.get_string_from_utf8()
 			var meta_v: Variant = JSON.parse_string(meta_text)
@@ -1994,6 +2017,116 @@ func _r6() -> void:
 			"git_history_privacy_hits=%d diff_checked=%s" % [hits4, str(diff_code == 0)])
 	group("R6 成品包与隐私扫描（引擎内）")
 
+func _sim_run(tag: String, turns: int) -> Dictionary:
+	var st := fresh_store(tag)
+	var b := empty_bucket()
+	var p := person("hakurei_shrine", {"name": "灵梦"})
+	var ev := events_for([sig("sig_sim", REIMU, {"locations": ["hakurei_shrine"]}), amb("amb_sim")], "SIM-" + tag)
+	var opts := base_opts()
+	var seq: Array = []
+	var sig_n := 0
+	var amb_n := 0
+	var max_amb_day := 0
+	var amb_by_day := {}
+	for i: int in range(turns):
+		var day: int = 1 + int(i / 3.0)
+		var mins: int = [480, 600, 900][i % 3]
+		if i % 3 == 1:
+			# 固定“离开本地点”的日常记录，制造驻留锁所需的离场回合（不消耗角色）。
+			rec(st, b, stamp_of(day, mins, "human_village", i + 1), make_pick({"id": "amb_away", "cooldown_mins": 0}, "", "ambient", 0), 5)
+			seq.append("away")
+			continue
+		var s := snap_at("hakurei_shrine", {REIMU: p}, day, mins, i + 1)
+		var plan := Rules.plan_turn(s, b, ev, opts, 5)
+		var layer := str(plan.get("layer", ""))
+		if layer == "blocked":
+			seq.append("blocked")
+			continue
+		var pick: Dictionary = (plan.get("pick", {}) as Dictionary).duplicate()
+		if layer == "ambient" and pick.is_empty():
+			var pool := Rules.build_pool(s, b, ev)
+			var drawn := Rules.draw(pool, Rules.seed_for(s), true, "", false)
+			if drawn.get("pick") is Dictionary:
+				pick = drawn.pick
+		seq.append(str(pick.get("card", {}).get("id", "")) if not pick.is_empty() else "-")
+		if layer == "signature":
+			sig_n += 1
+		if not pick.is_empty():
+			amb_n += int(layer == "ambient")
+			rec(st, b, stamp_of(day, mins, "hakurei_shrine", i + 1), pick, 5)
+			if layer == "ambient" and str(pick.get("cid", "")) != "":
+				amb_by_day[day] = int(amb_by_day.get(day, 0)) + 1
+				max_amb_day = maxi(max_amb_day, int(amb_by_day[day]))
+	return {"sig": sig_n, "amb": amb_n, "seq": seq, "bucket": b, "max_amb_day": max_amb_day}
+
+func _pity_hits(streak: int) -> int:
+	var ev := events_for([sig("sig_pity", REIMU, {"locations": ["hakurei_shrine"]})], "PITY")
+	var p := person("hakurei_shrine", {"name": "灵梦"})
+	var opts := base_opts()
+	var hits := 0
+	for k: int in range(24):
+		var b := empty_bucket()
+		if streak > 0:
+			b["track_b_miss"] = {"streak": streak, "stamp": {"total_mins": 0, "hist_len": 0}}
+		var s := snap_at("hakurei_shrine", {REIMU: p}, DAY, 400 + k * 5, 1)
+		if str(Rules.plan_turn(s, b, ev, opts, 5).get("layer", "")) == "signature":
+			hits += 1
+	return hits
+
+## v1.4-r3 新增验收：SSOT 去硬编码静态扫描、R5 零元词汇静默红线、300 日节奏模拟、空签保底与 SL 回退。
+func _r7() -> void:
+	var before := failures
+	var files := {}
+	for name: String in RUNTIME_FILES:
+		if name.ends_with(".gd"):
+			files[name] = _read_norm("res://" + name)
+	check(files.size() == 10, "S1 恰好扫描 10 个运行时脚本")
+	for name: String in files:
+		var text: String = files[name]
+		check(not text.contains("gate_chance"), "S1 无 gate_chance 硬门禁残留：" + name)
+		check(not text.contains("钩子线索"), "S1 无「钩子线索」元词汇：" + name)
+	var engine_text := str(files.get("mods/gensokyo_director/director_engine.gd", ""))
+	var notes_text := str(files.get("mods/gensokyo_director/notes.gd", ""))
+	var content_text := str(files.get("mods/gensokyo_director/director_content.gd", ""))
+	check(not engine_text.contains("hooks.size() - 16") and not engine_text.contains("\"low\": [8, 1]"), "S1 引擎不再复制窗口/PACE 常量")
+	check(engine_text.contains("Store.PACE") and engine_text.contains("Store.TIME_SLOTS") and engine_text.contains("Store.HOOK_WINDOW_SIZE"), "S1 引擎改用 Store 别名")
+	check(not engine_text.contains("affection_"), "S1 引擎无伪钩子静态 ID")
+	check(not notes_text.contains("const HEADER :=") and not notes_text.contains("const AFTER :=") and not notes_text.contains("const BUDGET := 650"), "S1 叙事模板与预算不再写死在 notes.gd")
+	check(not notes_text.contains("玩家") and not content_text.contains("玩家"), "S1 模板与内置卡不写「玩家」")
+	check(FileAccess.file_exists("res://" + TEMPLATE_PATH), "S1 叙事模板外置文件存在")
+	var tpl: Variant = JSON.parse_string(_read_norm("res://" + TEMPLATE_PATH))
+	check(tpl is Dictionary and tpl.get("header") is String and (tpl.get("soft_moves") as Array).size() >= 4, "S1 叙事模板含头部与门外征兆")
+	var pick := {"cid": REIMU, "name": "灵梦", "tone": "熟人", "negative": false, "presence": "local",
+		"card": {"id": "vocab_probe", "type": "visitor_arrival", "director_note": "{char_name}递来一封信。{hook_summary}她等在原地。", "appointment": true}, "budget": 5.0}
+	var payload := Notes.compose({}, pick, ["雾雨魔理沙"], {REIMU: "灵梦"}, {"time_slot": "morning", "indoor_state": "outdoor", "day": DAY, "world_hook": "东边的钟响过一声。", "taste_hook": "檐下飘着茶香。"})
+	var text_all := JSON.stringify(payload.get("payload", {}))
+	for banned: String in ["玩家", "钩子线索", "visitor_arrival", "untracked_promise"]:
+		check(not text_all.contains(banned), "S2 注入正文零元词汇：" + banned)
+	var soft := Notes.compose({}, pick.merged({"soft_move": true}, true), [], {}, {})
+	check(not JSON.stringify(soft.get("payload", {})).contains("玩家") and not JSON.stringify(soft.get("payload", {})).contains("钩子线索"), "S2 亲密回合模板零元词汇")
+	var sim_a := _sim_run("sim_a", 900)
+	var sim_b := _sim_run("sim_b", 900)
+	var sig_n: int = int(sim_a.sig)
+	var turn: int = (sim_a.seq as Array).size()
+	check(turn == 900, "S3 300 天 × 3 回合全部返回分层")
+	check(sig_n > 0 and int(sim_a.amb) > 0, "S3 300 天模拟同时出现专属与日常")
+	check(int(sim_a.max_amb_day) <= 2, "S3 每日日常次数不超 medium 上限")
+	check(sim_a.seq == sim_b.seq, "S3 相同世界状态两次模拟逐回合一致")
+	check((sim_a.bucket as Dictionary).records.size() == int(sim_a.sig) + int(sim_a.amb) + int(turn / 3.0), "S3 记录数与实际命中/离场回合一致")
+	var pity_base := _pity_hits(0)
+	var pity_high := _pity_hits(30)
+	check(pity_high > pity_base + 2 and pity_high >= 9, "S4 连空 30 次后空签权重衰减显著提高命中")
+	var st := fresh_store("miss_trim")
+	var mb := empty_bucket()
+	mb["track_b_miss"] = {"streak": 6, "stamp": {"total_mins": DAY * 1440 + 480, "hist_len": 5}}
+	check(Store.track_b_miss_streak(mb) == 6, "S4 空签连击读取")
+	st.trim(mb, DAY * 1440 + 470, 5)
+	check(Store.track_b_miss_streak(mb) == 0, "S4 回档后空签连击清零")
+	scene(failures == before, "S1-S4", "SSOT/零元词汇/300 日模拟/空签保底与回档",
+		"静态扫描 10 脚本 + 模板注入 + 900 回合双跑 + 12 seed 保底对比 + SL 回退",
+		"files=%d turns=%d sim_sig=%d sim_amb=%d max_day_amb=%d pity=%d/%d" % [files.size(), turn, sig_n, int(sim_a.amb), int(sim_a.max_amb_day), pity_high, pity_base])
+	group("S1-S4 v1.4-r3 根治项专项验收")
+
 func run() -> void:
 	suite_dir = "res://build/v1_4_r1_r6/%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	OS.add_logger(diagnostics)
@@ -2003,6 +2136,7 @@ func run() -> void:
 	_r4()
 	_r5()
 	_b1()
+	_r7()
 	_r6()
 	check(diagnostics.errors == 0, "运行期零引擎/脚本错误")
 	OS.remove_logger(diagnostics)

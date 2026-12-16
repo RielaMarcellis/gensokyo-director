@@ -2,6 +2,7 @@ extends RefCounted
 ## 只收快照、只返回值。无需节点、单例、文件或系统时钟；随机流属于本次调用。
 
 const Content = preload("res://mods/gensokyo_director/director_content.gd")
+const Store = preload("res://mods/gensokyo_director/store.gd")
 ##
 ## v1.1 抽签管线（顺序即公式；gensokyo_director_card_tester.py 逐行复刻，改这里必须同步改那里）：
 ##   ① 硬排除（权重置 0）：卡停用 / time_slots / 卡冷却 / locations / 角色 enabled=false /
@@ -28,28 +29,29 @@ const Content = preload("res://mods/gensokyo_director/director_content.gd")
 ##   M3 饮食卡在异变高危期（stage ≥ suppress_stage）或负好感时 × suppress_mult（在 M_world 钳制之外）
 
 const VERSION := "1.2-ux"
+## 节奏/权重/提示参数唯一真源在 store.gd；这里只保留只读引用，严禁再写死副本。
 ## [退场后有效空闲回合, 每日上限]。空闲回合计数规则见 idle_next()。
-const PACE := {"low": [8, 1], "medium": [5, 2], "high": [3, 3]}
+const PACE := Store.PACE
 ## v1.2 UX：频率档位的外门系数（乘在 P_roll 上后钳到 1）。未知档位或旧调用方不传频率时按 1.0。
 ## medium = 1.0 是校准锚点（v1.1 的五场景单抽率、medium 日均 / 首次 / 二次回合全部按它标定，不动）；
 ## high 1.25：「理想化校准 high 日均 ≤ 2.95、退场→下一位 6~8 回合」两条既有硬指标下留 0.02 余量的取值（1.35 时日均 2.955 越线）。
 ## 注意：本字面量须保持 JSON 兼容，card_tester.py 会直接解析比对。
 const GATE_MULT := {"low": 0.85, "medium": 1.0, "high": 1.25}
 ## 跨天重置后的空闲回合初值：中频(5)/高频(3)醒来即解封，低频(8)保留 3 回合早上缓冲避免唯一 1 次全挤在清晨。
-const NEW_DAY_IDLE := 5
-const CHAR_COOLDOWN := 180
+const NEW_DAY_IDLE := Store.NEW_DAY_IDLE
+const CHAR_COOLDOWN := Store.CHAR_COOLDOWN
 const DELTA := 10.0
 const STREAK_DECAY := 0.65
 const ROAM_MULT := 2.0
 ## 固定底噪空签权重（拟合定稿值，允许区间 24 ~ 60；events.pool.w_floor 可覆写）。
-const W_FLOOR := 40.0
+const W_FLOOR := Store.W_FLOOR
 ## 开局破冰（仅公共区）：已相识人数少时放宽生面孔封顶系数，随熟人数线性衰减，≥ EARLY_KNOWN_THRESHOLD 人归零。
 ## 私室 / 自家主卧 / 浴池 / 私汤一律不加成，避免开局把陌生人送进卧室或私汤。
 ## 实际封顶 = stranger_cap + EARLY_STRANGER_BONUS × clamp(1 - 熟人数 / EARLY_KNOWN_THRESHOLD, 0, 1)
 const EARLY_KNOWN_THRESHOLD := 12.0
 const EARLY_STRANGER_BONUS := 1.2
 const DEFAULT_GENDER := "female"
-const TIME_SLOTS := ["morning", "noon", "afternoon", "evening", "night"]
+const TIME_SLOTS := Store.TIME_SLOTS
 ## 场景 × 关系乘子。quiet 为外门安静度；owner/circle 只在 other_private 判出，其余场景填同档熟人值占位。
 ## 拟合定稿：home_bedroom 普通熟人 0.6 → 0.4（late 档伴侣+高好感熟人须占主导；与 private_bath 熟人档同值）。
 ## 注意：本字面量须保持 JSON 兼容（键加引号、无尾逗号、无注释），card_tester.py 会直接解析比对。
@@ -97,7 +99,8 @@ static func _reactive_cfg(options: Dictionary) -> Dictionary:
 	return d
 
 static func _track_b_cfg(options: Dictionary) -> Dictionary:
-	var d := {"min_global_idle": 2, "revisit_away_turns": 3, "gate_chance": 0.80,
+	var d := {"min_global_idle": 2, "revisit_away_turns": 3,
+		"nothing_weight": 120.0, "rest_mult": 2.0, "pity_div": 1.35, "nothing_weight_floor": 10.0,
 		"rarity_weights": {"common": 25.0, "uncommon": 40.0, "rare": 60.0, "landmark": 85.0},
 		"cadence_cooldown_mins": {"short": 720, "medium": 1440, "long": 2880, "once": 0}}
 	var raw: Variant = options.get("track_b")
@@ -106,9 +109,14 @@ static func _track_b_cfg(options: Dictionary) -> Dictionary:
 			var v: Variant = raw.get(k)
 			if _num(v) and float(v) == floor(float(v)) and float(v) >= 0.0:
 				d[k] = int(v)
-		var g: Variant = raw.get("gate_chance")
-		if _num(g):
-			d.gate_chance = clampf(float(g), 0.0, 1.0)
+		for k: String in ["nothing_weight", "nothing_weight_floor"]:
+			var v: Variant = raw.get(k)
+			if _num(v) and float(v) >= 0.0:
+				d[k] = float(v)
+		for k: String in ["rest_mult", "pity_div"]:
+			var v: Variant = raw.get(k)
+			if _num(v) and float(v) >= 1.0:
+				d[k] = float(v)
 		var rw: Variant = raw.get("rarity_weights")
 		if rw is Dictionary:
 			for tier: String in d.rarity_weights:
@@ -182,7 +190,7 @@ static func tone(known: bool, affection: float, memos: int, deep: int) -> String
 
 static func stay_budget(base_value: float, trait_mult: float, relation: String) -> float:
 	var mult := 1.3 if relation == "熟人" else 0.7 if relation == "生面孔" else 1.0
-	return clampf(base_value * trait_mult * mult, 2.0, 8.0)
+	return clampf(base_value * trait_mult * mult, Store.STAY_BUDGET["min"], Store.STAY_BUDGET["max"])
 
 static func leave_probability(turns: int, budget: float) -> float:
 	if turns <= 2:
@@ -211,13 +219,14 @@ static func _bounded(text: String, id: String) -> bool:
 		pos = text.find(id, end)
 	return false
 
-static func hook_bonuses(hooks: Variant, people: Dictionary) -> Dictionary:
+static func hook_bonuses(hooks: Variant, people: Dictionary, window: int = -1) -> Dictionary:
 	var scores := {}
 	if not hooks is Array or hooks.is_empty():
 		return scores
+	var span: int = window if window > 0 else Store.HOOK_WINDOW_SIZE
 	var unique := {}
 	var closed := {}
-	for raw: Variant in hooks.slice(maxi(0, hooks.size() - 16)):
+	for raw: Variant in hooks.slice(maxi(0, hooks.size() - span)):
 		if not raw is String:
 			continue
 		var text: String = raw.strip_edges().to_lower().replace("\t", " ")
@@ -598,13 +607,14 @@ static func _stamp_future(stamp: Dictionary, total: int, hist: int) -> bool:
 	var tm: int = int(stamp.get("total_mins", 0))
 	return tm > total or (tm == total and int(stamp.get("hist_len", 0)) > hist)
 
-static func _promise_entries(hooks: Variant, people: Dictionary) -> Array:
+static func _promise_entries(hooks: Variant, people: Dictionary, window: int = -1) -> Array:
 	var out: Array = []
 	if not hooks is Array or hooks.is_empty():
 		return out
+	var span: int = window if window > 0 else Store.HOOK_WINDOW_SIZE
 	var unique := {}
 	var closed := {}
-	for raw: Variant in hooks.slice(maxi(0, hooks.size() - 16)):
+	for raw: Variant in hooks.slice(maxi(0, hooks.size() - span)):
 		if not raw is String:
 			continue
 		var original: String = str(raw).strip_edges()
@@ -644,53 +654,40 @@ static func _promise_entries(hooks: Variant, people: Dictionary) -> Array:
 			if not owner.is_empty():
 				hits[owner] = true
 		for cid: String in hits:
-			var summary: String = str(unique[item]).strip_edges()
-			if summary.length() > 70:
-				summary = summary.left(70)
+			var summary: String = Store.smart_truncate(str(unique[item]), Store.PROMPT_LIMITS.hook_max)
 			out.append({"hook_id": "memory_" + (item + "|" + cid).md5_text().left(24), "char_id": cid,
 				"types": ["memory_hook", "promise"], "summary": summary, "source": "memory", "is_promise": true})
 	return out
 
-## 统一信号池：聚合 (a) 原生 memory_hooks 未履约 (b) affection <= -1 (c) 外部只读信箱。
+## 统一信号池：聚合 (a) 原生 memory_hooks 未履约 (b) 外部只读信箱。
+## 好感度是持续状态而非瞬时事件，绝不进入本池（负好感交给 ambient 状态卡按冷却反复驱动）。
 ## consumed_hooks 损坏时整池返回空（fail-closed，所有钩子 pending 拦截）。
-static func hook_bus(s: Dictionary, b: Dictionary, _options: Dictionary = {}) -> Array:
+static func hook_bus(s: Dictionary, b: Dictionary, options: Dictionary = {}) -> Array:
 	if b.get("consumed_hooks_corrupt", false) == true or s.get("consumed_hooks_corrupt", false) == true:
 		return []
 	var people: Dictionary = _dict(s.get("people"))
 	var consumed: Dictionary = _dict(b.get("consumed_hooks"))
+	var window: int = int(options.get("hook_window_size", 0)) if _num(options.get("hook_window_size", 0)) else -1
 	var out: Array = []
-	for entry: Variant in _promise_entries(s.get("hooks"), people):
+	for entry: Variant in _promise_entries(s.get("hooks"), people, window):
 		var ed := _dict(entry)
 		if not consumed.has(_s(ed.get("hook_id"))):
 			out.append(ed)
-	var ids: Array = people.keys()
-	ids.sort()
-	for key: Variant in ids:
-		var cid := _s(key)
-		if cid.is_empty():
-			continue
-		var hid := "affection_" + cid
-		if consumed.has(hid):
-			continue
-		var p := _dict(people[key])
-		var aff: Variant = p.get("affection", 0.0)
-		if _num(aff) and float(aff) <= -1.0:
-			var nm: String = _s(p.get("name"))
-			if nm.is_empty():
-				nm = cid
-			out.append({"hook_id": hid, "char_id": cid, "types": ["affection", "negative_affection"],
-				"summary": "%s对玩家心存芥蒂，态度冷淡，像在等一个说法。" % nm, "source": "affection", "is_promise": false})
 	var day: int = int(s.get("day", 0)) if _num(s.get("day", 0)) else 0
-	var hist: int = int(s.get("hist", 0)) if _num(s.get("hist", 0)) else 0
+	var total: int = int(s.get("total", -1)) if _num(s.get("total", -1)) else -1
 	for raw: Variant in _list(s.get("external_hooks")):
 		var h := _dict(raw)
 		var hook_id := _s(h.get("hook_id"))
 		var char_id := _s(h.get("char_id"))
 		if hook_id.is_empty() or not Content.identifier(char_id) or not people.has(char_id):
 			continue
-		if not _num(h.get("expires_day")) or not _num(h.get("hist_len")):
+		if not _num(h.get("expires_day")) or not _num(h.get("source_day")):
 			continue
-		if int(h.expires_day) < day or int(h.hist_len) > hist:
+		if int(h.expires_day) < day or int(h.source_day) > day:
+			continue
+		# v1.4-r3：只校全局世界时间；跨房间局部 hist_len 不再参与，避免 80 > 3 误杀。
+		var src_total: Variant = h.get("source_total_mins")
+		if _num(src_total) and int(src_total) >= 0 and total >= 0 and int(src_total) > total:
 			continue
 		if consumed.has(hook_id):
 			continue
@@ -802,18 +799,19 @@ static func _weighted_pick(rows: Array, s: Dictionary, stream: String) -> Dictio
 		idx = 0
 	return sorted[idx]
 
-static func _inject_hook(row: Dictionary, summary: String) -> Dictionary:
+static func _inject_hook(row: Dictionary, summary: String, options: Dictionary = {}) -> Dictionary:
 	var out: Dictionary = row.duplicate()
 	var card: Dictionary = _dict(row.get("card")).duplicate(true)
 	var note: String = _s(card.get("director_note"))
-	var clean: String = summary.strip_edges().replace("{", "").replace("}", "")
-	if clean.length() > 70:
-		clean = clean.left(70)
-	# v1.4 P1：卡面显式写 {hook_summary} 时原位替换；否则保持末尾追加「钩子线索」旧行为。
+	var limits := _dict(options.get("prompt_limits"))
+	var hook_max: int = int(limits.get("hook_max", Store.PROMPT_LIMITS.hook_max)) if _num(limits.get("hook_max", Store.PROMPT_LIMITS.hook_max)) else Store.PROMPT_LIMITS.hook_max
+	var label: String = _s(limits.get("hook_label"))
+	var clean: String = Store.smart_truncate(_s(summary).replace("{", "").replace("}", ""), hook_max)
+	# v1.4-r3：摘要为空时整行省略；显式占位符原位替换，否则追加一句自然提示（不再输出元词汇前缀）。
 	if note.contains("{hook_summary}"):
 		note = note.replace("{hook_summary}", clean)
 	elif not clean.is_empty():
-		var line: String = "钩子线索：" + clean
+		var line: String = label + clean
 		var last_ch: String = line.right(1)
 		if last_ch not in ["。", "！", "？", "!", "?", "…", "."]:
 			line += "。"
@@ -1051,7 +1049,7 @@ static func plan_turn(s: Dictionary, b: Dictionary, events: Dictionary, options:
 	if not reactive.is_empty():
 		var chosen := _weighted_pick(reactive, s, "reactive_draw")
 		if not chosen.is_empty():
-			var pick := _inject_hook(chosen, _s(chosen.get("hook_summary")))
+			var pick := _inject_hook(chosen, _s(chosen.get("hook_summary")), options)
 			return {"layer": "reactive", "pick": pick, "rows": reactive,
 				"hook_id": _s(pick.get("hook_id")), "hook_summary": _s(pick.get("hook_summary")), "hook_source": _s(pick.get("hook_source"))}
 	if forced and _s(req_card.get("track")) != "signature":
@@ -1075,21 +1073,37 @@ static func plan_turn(s: Dictionary, b: Dictionary, events: Dictionary, options:
 		return {"layer": "blocked", "reason": "track_b_buffer"}
 	if _signature_residence_locked(s, b, options):
 		return {"layer": "ambient"}
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_for(s)
-	rng.state = rng.state ^ hash("track_b_gate")
-	if rng.randf() >= float(tb.get("gate_chance", 0.8)):
+	# v1.4-r3 CK3 标准单池空签槽：nothing 与全部合格 signature 同池加权一次性抽取。
+	var sum_w := 0.0
+	for row: Dictionary in sig_rows:
+		sum_w += maxf(float(row.get("weight", 0.0)), 0.0)
+	if sum_w <= 0.0:
 		return {"layer": "ambient"}
-	var sig_pick := _weighted_pick(sig_rows, s, "track_b_draw")
-	if sig_pick.is_empty():
-		return {"layer": "ambient"}
-	return {"layer": "signature", "pick": sig_pick, "rows": sig_rows}
+	var streak: int = Store.track_b_miss_streak(b)
+	var records: Array = _list(b.get("records"))
+	var just_hit: bool = not records.is_empty() and _s(_dict(records.back()).get("track")) == "signature"
+	var w0: float = float(tb.get("nothing_weight", 120.0))
+	var w_nothing: float = w0 * float(tb.get("rest_mult", 2.0)) if just_hit else maxf(
+		float(tb.get("nothing_weight_floor", 10.0)), w0 / pow(maxf(float(tb.get("pity_div", 1.35)), 1.0001), float(streak)))
+	var rows: Array = sig_rows.duplicate()
+	rows.append({"card": {"id": "nothing"}, "cid": "", "hook_id": "", "weight": w_nothing, "nothing": true})
+	var picked := _weighted_pick(rows, s, "track_b_draw")
+	if picked.is_empty() or picked.get("nothing", false) == true:
+		b["track_b_miss"] = {"streak": streak + 1, "stamp": _miss_stamp(s)}
+		return {"layer": "ambient", "miss_streak": streak + 1}
+	if b.has("track_b_miss"):
+		b.erase("track_b_miss")
+	return {"layer": "signature", "pick": picked, "rows": sig_rows}
+
+static func _miss_stamp(s: Dictionary) -> Dictionary:
+	return {"total_mins": int(s.get("total", 0)) if _num(s.get("total", 0)) else 0,
+		"hist_len": int(s.get("hist", 0)) if _num(s.get("hist", 0)) else 0}
 
 static func pick_from_rows(rows: Array, s: Dictionary, stream: String) -> Dictionary:
 	return _weighted_pick(rows, s, stream)
 
-static func inject_hook(row: Dictionary, summary: String) -> Dictionary:
-	return _inject_hook(row, summary)
+static func inject_hook(row: Dictionary, summary: String, options: Dictionary = {}) -> Dictionary:
+	return _inject_hook(row, summary, options)
 
 static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary, genders: Array, bus: Variant = null) -> String:
 	var cond: Dictionary = card.when

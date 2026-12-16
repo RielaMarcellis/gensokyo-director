@@ -4,7 +4,8 @@ extends RefCounted
 const EVENTS := "gensokyo_director_events.json"
 const CHARACTERS := "gensokyo_director_characters.json"
 const PACKS_DIR := "user://mods/gensokyo_director_packs"
-const TIME_SLOTS := ["morning", "noon", "afternoon", "evening", "night"]
+const Store = preload("res://mods/gensokyo_director/store.gd")
+const TIME_SLOTS := Store.TIME_SLOTS
 ## v1.2 M1：GameState.SEASONS 的四季名（SPEC 已验）。when.seasons 为硬门控；卡面 season_affinity 为软偏好。
 const SEASONS := ["盛夏", "深秋", "寒冬", "早春"]
 ## v1.4：when 白名单与 Track B 专属卡字段/档位枚举。
@@ -21,11 +22,11 @@ const CARDS := [
 	{"id": "aya_interview", "title": "风里的速记本", "base_turns": 3, "when": {"ids": ["char_aya_th09"]},
 		"director_note": "{char_name}用扇骨压住翻飞的速记页，想把眼前的一件小事问清楚。让她先问一个主角确实能回答的问题。"},
 	{"id": "market_bell", "title": "隔街收摊铃", "type": "offstage", "appointment": true,
-		"director_note": "第一声铃清楚，第二声已经散在街声里。有人听见集市快收摊了；去不去、要不要改天再来，留给玩家。"},
-	{"id": "borrow_a_cup", "title": "借个杯子", "director_note": "{char_name}提着一小包茶叶，却少带了一个杯子。让她从借杯这件小事开口，不预设玩家一定愿意留她喝茶。"},
+		"director_note": "第一声铃清楚，第二声已经散在街声里。有人听见集市快收摊了；去不去、要不要改天再来，留给你。"},
+	{"id": "borrow_a_cup", "title": "借个杯子", "director_note": "{char_name}提着一小包茶叶，却少带了一个杯子。让她从借杯这件小事开口，不预设你一定愿意留她喝茶。"},
 	{"id": "return_message", "title": "顺路带话", "base_turns": 2, "appointment": true,
 		"weight_modifiers": [{"if_tag": "正事", "op": "add", "val": 5}],
-		"director_note": "{char_name}路过时稍停一步，捎来一句与此地日常有关的口信。不虚构旧约，不替玩家答应新的差事。"},
+		"director_note": "{char_name}路过时稍停一步，捎来一句与此地日常有关的口信。不虚构旧约，不替你答应新的差事。"},
 ]
 const TRAITS := {"忙碌": 0.7, "正事": 0.7, "爱热闹": 1.5}
 const EXCEPTIONS := {

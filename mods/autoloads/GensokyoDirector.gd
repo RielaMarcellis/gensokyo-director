@@ -926,7 +926,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 			if next_row.is_empty():
 				break
 			if layer == "reactive":
-				next_row = Rules.inject_hook(next_row, str(next_row.get("hook_summary", "")))
+				next_row = Rules.inject_hook(next_row, str(next_row.get("hook_summary", "")), cfg)
 			pick = next_row
 	trace.arrival = " | ".join(diagnostics)
 	if not pick.is_empty():

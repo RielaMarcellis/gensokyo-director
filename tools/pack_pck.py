@@ -15,8 +15,11 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = Path("dist/gensokyo_director.pck")
 OUTPUT_LITE = Path("dist/gensokyo_director_lite.pck")
 DEFAULTS_PREFIX = "mods/gensokyo_director/defaults/"
+# 叙事模板属运行时必需资源，两个变体都收（不属于「内置公开卡表」，lite 也允许）。
+TEMPLATE_FILE = "mods/gensokyo_director/defaults/narrative_templates.json"
 # 显式清单：即使 mods/ 内有临时 .gd，也不能混入成品包。
 FILES = (
+    TEMPLATE_FILE,
     "mods/autoloads/GensokyoDirector.gd",
     "mods/gensokyo_director/director_content.gd",
     "mods/gensokyo_director/director_engine.gd",
@@ -112,6 +115,10 @@ def _verify_payload_semantics(target: str, text: str, variant: str) -> None:
         meta = json.loads(text)
         if meta.get("id") != "GensokyoDirector" or meta.get("version") != "1.2.2":
             raise ValueError(f"modmeta/mod.json 元数据不符：{meta.get('id')}@{meta.get('version')}")
+    elif target == TEMPLATE_FILE:
+        doc = json.loads(text)
+        if not isinstance(doc, dict) or not isinstance(doc.get("header"), str) or not isinstance(doc.get("tones"), dict):
+            raise ValueError("叙事模板文件结构异常")
     elif target == "mods/gensokyo_director/defaults/gensokyo_director_characters.json":
         if variant != "full":
             raise ValueError("非完整版不应包含 defaults 角色表")
@@ -145,7 +152,7 @@ def verify(raw: bytes, expected: dict[str, bytes], variant: str = "full") -> Non
     cursor = base
     seen_defaults: list[str] = []
     for target, source in expected.items():
-        if variant == "lite" and target.startswith(DEFAULTS_PREFIX):
+        if variant == "lite" and target.startswith(DEFAULTS_PREFIX) and target != TEMPLATE_FILE:
             raise ValueError(f"纯净轻量版禁止打入内置默认包：{target}")
         length, = unpack("<I")
         path = index.read(length)
@@ -162,7 +169,7 @@ def verify(raw: bytes, expected: dict[str, bytes], variant: str = "full") -> Non
         if any(pattern.search(data) for pattern in privacy):
             raise ValueError(f"隐私检测命中：{target}（不回显内容）")
         _verify_payload_semantics(target, text, variant)
-        if target.startswith(DEFAULTS_PREFIX):
+        if target in DEFAULT_PACK_FILES:
             seen_defaults.append(target)
         print(f"  {target} ({size} bytes)")
         cursor += size

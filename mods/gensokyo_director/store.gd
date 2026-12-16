@@ -12,6 +12,18 @@ const LOG_LIMIT: int = 64 * 1024
 # 只用来读 v1.0 的旧分钟账，不参与新抽签。
 const LEGACY_SPANS := {360:8, 180:5, 90:3}
 
+## v1.4-engine-r3 配置单一真源（SSOT）：以下调参/限幅常量只在本文件定义，其余脚本只引用不复制。
+## PACE：[退场后有效空闲回合, 每日上限]；与 OPTION_DEFAULTS.pace_presets 保持同值（后者供玩家手写覆写）。
+const PACE := {"low": [8, 1], "medium": [5, 2], "high": [3, 3]}
+const NEW_DAY_IDLE := 5
+const CHAR_COOLDOWN := 180
+const W_FLOOR := 40.0
+const TIME_SLOTS := ["morning", "noon", "afternoon", "evening", "night"]
+const STAY_BUDGET := {"min": 2.0, "max": 8.0}
+const HOOK_WINDOW_SIZE := 16
+const PROMPT_LIMITS := {"budget": 650, "hook_max": 70, "arrival_max": 35}
+const CLAUSE_MARKS := "。！？；，、,.!?;…"
+
 ## v1.2 UX：crowd_limit_total = 舞台总立绘硬上限（含主角与同行）；arrival_draw = 到达新地点的回合允许抽签（false 回退旧行为）。
 ## v1.2 Phase 1A 配置默认值（单一真相源）。只能在 gensokyo_director_config.json 的 options 里手写，面板不显示。
 ## 逐键安全回退：缺键、类型或范围不符只回退该键；导演从不把这些键写回玩家文件（见 save_options）。
@@ -26,13 +38,36 @@ const OPTION_DEFAULTS := {
 	"signature_enabled": true,
 	"custom_daily_cap": 0,
 	"custom_idle_turns": 0,
+	"pace_presets": {
+		"low": [8, 1],
+		"medium": [5, 2],
+		"high": [3, 3]
+	},
+	"time_slots": ["morning", "noon", "afternoon", "evening", "night"],
+	"stay_budget": {
+		"min": 2,
+		"max": 8
+	},
+	"hook_window_size": 16,
+	"scoring_curves": {
+		"w_floor": 40.0
+	},
+	"prompt_limits": {
+		"budget": 650,
+		"hook_max": 70,
+		"arrival_max": 35,
+		"hook_label": ""
+	},
 	"reactive": {
 		"daily_cap": 1
 	},
 	"track_b": {
 		"min_global_idle": 2,
 		"revisit_away_turns": 3,
-		"gate_chance": 0.80,
+		"nothing_weight": 120.0,
+		"rest_mult": 2.0,
+		"pity_div": 1.35,
+		"nothing_weight_floor": 10.0,
 		"rarity_weights": {
 			"common": 25.0,
 			"uncommon": 40.0,
@@ -659,9 +694,14 @@ static func _coerce_track_b(raw: Variant) -> Dictionary:
 		var v: Variant = raw.get(key)
 		if _in(v, 0.0, 100.0) and float(v) == floor(float(v)):
 			d[key] = int(v)
-	var gate: Variant = raw.get("gate_chance")
-	if _in(gate, 0.0, 1.0):
-		d.gate_chance = float(gate)
+	for key: String in ["nothing_weight", "nothing_weight_floor"]:
+		var v: Variant = raw.get(key)
+		if _in(v, 0.0, 100000.0):
+			d[key] = float(v)
+	for key: String in ["rest_mult", "pity_div"]:
+		var v: Variant = raw.get(key)
+		if _in(v, 1.0, 10.0):
+			d[key] = float(v)
 	var rarity: Variant = raw.get("rarity_weights")
 	if rarity is Dictionary:
 		for tier: String in d.rarity_weights:
@@ -913,6 +953,9 @@ static func _rebuild(s: Dictionary) -> void:
 	elif not _consumed_valid(s.consumed_hooks):
 		s["consumed_hooks_corrupt"] = true
 		s["consumed_hooks"] = {}
+	var miss: Variant = s.get("track_b_miss")
+	if miss != null and not (miss is Dictionary and _whole(miss.get("streak")) and (miss.get("stamp", {}) is Dictionary)):
+		s["track_b_miss"] = {"streak": 0, "stamp": {}}
 
 static func _future(stamp: Dictionary, total: int, hist: int) -> bool:
 	# 对话条数按地点各自计数，换地点后会变短，只能在同一分钟内当作回档证据。
@@ -920,6 +963,27 @@ static func _future(stamp: Dictionary, total: int, hist: int) -> bool:
 
 static func _keep_ledger(st: Variant, total: int, hist: int) -> bool:
 	return st is Dictionary and not _future(st, total, hist)
+
+## v1.4-r3：signature 连续落空（CK3 保底）状态，随记录一起落盘，trim() 按全局时间回退。
+static func track_b_miss_streak(s: Dictionary) -> int:
+	var miss: Variant = s.get("track_b_miss")
+	return int(miss.streak) if miss is Dictionary and _whole(miss.get("streak")) else 0
+
+func mark_track_b_miss(s: Dictionary, streak: int, stamp: Dictionary) -> void:
+	s["track_b_miss"] = {"streak": maxi(0, streak), "stamp": _stamp_pair(stamp)}
+	dirty = true
+
+## 中文/英文标点边界智能截断：先回找最近标点，无标点才按字符上限截断，统一补中文省略号。
+static func smart_truncate(text: String, limit: int) -> String:
+	var clean: String = text.strip_edges()
+	if limit <= 0 or clean.length() <= limit:
+		return clean
+	var cut := -1
+	for i: int in range(mini(limit, clean.length()) - 1, -1, -1):
+		if CLAUSE_MARKS.contains(clean[i]):
+			cut = i
+			break
+	return (clean.left(limit) if cut < 0 else clean.left(cut + 1)) + "……"
 
 func trim(s: Dictionary, total: int, hist: int) -> void:
 	var past: Array = []
@@ -979,6 +1043,11 @@ func trim(s: Dictionary, total: int, hist: int) -> void:
 			if stamp is Dictionary and _future(stamp, total, hist):
 				consumed.erase(hook_id)
 				changed = true
+	# v1.4-r3 CK3 空签保底状态随 SL 回退：仅在本条连空戳之前读档才清零连击。
+	var miss: Variant = s.get("track_b_miss")
+	if miss is Dictionary and miss.get("stamp") is Dictionary and _future(miss.stamp, total, hist):
+		s["track_b_miss"] = {"streak": 0, "stamp": {}}
+		changed = true
 	if changed:
 		s.records = past
 		_rebuild(s)
@@ -1286,7 +1355,7 @@ func external_hooks() -> Array:
 			continue
 		var nums := {}
 		var ok := true
-		for k: String in ["source_day", "expires_day", "hist_len"]:
+		for k: String in ["source_day", "expires_day"]:
 			var v: Variant = raw.get(k)
 			if not _whole(v):
 				ok = false
@@ -1294,8 +1363,13 @@ func external_hooks() -> Array:
 			nums[k] = int(v)
 		if not ok:
 			continue
+		var total: Variant = raw.get("source_total_mins")
+		var hist: Variant = raw.get("hist_len")
+		var source_total: int = int(total) if _whole(total) else -1
+		var hist_len: int = int(hist) if _whole(hist) else 0
 		out.append({"hook_id": hook_id, "char_id": char_id, "type": kind, "summary": summary,
-			"source_day": nums.source_day, "expires_day": nums.expires_day, "hist_len": nums.hist_len})
+			"source_day": nums.source_day, "expires_day": nums.expires_day,
+			"source_total_mins": source_total, "hist_len": hist_len})
 	return out
 
 func log_turn(outcome: String, pool: Dictionary) -> void:
