@@ -6,6 +6,7 @@ const Rules = preload("res://mods/gensokyo_director/director_engine.gd")
 const STATE: String = "gensokyo_director_state.json"
 const CONFIG: String = "gensokyo_director_config.json"
 const LOGFILE: String = "gensokyo_director_debug.log"
+const EXTERNAL_HOOKS: String = "gensokyo_director_external_hooks.json"
 const DEFAULTS_DIR: String = "res://mods/gensokyo_director/defaults"
 const LOG_LIMIT: int = 64 * 1024
 # 只用来读 v1.0 的旧分钟账，不参与新抽签。
@@ -22,6 +23,29 @@ const OPTION_DEFAULTS := {
 	"crowd_limit_total": 6,
 	"allow_intimacy_visitor": false,
 	"arrival_draw": true,
+	"signature_enabled": true,
+	"custom_daily_cap": 0,
+	"custom_idle_turns": 0,
+	"reactive": {
+		"daily_cap": 1
+	},
+	"track_b": {
+		"min_global_idle": 2,
+		"revisit_away_turns": 3,
+		"gate_chance": 0.80,
+		"rarity_weights": {
+			"common": 25.0,
+			"uncommon": 40.0,
+			"rare": 60.0,
+			"landmark": 85.0
+		},
+		"cadence_cooldown_mins": {
+			"short": 720,
+			"medium": 1440,
+			"long": 2880,
+			"once": 0
+		}
+	},
 	"nodes": {
 		"human_village": {"access": "open", "max_tier": 5, "home_group": "village"},
 		"suzunaan": {"access": "open", "max_tier": 5, "home_group": "village"},
@@ -212,7 +236,8 @@ const OPTION_DEFAULTS := {
 	}
 }
 ## 整数配置的取值范围（闭区间）。
-const INT_RANGES := {"crowd_limit_public": [1, 20], "crowd_limit_private": [1, 20], "crowd_limit_total": [1, 20]}
+const INT_RANGES := {"crowd_limit_public": [1, 20], "crowd_limit_private": [1, 20], "crowd_limit_total": [1, 20],
+	"custom_daily_cap": [-1, 1000], "custom_idle_turns": [0, 1000]}
 const REMOTE_NUMBERS := {"b_base": [0.0, 1.0], "m_floor": [0.0, 1.0], "f_tags_min": [0.0, 10.0], "f_tags_max": [0.0, 10.0],
 	"cap_normal": [0.0, 0.95], "cap_incident": [0.0, 0.95], "related_mult": [0.0, 10.0]}
 const REASON_POOLS := ["normal", "incident", "related"]
@@ -427,6 +452,10 @@ static func coerce_option(key: String, fallback: Variant, value: Variant, values
 					return _coerce_block(value, OPTION_DEFAULTS.world, WORLD_NUMBERS, ["incident_card_tags"], ["incident_hooks"], ["rumor_prefix"])
 				"taste":
 					return _coerce_block(value, OPTION_DEFAULTS.taste, TASTE_NUMBERS, ["card_ids"], [], [])
+				"reactive":
+					return _coerce_reactive(value)
+				"track_b":
+					return _coerce_track_b(value)
 			return fallback.duplicate(true)
 	return fallback
 
@@ -613,6 +642,40 @@ static func _coerce_immersion(raw: Variant) -> Dictionary:
 			d[key] = words
 	return d
 
+static func _coerce_reactive(raw: Variant) -> Dictionary:
+	var d: Dictionary = OPTION_DEFAULTS.reactive.duplicate(true)
+	if not raw is Dictionary:
+		return d
+	var cap: Variant = raw.get("daily_cap")
+	if _in(cap, 0.0, 100.0) and float(cap) == floor(float(cap)):
+		d.daily_cap = int(cap)
+	return d
+
+static func _coerce_track_b(raw: Variant) -> Dictionary:
+	var d: Dictionary = OPTION_DEFAULTS.track_b.duplicate(true)
+	if not raw is Dictionary:
+		return d
+	for key: String in ["min_global_idle", "revisit_away_turns"]:
+		var v: Variant = raw.get(key)
+		if _in(v, 0.0, 100.0) and float(v) == floor(float(v)):
+			d[key] = int(v)
+	var gate: Variant = raw.get("gate_chance")
+	if _in(gate, 0.0, 1.0):
+		d.gate_chance = float(gate)
+	var rarity: Variant = raw.get("rarity_weights")
+	if rarity is Dictionary:
+		for tier: String in d.rarity_weights:
+			var v: Variant = rarity.get(tier)
+			if _in(v, 0.0, 1000.0):
+				d.rarity_weights[tier] = float(v)
+	var cadence: Variant = raw.get("cadence_cooldown_mins")
+	if cadence is Dictionary:
+		for tier: String in d.cadence_cooldown_mins:
+			var v: Variant = cadence.get(tier)
+			if _in(v, 0.0, 1000000.0) and float(v) == floor(float(v)):
+				d.cadence_cooldown_mins[tier] = int(v)
+	return d
+
 func save_options() -> bool:
 	var doc := _config_doc.duplicate(true)
 	var raw: Dictionary = doc.get("options", doc)
@@ -635,7 +698,7 @@ static func _stamp_ok(v: Variant) -> bool:
 	return v is Dictionary and _whole(v.get("total_mins")) and _whole(v.get("hist_len"))
 
 static func _valid_ticks(ticks: Variant, day: int) -> bool:
-	if not ticks is Array or ticks.size() > int(Rules.PACE.low[0]):
+	if not ticks is Array or ticks.size() > int(INT_RANGES["custom_idle_turns"][1]):
 		return false
 	return ticks.all(func(t: Variant) -> bool: return _stamp_ok(t) and floori(t.total_mins / 1440.0) == day)
 
@@ -669,7 +732,7 @@ static func _valid_slot(s: Variant) -> bool:
 		if has_clock and not _valid_ticks(r.get("idle_ticks"), int(r.day)):
 			return false
 		for field: String in ["idle_base", "idle_turns"]:
-			if r.has(field) and (not _whole(r[field]) or r[field] > int(Rules.PACE.low[0])):
+			if r.has(field) and (not _whole(r[field]) or r[field] > int(INT_RANGES["custom_idle_turns"][1])):
 				return false
 		if r.has("migration") and (not _stamp_ok(r.migration) or not r.has("next_eligible_total_mins") or not has_clock):
 			return false
@@ -744,9 +807,11 @@ func load_state() -> bool:
 	if stored is Dictionary:
 		worlds = stored
 		for s: Dictionary in worlds.values():
-			if not s.has("card_until") or not s.has("char_until"):
+			if not s.has("card_until") or not s.has("char_until") or not s.has("card_triggers") or not s.has("consumed_hooks"):
 				dirty = true
 			_rebuild(s)
+			if s.has("card_triggers_corrupt") or s.has("consumed_hooks_corrupt"):
+				dirty = true
 		return not dirty or flush()
 	log_line("state_rebuilt " + ("invalid" if exists else "missing"))
 	return flush()
@@ -759,10 +824,39 @@ func flush() -> bool:
 
 func slot(key: String) -> Dictionary:
 	if not worlds.has(key):
-		worlds[key] = {"records": [], "visitors": {}}
+		worlds[key] = {"records": [], "visitors": {}, "card_triggers": {}, "consumed_hooks": {}}
 		_rebuild(worlds[key])
 		dirty = true
 	return worlds[key]
+
+static func _triggers_valid(v: Variant) -> bool:
+	if not v is Dictionary:
+		return false
+	for key: Variant in v:
+		if not Content.identifier(key):
+			return false
+		var arr: Variant = v[key]
+		if not arr is Array:
+			return false
+		for st: Variant in arr:
+			if not _stamp_ok(st):
+				return false
+	return true
+
+static func _consumed_valid(v: Variant) -> bool:
+	if not v is Dictionary:
+		return false
+	for key: Variant in v:
+		if not key is String or key.is_empty() or key.length() > 128:
+			return false
+		if not _stamp_ok(v[key]):
+			return false
+	return true
+
+static func _stamp_pair(stamp: Dictionary) -> Dictionary:
+	var tm: int = int(stamp.get("total_mins", stamp.get("total", 0)))
+	var hl: int = int(stamp.get("hist_len", stamp.get("hist", 0)))
+	return {"total_mins": tm, "hist_len": hl}
 
 static func _rebuild(s: Dictionary) -> void:
 	var recent: Array[String] = []
@@ -784,10 +878,24 @@ static func _rebuild(s: Dictionary) -> void:
 	s.card_until = cards
 	s.char_until = people
 	s.remote_until = remote_until  # M2 远客冷却：由记录推出，读档裁剪后自动回滚。
+	# v1.4 永久账本：老存档缺字段补空；字段存在但格式非法则保留损坏标记（fail-closed 拦截限次卡与外部钩子）。
+	if not s.has("card_triggers"):
+		s["card_triggers"] = {}
+	elif not _triggers_valid(s.card_triggers):
+		s["card_triggers_corrupt"] = true
+		s["card_triggers"] = {}
+	if not s.has("consumed_hooks"):
+		s["consumed_hooks"] = {}
+	elif not _consumed_valid(s.consumed_hooks):
+		s["consumed_hooks_corrupt"] = true
+		s["consumed_hooks"] = {}
 
 static func _future(stamp: Dictionary, total: int, hist: int) -> bool:
 	# 对话条数按地点各自计数，换地点后会变短，只能在同一分钟内当作回档证据。
 	return stamp.total_mins > total or (stamp.total_mins == total and stamp.hist_len > hist)
+
+static func _keep_ledger(st: Variant, total: int, hist: int) -> bool:
+	return st is Dictionary and not _future(st, total, hist)
 
 func trim(s: Dictionary, total: int, hist: int) -> void:
 	var past: Array = []
@@ -826,6 +934,27 @@ func trim(s: Dictionary, total: int, hist: int) -> void:
 			if kept.size() != r.idle_ticks.size():
 				r.idle_ticks = kept
 				changed = true
+	# v1.4 永久账本同步 SL 回退：删除满足 _future 的时间戳，不留未来记录。
+	var triggers: Variant = s.get("card_triggers")
+	if triggers is Dictionary:
+		for card_id: String in triggers.keys():
+			var arr: Variant = triggers[card_id]
+			if not arr is Array:
+				continue
+			var kept: Array = arr.filter(func(t: Variant) -> bool: return _keep_ledger(t, total, hist))
+			if kept.size() != arr.size():
+				changed = true
+				if kept.is_empty():
+					triggers.erase(card_id)
+				else:
+					triggers[card_id] = kept
+	var consumed: Variant = s.get("consumed_hooks")
+	if consumed is Dictionary:
+		for hook_id: String in consumed.keys():
+			var stamp: Variant = consumed[hook_id]
+			if stamp is Dictionary and _future(stamp, total, hist):
+				consumed.erase(hook_id)
+				changed = true
 	if changed:
 		s.records = past
 		_rebuild(s)
@@ -860,10 +989,30 @@ func void_pending(s: Dictionary, cid: String) -> bool:
 			continue
 		if r.get("pending", false) != true or r.has("opened"):
 			return false
+		var removed: Dictionary = r
 		s.records.remove_at(i)
 		var visitors: Variant = s.get("visitors")
 		if visitors is Dictionary:
 			visitors.erase(cid)
+		# v1.4 永久账本同步撤回：回退该记录写入的 card_triggers 与 consumed_hooks，驻留锁与当日次数由 records 自然恢复。
+		var pair: Dictionary = _stamp_pair(removed)
+		var triggers: Variant = s.get("card_triggers")
+		if triggers is Dictionary and removed.get("card") is String:
+			var card_id: String = removed.card
+			var arr: Variant = triggers.get(card_id)
+			if arr is Array:
+				for j: int in range(arr.size() - 1, -1, -1):
+					if arr[j] is Dictionary and int(arr[j].total_mins) == int(pair.total_mins) and int(arr[j].hist_len) == int(pair.hist_len):
+						arr.remove_at(j)
+						break
+				if arr.is_empty():
+					triggers.erase(card_id)
+		var consumed: Variant = s.get("consumed_hooks")
+		if consumed is Dictionary and removed.get("hook_id") is String and not str(removed.hook_id).is_empty():
+			var hook_id: String = removed.hook_id
+			var stamp: Variant = consumed.get(hook_id)
+			if stamp is Dictionary and int(stamp.total_mins) == int(pair.total_mins) and int(stamp.hist_len) == int(pair.hist_len):
+				consumed.erase(hook_id)
 		_rebuild(s)
 		dirty = true
 		return true
@@ -879,7 +1028,7 @@ func close_visit(s: Dictionary, cid: String, stamp: Dictionary) -> void:
 static func today(s: Dictionary, day: int) -> int:
 	var count: int = 0
 	for r: Dictionary in s.records:
-		if int(r.day) == day:
+		if int(r.day) == day and r.get("track", "ambient") == "ambient":
 			count += 1
 	return count
 
@@ -907,7 +1056,11 @@ static func idle_count(s: Dictionary, day: int, total: int, frequency: String) -
 	return threshold - ceili(threshold * clampf(float(r.next_eligible_total_mins - total) / span, 0.0, 1.0))
 
 static func _stamp(s: Dictionary) -> Dictionary:
-	return {"total_mins":s.total, "hist_len":s.hist}
+	var out := {"total_mins":s.total, "hist_len":s.hist}
+	# v1.4 移动轨迹：带地点的时间戳用于判断“离开当前地点满 N 回合再回”的驻留锁解除。
+	if s.get("location") is String and not str(s.location).is_empty():
+		out["location"] = s.location
+	return out
 
 func migrate_clock(s: Dictionary, stamp: Dictionary, frequency: String) -> void:
 	if s.records.is_empty():
@@ -922,8 +1075,12 @@ func migrate_clock(s: Dictionary, stamp: Dictionary, frequency: String) -> void:
 	dirty = true
 
 func tick_idle(s: Dictionary, stamp: Dictionary, idle: int) -> bool:
-	# 达到最长门槛后，再写空闲戳不会改变任何档位的门控或回档结果。
-	if Rules.idle_next(idle, "idle") > int(Rules.PACE.low[0]):
+	# 达到最长门槛后，再写空闲戳不会改变任何档位的门控或回档结果；自定义空闲间隔可高于预设上限。
+	var cap: int = int(Rules.PACE.low[0])
+	var ci: Variant = options.get("custom_idle_turns", 0)
+	if (ci is int or ci is float) and is_finite(float(ci)) and int(ci) > cap:
+		cap = int(ci)
+	if Rules.idle_next(idle, "idle") > cap:
 		return true
 	var opening: bool = s.records.is_empty() or int(s.records.back().day) != stamp.day
 	var ticks: Array
@@ -995,9 +1152,29 @@ func presented(s: Dictionary, stamp: Dictionary, note: Dictionary) -> void:
 
 func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, idle: int, sources: Dictionary) -> bool:
 	var cid: String = pick.cid
-	s.records.append({"total_mins": stamp.total, "hist_len": stamp.hist, "day": stamp.day,
-		"card": pick.card.id, "cid": cid, "idle_base":Rules.idle_next(idle, "triggered"), "idle_ticks":[],
-		"card_until": stamp.total + int(pick.card.cooldown_mins)})
+	var card_id: String = str(pick.card.id)
+	var track: String = "ambient"
+	if pick.get("track") is String and not str(pick.track).is_empty():
+		track = str(pick.track)
+	var location: String = ""
+	if stamp.get("location") is String:
+		location = str(stamp.location)
+	elif pick.get("location") is String:
+		location = str(pick.location)
+	var hook_id: String = ""
+	if pick.get("hook_id") is String and not str(pick.hook_id).is_empty():
+		hook_id = str(pick.hook_id)
+	var cooldown_v: Variant = pick.get("cooldown_mins", pick.card.get("cooldown_mins", 0))
+	var cooldown: int = 0
+	if (cooldown_v is int or cooldown_v is float) and is_finite(float(cooldown_v)):
+		cooldown = int(cooldown_v)
+	var rec := {"total_mins": stamp.total, "hist_len": stamp.hist, "day": stamp.day,
+		"card": card_id, "cid": cid, "track": track, "location": location,
+		"idle_base": Rules.idle_next(idle, "triggered"), "idle_ticks": [],
+		"card_until": int(stamp.total) + cooldown}
+	if not hook_id.is_empty():
+		rec["hook_id"] = hook_id
+	s.records.append(rec)
 	if not cid.is_empty():
 		s.records.back()["presence"] = s.visitors[cid]
 		s.records.back()["pending"] = true
@@ -1007,12 +1184,87 @@ func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, idle: int, sourc
 		if pick.get("remote", false) == true:
 			s.records.back()["remote"] = true
 			s.records.back()["remote_until"] = stamp.total + maxi(0, int(pick.get("remote_cooldown_mins", 0)))
+	# v1.4 永久账本：card_triggers 永不被长度窗口裁剪；consumed_hooks 记录已消费钩子（含外部信箱与单次钩子）。
+	var pair: Dictionary = _stamp_pair(stamp)
+	var triggers: Dictionary = s.get("card_triggers") if s.get("card_triggers") is Dictionary else {}
+	s["card_triggers"] = triggers
+	var had_triggers: bool = triggers.has(card_id)
+	var old_triggers: Variant = triggers.get(card_id)
+	var appended: bool = false
+	if had_triggers and old_triggers is Array:
+		old_triggers.append(pair)
+		appended = true
+	else:
+		triggers[card_id] = [pair]
+	var consumed: Dictionary = s.get("consumed_hooks") if s.get("consumed_hooks") is Dictionary else {}
+	s["consumed_hooks"] = consumed
+	var had_hook: bool = false
+	var old_hook: Variant = null
+	if not hook_id.is_empty():
+		had_hook = consumed.has(hook_id)
+		old_hook = consumed.get(hook_id)
+		consumed[hook_id] = pair
 	_rebuild(s)
 	if flush():
 		return true
 	s.records.pop_back()
+	if appended:
+		old_triggers.pop_back()
+	elif had_triggers:
+		triggers[card_id] = old_triggers
+	else:
+		triggers.erase(card_id)
+	if not hook_id.is_empty():
+		if had_hook:
+			consumed[hook_id] = old_hook
+		else:
+			consumed.erase(hook_id)
 	_rebuild(s)
 	return false
+
+## v1.4 外部信箱只读解析：缺文件/JSON 损坏/schema_version != 1/结构非法一律静默跳过（返回空数组），绝不崩溃。
+func external_hooks() -> Array:
+	var path: String = _file(EXTERNAL_HOOKS)
+	if not FileAccess.file_exists(path):
+		return []
+	var doc: Variant = _decode(_read_text(EXTERNAL_HOOKS))
+	if not doc is Dictionary:
+		return []
+	var version: Variant = doc.get("schema_version")
+	if not ((version is int or version is float) and is_finite(float(version)) and float(version) == 1.0):
+		return []
+	var hooks: Variant = doc.get("hooks")
+	if not hooks is Array:
+		return []
+	var out: Array = []
+	for raw: Variant in hooks:
+		if not raw is Dictionary:
+			continue
+		var hook_id: Variant = raw.get("hook_id")
+		if not hook_id is String or str(hook_id).strip_edges().is_empty() or str(hook_id).length() > 128:
+			continue
+		var char_id: Variant = raw.get("char_id")
+		if not Content.identifier(char_id):
+			continue
+		var kind: Variant = raw.get("type")
+		if not kind is String or str(kind).strip_edges().is_empty() or str(kind).length() > 64:
+			continue
+		var summary: Variant = raw.get("summary")
+		if not summary is String:
+			continue
+		var nums := {}
+		var ok := true
+		for k: String in ["source_day", "expires_day", "hist_len"]:
+			var v: Variant = raw.get(k)
+			if not _whole(v):
+				ok = false
+				break
+			nums[k] = int(v)
+		if not ok:
+			continue
+		out.append({"hook_id": hook_id, "char_id": char_id, "type": kind, "summary": summary,
+			"source_day": nums.source_day, "expires_day": nums.expires_day, "hist_len": nums.hist_len})
+	return out
 
 func log_turn(outcome: String, pool: Dictionary) -> void:
 	if pool.is_empty():

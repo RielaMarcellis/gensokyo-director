@@ -7,6 +7,12 @@ const PACKS_DIR := "user://mods/gensokyo_director_packs"
 const TIME_SLOTS := ["morning", "noon", "afternoon", "evening", "night"]
 ## v1.2 M1：GameState.SEASONS 的四季名（SPEC 已验）。when.seasons 为硬门控；卡面 season_affinity 为软偏好。
 const SEASONS := ["盛夏", "深秋", "寒冬", "早春"]
+## v1.4：when 白名单与 Track B 专属卡字段/档位枚举。
+const WHEN_KEYS := ["need_met", "ids", "any_tags", "exclude_tags", "locations", "time_slots", "seasons", "outdoor_only",
+	"min_affection", "max_affection", "has_promise", "hook_types"]
+const RARITY_TIERS := ["common", "uncommon", "rare", "landmark"]
+const CADENCE_TIERS := ["short", "medium", "long", "once"]
+const EXTRA_FIELDS := ["track", "rarity_tier", "cadence_tier", "max_triggers", "required_co_present", "optional_co_present"]
 const POOL := {"stranger_cap": 0.30, "w_floor": 40.0, "idle_share": 0.67, "familiarity_half": 5.0, "familiarity_floor": 0.30}
 const CARD := {"type": "visitor_arrival", "enabled": true, "base_weight": 24.0, "salience": 10,
 	"cooldown_mins": 90, "base_turns": 5.0, "when": {}, "weight_modifiers": [], "appointment": false,
@@ -74,7 +80,7 @@ static func _valid_card(c: Dictionary) -> bool:
 			return false
 	if c.cooldown_mins < 0 or c.cooldown_mins != floor(c.cooldown_mins) or c.base_turns < 0 or not c.when is Dictionary:
 		return false
-	if not _only(c.when, ["need_met", "ids", "any_tags", "exclude_tags", "locations", "time_slots", "seasons", "outdoor_only"]) or not c.when.get("need_met", false) is bool:
+	if not _only(c.when, WHEN_KEYS) or not c.when.get("need_met", false) is bool:
 		return false
 	if not c.when.get("outdoor_only", false) is bool:
 		return false
@@ -87,6 +93,33 @@ static func _valid_card(c: Dictionary) -> bool:
 	for k: String in ["ids", "any_tags", "exclude_tags", "locations"]:
 		if c.when.has(k) and not _strings(c.when[k], k == "ids"):
 			return false
+	for k: String in ["min_affection", "max_affection"]:
+		if c.when.has(k) and (not finite(c.when[k]) or absf(float(c.when[k])) > 1000000.0):
+			return false
+	if c.when.has("has_promise") and not c.when.has_promise is bool:
+		return false
+	if c.when.has("hook_types") and (not c.when.hook_types is Array or c.when.hook_types.is_empty() or not _strings(c.when.hook_types)):
+		return false
+	if c.has("track") and c.track not in ["ambient", "signature"]:
+		return false
+	# rarity_tier / cadence_tier 是 Track B 必填项，缺 track:"signature" 的卡按缺少必填项整卡拒收。
+	if (c.has("rarity_tier") or c.has("cadence_tier")) and c.get("track", "") != "signature":
+		return false
+	if c.has("rarity_tier") and c.rarity_tier not in RARITY_TIERS:
+		return false
+	if c.has("cadence_tier") and c.cadence_tier not in CADENCE_TIERS:
+		return false
+	if c.has("max_triggers") and (not finite(c.max_triggers) or c.max_triggers < 0 or c.max_triggers != floor(c.max_triggers) or c.max_triggers > 1000000):
+		return false
+	for k: String in ["required_co_present", "optional_co_present"]:
+		if not c.has(k):
+			continue
+		if not c[k] is Array or not _strings(c[k], true):
+			return false
+		var own: Array = c.when.ids if c.when.get("ids") is Array else []
+		for x: Variant in c[k]:
+			if x in own:
+				return false
 	if not c.weight_modifiers is Array:
 		return false
 	for m: Variant in c.weight_modifiers:
@@ -94,11 +127,24 @@ static func _valid_card(c: Dictionary) -> bool:
 			return false
 		if not finite(m.get("val")) or absf(m.val) > 1000000 or not m.get("if_tag", "") is String:
 			return false
+	if c.get("track", "") == "signature":
+		if not c.get("rarity_tier") in RARITY_TIERS or not c.get("cadence_tier") in CADENCE_TIERS:
+			return false
+		if not c.get("title") is String or c.title.strip_edges().is_empty() or c.title.length() > 24:
+			return false
+		if not c.get("director_note") is String or c.director_note.length() > 260:
+			return false
+		var ids: Variant = c.when.get("ids")
+		if not ids is Array or ids.size() != 1 or not identifier(ids[0]):
+			return false
+		if c.when.has("max_affection") and float(c.when.max_affection) < 0.0 and c.get("cadence_tier") != "long":
+			return false
 	return true
 
 static func _valid_variants(c: Dictionary) -> bool:
 	if not c.get("variants", []) is Array:
 		return false
+	var signature: bool = c.get("track", "") == "signature"
 	for entry: Variant in c.get("variants", []):
 		if not entry is Dictionary or not entry.get("when", {}) is Dictionary:
 			return false
@@ -110,9 +156,13 @@ static func _valid_variants(c: Dictionary) -> bool:
 				return false
 		var overrides: Dictionary = entry.duplicate()
 		overrides.erase("when")  # 这是变体的条件，不是要替换的卡面门槛。
-		if overrides.is_empty() or not _only(overrides, CARD.keys() + ["title", "director_note", "time_slots"]):
+		if overrides.is_empty() or not _only(overrides, ["title", "director_note", "soft_move"]):
 			return false
-		if not _valid_card(c.merged(overrides, true)):
+		if overrides.has("title") and (not overrides.title is String or overrides.title.strip_edges().is_empty() or overrides.title.length() > 24):
+			return false
+		if overrides.has("director_note") and (not overrides.director_note is String or overrides.director_note.strip_edges().is_empty() or (signature and overrides.director_note.length() > 260)):
+			return false
+		if overrides.has("soft_move") and not overrides.soft_move is bool:
 			return false
 	return true
 
@@ -121,9 +171,16 @@ static func _parse_card(raw: Variant, defaults: Dictionary, allowed: Array) -> D
 		return {"error":"invalid_card"}
 	if not _only(raw, allowed):
 		return {"error":"unknown_key"}
+	var signature_card: bool = raw.get("track", "") == "signature" or (not raw.has("track") and defaults.get("track", "") == "signature")
+	if not signature_card and (raw.has("rarity_tier") or raw.has("cadence_tier")):
+		signature_card = true
+	if signature_card and (raw.has("base_weight") or raw.has("cooldown_mins")):
+		return {"error":"invalid_card"}
 	var c := defaults.merged(raw, true)
 	if raw.get("when") is Dictionary:
 		c.when = defaults.when.merged(raw.when, true)
+	if c.has("max_triggers") and finite(c.max_triggers):
+		c.max_triggers = int(c.max_triggers)
 	if not _valid_card(c) or not _valid_variants(c):
 		return {"error":"invalid_card"}
 	# 云端写卡面时段，②读 when.time_slots；两处都指定时取交集。
@@ -141,7 +198,7 @@ static func events_report(doc: Variant) -> Dictionary:
 	if not doc is Dictionary or not doc.get("cards") is Array or not doc.get("defaults", {}) is Dictionary:
 		return {"error": "document"}
 	var supplied: Dictionary = doc.get("defaults", {})
-	var fields := CARD.keys() + ["time_slots", "variants", "season_affinity", "allow_culprit"]
+	var fields := CARD.keys() + ["time_slots", "variants", "season_affinity", "allow_culprit"] + EXTRA_FIELDS
 	if not _only(supplied, POOL.keys() + fields):
 		return {"error": "document"}
 	var pool := POOL.duplicate()
@@ -156,7 +213,12 @@ static func events_report(doc: Variant) -> Dictionary:
 	if pool.familiarity_half <= 0 or pool.familiarity_floor < 0 or pool.familiarity_floor > 1 or pool.w_floor < 0:
 		return {"error": "document"}
 	var template := defaults.merged({"id": "defaults", "director_note": "继承项"})
-	if not _valid_card(template) or not _valid_variants(template):
+	var probe := template.duplicate(true)
+	if probe.get("track", "") == "signature":
+		probe.erase("track")
+		probe.erase("rarity_tier")
+		probe.erase("cadence_tier")
+	if not _valid_card(probe) or not _valid_variants(probe):
 		return {"error": "document"}
 	var cards: Array[Dictionary] = []
 	var rejected: Array[Dictionary] = []

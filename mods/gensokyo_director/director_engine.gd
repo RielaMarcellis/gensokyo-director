@@ -82,6 +82,75 @@ static func pace_block(idle_turns: int, today: int, frequency: String) -> String
 static func idle_left(idle_turns: int, frequency: String) -> int:
 	return maxi(0, int(pace_of(frequency)[0]) - idle_turns)
 
+# ---------------------------------------------------------------------------
+# v1.4 统一节奏配置（数值真源在 store.gd OPTION_DEFAULTS；纯引擎调用缺键时回退 SPEC 初始值）
+# ---------------------------------------------------------------------------
+
+static func _reactive_cfg(options: Dictionary) -> Dictionary:
+	var d := {"daily_cap": 1}
+	var raw: Variant = options.get("reactive")
+	if raw is Dictionary:
+		for k: String in d:
+			var v: Variant = raw.get(k)
+			if _num(v) and float(v) == floor(float(v)) and float(v) >= 0.0:
+				d[k] = int(v)
+	return d
+
+static func _track_b_cfg(options: Dictionary) -> Dictionary:
+	var d := {"min_global_idle": 2, "revisit_away_turns": 3, "gate_chance": 0.80,
+		"rarity_weights": {"common": 25.0, "uncommon": 40.0, "rare": 60.0, "landmark": 85.0},
+		"cadence_cooldown_mins": {"short": 720, "medium": 1440, "long": 2880, "once": 0}}
+	var raw: Variant = options.get("track_b")
+	if raw is Dictionary:
+		for k: String in ["min_global_idle", "revisit_away_turns"]:
+			var v: Variant = raw.get(k)
+			if _num(v) and float(v) == floor(float(v)) and float(v) >= 0.0:
+				d[k] = int(v)
+		var g: Variant = raw.get("gate_chance")
+		if _num(g):
+			d.gate_chance = clampf(float(g), 0.0, 1.0)
+		var rw: Variant = raw.get("rarity_weights")
+		if rw is Dictionary:
+			for tier: String in d.rarity_weights:
+				var v: Variant = rw.get(tier)
+				if _num(v) and float(v) >= 0.0:
+					d.rarity_weights[tier] = float(v)
+		var cc: Variant = raw.get("cadence_cooldown_mins")
+		if cc is Dictionary:
+			for tier: String in d.cadence_cooldown_mins:
+				var v: Variant = cc.get(tier)
+				if _num(v) and float(v) >= 0.0:
+					d.cadence_cooldown_mins[tier] = int(v)
+	return d
+
+## 展开自定义节奏：custom_daily_cap（-1 不限次，>0 覆盖；0 按预设模板）；custom_idle_turns（>0 覆盖；0 按模板）。
+static func pace_limits(frequency: String, options: Dictionary = {}) -> Dictionary:
+	var pace := pace_of(frequency)
+	var idle_req: int = int(pace[0])
+	var cap: int = int(pace[1])
+	var ci: Variant = options.get("custom_idle_turns", 0)
+	if _num(ci) and float(ci) == floor(float(ci)) and int(ci) > 0:
+		idle_req = int(ci)
+	var cc: Variant = options.get("custom_daily_cap", 0)
+	if _num(cc) and float(cc) == floor(float(cc)):
+		var c := int(cc)
+		if c > 0:
+			cap = c
+		elif c == -1:
+			cap = -1
+	return {"idle": idle_req, "cap": cap}
+
+static func pace_block_cfg(idle_turns: int, today: int, frequency: String, options: Dictionary = {}) -> String:
+	var lim := pace_limits(frequency, options)
+	if idle_turns < int(lim.idle):
+		return "cooldown"
+	if int(lim.cap) >= 0 and today >= int(lim.cap):
+		return "daily_limit"
+	return ""
+
+static func idle_left_cfg(idle_turns: int, frequency: String, options: Dictionary = {}) -> int:
+	return maxi(0, int(pace_limits(frequency, options).idle) - idle_turns)
+
 ## 每个 GS_TURN 结束时调用一次，返回新的空闲计数。
 ##   "idle"      ：无导演访客在场、未踩红线、本回合没有抽中任何事件 → +1
 ##   "triggered" ：本回合抽中访客或场外动静 → 归零（访客退场后才开始重新数；场外动静下回合起算）
@@ -495,7 +564,531 @@ static func roaming_here(plan: Variant, node: String, mins: int) -> Dictionary:
 # 抽签池
 # ---------------------------------------------------------------------------
 
-static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary, genders: Array) -> String:
+# ---------------------------------------------------------------------------
+# v1.4 三层漏斗：Hook Bus / 双档同框 / reactive / signature / ambient 判定
+# ---------------------------------------------------------------------------
+
+static func _co_present_set(s: Dictionary) -> Dictionary:
+	var out := {}
+	if s.get("portraits") is Dictionary:
+		for key: Variant in s.portraits:
+			out[str(key)] = true
+	if s.get("companions") is Array:
+		for x: Variant in s.companions:
+			if x is String:
+				out[x] = true
+	return out
+
+static func _co_present_info(s: Dictionary, card: Dictionary) -> Dictionary:
+	var required: Array = _list(card.get("required_co_present"))
+	var optional: Array = _list(card.get("optional_co_present"))
+	var valid_data: bool = s.get("portraits") is Dictionary and s.get("companions") is Array
+	var present := _co_present_set(s)
+	var present_opt: Array = []
+	for cid: Variant in optional:
+		if cid is String and present.has(cid):
+			present_opt.append(cid)
+	var missing: Array = []
+	for cid: Variant in required:
+		if not (cid is String) or not present.has(cid):
+			missing.append(str(cid))
+	return {"valid": valid_data, "optional_present": present_opt, "missing": missing, "co_present": not present_opt.is_empty()}
+
+static func _stamp_future(stamp: Dictionary, total: int, hist: int) -> bool:
+	var tm: int = int(stamp.get("total_mins", 0))
+	return tm > total or (tm == total and int(stamp.get("hist_len", 0)) > hist)
+
+static func _promise_entries(hooks: Variant, people: Dictionary) -> Array:
+	var out: Array = []
+	if not hooks is Array or hooks.is_empty():
+		return out
+	var unique := {}
+	var closed := {}
+	for raw: Variant in hooks.slice(maxi(0, hooks.size() - 16)):
+		if not raw is String:
+			continue
+		var original: String = str(raw).strip_edges()
+		var text: String = original.to_lower().replace("\t", " ")
+		while text.contains("  "):
+			text = text.replace("  ", " ")
+		var done := false
+		for mark: String in ["[x]", "✅", "【完成】", "[完成]", "已完成", "已办结", "已履行", "已兑现", "已解决", "已取消", "已结束"]:
+			if mark in text:
+				done = true
+				text = text.replace(mark, "")
+		text = text.strip_edges().lstrip("【】[]（）():： ").rstrip("【】[]（）() ")
+		if done:
+			closed[text] = true
+		elif not text.is_empty() and not unique.has(text):
+			unique[text] = original
+	for item: String in unique:
+		if closed.has(item):
+			continue
+		var split := item
+		for punct: String in ["。", "！", "？", "；", ".", "!", "?", ";"]:
+			split = split.replace(punct, "\n")
+		var hits := {}
+		for sentence: String in split.split("\n", false):
+			var owner := ""
+			for key: Variant in people:
+				var cid := _s(key)
+				if cid.is_empty():
+					continue
+				var full: String = _s(_dict(people[key]).get("name")).to_lower()
+				if not ((full.length() >= 2 and full != cid.to_lower() and full in sentence) or _bounded(sentence, cid.to_lower())):
+					continue
+				if not owner.is_empty():
+					owner = ""
+					break
+				owner = cid
+			if not owner.is_empty():
+				hits[owner] = true
+		for cid: String in hits:
+			var summary: String = str(unique[item]).strip_edges()
+			if summary.length() > 70:
+				summary = summary.left(70)
+			out.append({"hook_id": "memory_" + (item + "|" + cid).md5_text().left(24), "char_id": cid,
+				"types": ["memory_hook", "promise"], "summary": summary, "source": "memory", "is_promise": true})
+	return out
+
+## 统一信号池：聚合 (a) 原生 memory_hooks 未履约 (b) affection <= -1 (c) 外部只读信箱。
+## consumed_hooks 损坏时整池返回空（fail-closed，所有钩子 pending 拦截）。
+static func hook_bus(s: Dictionary, b: Dictionary, _options: Dictionary = {}) -> Array:
+	if b.get("consumed_hooks_corrupt", false) == true or s.get("consumed_hooks_corrupt", false) == true:
+		return []
+	var people: Dictionary = _dict(s.get("people"))
+	var consumed: Dictionary = _dict(b.get("consumed_hooks"))
+	var out: Array = []
+	for entry: Variant in _promise_entries(s.get("hooks"), people):
+		var ed := _dict(entry)
+		if not consumed.has(_s(ed.get("hook_id"))):
+			out.append(ed)
+	var ids: Array = people.keys()
+	ids.sort()
+	for key: Variant in ids:
+		var cid := _s(key)
+		if cid.is_empty():
+			continue
+		var hid := "affection_" + cid
+		if consumed.has(hid):
+			continue
+		var p := _dict(people[key])
+		var aff: Variant = p.get("affection", 0.0)
+		if _num(aff) and float(aff) <= -1.0:
+			var nm: String = _s(p.get("name"))
+			if nm.is_empty():
+				nm = cid
+			out.append({"hook_id": hid, "char_id": cid, "types": ["affection", "negative_affection"],
+				"summary": "%s对玩家心存芥蒂，态度冷淡，像在等一个说法。" % nm, "source": "affection", "is_promise": false})
+	var day: int = int(s.get("day", 0)) if _num(s.get("day", 0)) else 0
+	var hist: int = int(s.get("hist", 0)) if _num(s.get("hist", 0)) else 0
+	for raw: Variant in _list(s.get("external_hooks")):
+		var h := _dict(raw)
+		var hook_id := _s(h.get("hook_id"))
+		var char_id := _s(h.get("char_id"))
+		if hook_id.is_empty() or not Content.identifier(char_id) or not people.has(char_id):
+			continue
+		if not _num(h.get("expires_day")) or not _num(h.get("hist_len")):
+			continue
+		if int(h.expires_day) < day or int(h.hist_len) > hist:
+			continue
+		if consumed.has(hook_id):
+			continue
+		var kind := _s(h.get("type"))
+		if kind.is_empty():
+			continue
+		var summary := _s(h.get("summary"))
+		if summary.is_empty():
+			summary = kind
+		out.append({"hook_id": hook_id, "char_id": char_id, "types": [kind], "summary": summary,
+			"source": "external", "is_promise": kind == "untracked_promise"})
+	return out
+
+static func _hook_matches(card: Dictionary, hook: Dictionary, p: Dictionary) -> bool:
+	var cond: Dictionary = _dict(card.get("when"))
+	if cond.has("hook_types"):
+		var types: Array = _list(hook.get("types"))
+		var ok := false
+		for t: Variant in _list(cond.get("hook_types")):
+			if t in types:
+				ok = true
+				break
+		if not ok:
+			return false
+	if cond.has("has_promise"):
+		var want: bool = cond.has_promise == true
+		if bool(hook.get("is_promise", false)) != want:
+			return false
+	var av: Variant = p.get("affection", 0.0)
+	var aff: float = float(av) if _num(av) else 0.0
+	if cond.has("max_affection") and aff > float(cond.max_affection):
+		return false
+	if cond.has("min_affection") and aff < float(cond.min_affection):
+		return false
+	return true
+
+static func _last_record_location(b: Dictionary) -> String:
+	var records: Array = _list(b.get("records"))
+	if records.is_empty():
+		return ""
+	return _s(_dict(records.back()).get("location"))
+
+static func _signature_daily_used(b: Dictionary, card_id: String, day: int) -> bool:
+	for rv: Variant in _list(b.get("records")):
+		var r := _dict(rv)
+		if _s(r.get("card")) == card_id and int(r.get("day", -1)) == day:
+			return true
+	return false
+
+static func _signature_residence_locked(s: Dictionary, b: Dictionary, options: Dictionary) -> bool:
+	var cfg := _track_b_cfg(options)
+	var loc := _s(s.get("location"))
+	if loc.is_empty():
+		return false
+	var need_away: int = int(cfg.get("revisit_away_turns", 3))
+	var records: Array = _list(b.get("records"))
+	var lock_idx := -1
+	for i: int in range(records.size() - 1, -1, -1):
+		var r := _dict(records[i])
+		if _s(r.get("track")) == "signature" and _s(r.get("location")) == loc:
+			lock_idx = i
+			break
+	if lock_idx < 0:
+		return false
+	var lock_rec: Dictionary = _dict(records[lock_idx])
+	var lock_total: int = int(lock_rec.get("total_mins", 0))
+	var lock_hist: int = int(lock_rec.get("hist_len", 0))
+	var away := 0
+	for i: int in range(lock_idx + 1, records.size()):
+		var rloc := _s(_dict(records[i]).get("location"))
+		if not rloc.is_empty() and rloc != loc:
+			away += 1
+	for i: int in range(lock_idx, records.size()):
+		for tv: Variant in _list(_dict(records[i]).get("idle_ticks")):
+			var td := _dict(tv)
+			var tloc := _s(td.get("location"))
+			if not tloc.is_empty() and tloc != loc and _stamp_future(td, lock_total, lock_hist):
+				away += 1
+	var opening: Dictionary = _dict(b.get("opening_ticks"))
+	for day_key: Variant in opening:
+		for tv: Variant in _list(opening[day_key]):
+			var td := _dict(tv)
+			var tloc := _s(td.get("location"))
+			if not tloc.is_empty() and tloc != loc and _stamp_future(td, lock_total, lock_hist):
+				away += 1
+	return away < need_away
+
+static func _weighted_pick(rows: Array, s: Dictionary, stream: String) -> Dictionary:
+	if rows.is_empty():
+		return {}
+	var sorted: Array = rows.duplicate()
+	sorted.sort_custom(func(a: Dictionary, x: Dictionary) -> bool:
+		var ka: String = _s(_dict(a.get("card")).get("id")) + "|" + _s(a.get("cid")) + "|" + _s(a.get("hook_id"))
+		var kx: String = _s(_dict(x.get("card")).get("id")) + "|" + _s(x.get("cid")) + "|" + _s(x.get("hook_id"))
+		return ka < kx)
+	var largest := 0.0
+	for r: Dictionary in sorted:
+		largest = maxf(largest, maxf(float(r.get("weight", 0.0)), 0.0))
+	if largest <= 0.0:
+		return {}
+	var weights := PackedFloat32Array()
+	for r: Dictionary in sorted:
+		weights.append(maxf(float(r.get("weight", 0.0)), 0.0) / largest)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_for(s)
+	rng.state = rng.state ^ hash(stream)
+	var idx := rng.rand_weighted(weights)
+	if idx < 0 or idx >= sorted.size():
+		idx = 0
+	return sorted[idx]
+
+static func _inject_hook(row: Dictionary, summary: String) -> Dictionary:
+	var out: Dictionary = row.duplicate()
+	var card: Dictionary = _dict(row.get("card")).duplicate(true)
+	var note: String = _s(card.get("director_note"))
+	var clean: String = summary.strip_edges().replace("{", "").replace("}", "")
+	if clean.length() > 70:
+		clean = clean.left(70)
+	if not clean.is_empty():
+		var line: String = "钩子线索：" + clean
+		var last_ch: String = line.right(1)
+		if last_ch not in ["。", "！", "？", "!", "?", "…", "."]:
+			line += "。"
+		if not note.is_empty() and not note.ends_with("\n"):
+			note += "\n"
+		note += line
+	card["director_note"] = note
+	out["card"] = card
+	out["hook_summary"] = summary
+	return out
+
+static func _layer_row(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary, bus: Array,
+		pool_options: Dictionary, base_w: float, bypass_affection: bool, cooldown_mins: int) -> Dictionary:
+	var why := _blocked(s, b, card, cid, p, bath_genders(s), bus)
+	if not why.is_empty():
+		return {}
+	var presence := presence_of(cid, p, s)
+	if presence in ["unavailable", "scheduled_elsewhere"]:
+		return {}
+	var scene := scene_of(s)
+	var mults: Dictionary = SCENES[scene]
+	var node := node_profile(s, _s(s.get("location")))
+	var immersion := _dict(s.get("immersion"))
+	var immersive := immersion_on(s)
+	var encounter := _s(card.get("encounter"))
+	if encounter not in ["casual", "purposeful", "special"]:
+		encounter = "purposeful"
+	var outdoor_only: bool = _dict(card.get("when")).get("outdoor_only", false) == true
+	if immersive and outdoor_only and _s(s.get("indoor_state")) != "outdoor":
+		return {}
+	if immersive and encounter == "casual":
+		if _s(s.get("indoor_state")) != "outdoor":
+			return {}
+		if not cid.is_empty() and presence != "local" and _s(node.get("access")) != "open":
+			return {}
+		if presence == "inaccessible":
+			return {}
+	elif immersive and presence == "inaccessible" and encounter != "special":
+		return {}
+	var remote := _dict(s.get("remote"))
+	var traveler_mult := 1.0
+	if immersive and encounter == "purposeful" and presence == "traveler" and _s(node.get("access")) == "secluded":
+		var lore: Variant = _dict(remote.get("lore_mobility_floor")).get(cid, 0)
+		if p.get("known", false) != true and not (_num(lore) and float(lore) >= 1.0):
+			return {}
+		var mv: Variant = immersion.get("secluded_traveler_mult", 0.25)
+		traveler_mult = clampf(float(mv), 0.0, 1.0) if _num(mv) else 0.25
+	var tier := char_tier_of(p, s)
+	var night := night_blocked(s, p, tier)
+	var far := remote_info(cid, p, remote)
+	if immersive and presence == "local":
+		far = {"remote": false, "mult": 1.0, "cluster": ""}
+	if far.remote and s.total < int(b.get("remote_until", -1)):
+		return {}
+	var memos_n := int(p.get("memos", 0)) if _num(p.get("memos", 0)) else 0
+	var deep_n := int(p.get("deep", 0)) if _num(p.get("deep", 0)) else 0
+	var half: float = 5.0
+	if _num(pool_options.get("familiarity_half")):
+		half = float(pool_options.familiarity_half)
+	var ff := familiarity(memos_n, half)
+	var a: float = float(p.get("affection", 0.0)) if _num(p.get("affection", 0.0)) else 0.0
+	var met: bool = p.get("known", false) == true
+	var group := "offstage" if cid.is_empty() else "known" if met else "stranger"
+	var relation := tone(met, a, memos_n, deep_n)
+	var k: int = _list(b.get("recent_cast")).count(cid)
+	var recover := recovery(s.total, int(_dict(b.get("char_until")).get(cid, -1)))
+	var decay := recover * pow(STREAK_DECAY, k)
+	var w: float = base_w
+	if not cid.is_empty():
+		w *= lerpf(_f(pool_options.get("familiarity_floor"), 0.30), 1.0, ff)
+		if not bypass_affection:
+			w *= (1.0 + 0.5 * clampf(a / 100.0, -1.0, 1.0))
+	var hooks_score: int = int(hook_bonuses(s.get("hooks"), _dict(s.get("people"))).get(cid, 0))
+	if bypass_affection:
+		hooks_score = 0
+	var in_char_exempt: bool = _s(s.get("location")) in _list(p.get("exempt_nodes"))
+	var exempt_tags: Array = []
+	if immersive and (presence == "local" or in_char_exempt):
+		var raw_exempt: Variant = immersion.get("local_exempt_penalty_tags", ["宅居"])
+		exempt_tags = _list(raw_exempt) if raw_exempt is Array and not raw_exempt.is_empty() else ["宅居"]
+	w = modified_weight(w + hooks_score, _list(card.get("weight_modifiers")), _list(p.get("tags")), exempt_tags) * decay
+	var roaming: bool = not cid.is_empty() and _dict(s.get("roaming_here")).get(cid, false) == true
+	if roaming:
+		w *= ROAM_MULT
+	var lm_v: Variant = node.get("local_mult", immersion.get("secluded_local_mult", 2.3))
+	var local_mult := 1.0
+	if immersive and _s(node.get("access")) == "secluded" and presence == "local" and _num(lm_v):
+		local_mult = clampf(float(lm_v), 1.0, 5.0)
+	w *= float(far.mult) * traveler_mult * local_mult
+	var wm := world_mult(card, cid, _dict(s.get("world")))
+	w *= wm
+	if not bypass_affection:
+		w *= taste_suppress(card, a, _dict(s.get("world")))
+	if w <= 0.0:
+		return {}
+	var owner := _s(s.get("room_owner_id")) if scene == "other_private" else ""
+	var circle := owner_circle(s, scene)
+	var rel := relation_of(cid, p, owner, circle)
+	var co := _co_present_info(s, card)
+	var row := {"card": card, "cid": cid, "name": p.get("name", ""), "group": group, "tone": relation,
+		"negative": a < 0, "f": ff, "hooks": hooks_score, "k": k, "recovery": recover, "decay": decay,
+		"roam": roaming, "relation": rel, "scene_mult": float(mults[rel]),
+		"presence": presence, "char_tier": tier, "night_blocked": night, "traveler_mult": traveler_mult,
+		"remote": far.remote, "explore": far.mult, "cluster": far.cluster, "world_mult": wm,
+		"budget": stay_budget(card.base_turns, p.get("trait_mult", 1.0), relation), "weight": w,
+		"co_present": co.co_present, "co_present_ids": co.optional_present, "solo": not co.co_present}
+	if cooldown_mins >= 0:
+		row["cooldown_mins"] = cooldown_mins
+	return row
+
+static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, options: Dictionary, bus: Array = []) -> Array:
+	var cfg := _reactive_cfg(options)
+	var cap: int = int(cfg.get("daily_cap", 1))
+	if cap <= 0:
+		return []
+	var day: int = int(s.get("day", 0)) if _num(s.get("day", 0)) else 0
+	var used := 0
+	for rv: Variant in _list(b.get("records")):
+		var r := _dict(rv)
+		if _s(r.get("track")) == "reactive" and int(r.get("day", -1)) == day:
+			used += 1
+	if used >= cap:
+		return []
+	var hooks: Array = bus if not bus.is_empty() else hook_bus(s, b, options)
+	if hooks.is_empty():
+		return []
+	var people: Dictionary = _dict(s.get("people"))
+	var pool_options: Dictionary = _dict(events.get("pool"))
+	var tb := _track_b_cfg(options)
+	var rows: Array = []
+	for cv: Variant in _list(events.get("cards")):
+		var card := _dict(cv)
+		var cond: Dictionary = _dict(card.get("when"))
+		if not (cond.has("hook_types") or cond.has("has_promise") or cond.has("max_affection")):
+			continue
+		var ids: Array = _list(cond.get("ids"))
+		var offstage: bool = _s(card.get("type")) == "offstage"
+		var card_sig: bool = _s(card.get("track")) == "signature"
+		var base_w := 0.0
+		var cd := 0
+		if card_sig:
+			var rarity := _s(card.get("rarity_tier"))
+			var rw: Variant = _dict(tb.get("rarity_weights")).get(rarity, 0.0)
+			base_w = float(rw) if _num(rw) else 0.0
+			var cadence := _s(card.get("cadence_tier"))
+			var cc: Variant = _dict(tb.get("cadence_cooldown_mins")).get(cadence, 0)
+			cd = int(cc) if _num(cc) else 0
+		else:
+			base_w = float(card.get("base_weight", 0.0)) if _num(card.get("base_weight", 0.0)) else 0.0
+			cd = int(card.get("cooldown_mins", 0)) if _num(card.get("cooldown_mins", 0)) else 0
+		if base_w <= 0.0:
+			continue
+		for hv: Variant in hooks:
+			var hook := _dict(hv)
+			var hcid := _s(hook.get("char_id"))
+			if not ids.is_empty() and hcid not in ids:
+				continue
+			if offstage:
+				hcid = ""
+			if not hcid.is_empty() and not people.has(hcid):
+				continue
+			var p := _dict(people.get(hcid)) if not hcid.is_empty() else {}
+			if not _hook_matches(card, hook, p):
+				continue
+			var row := _layer_row(s, b, card, hcid, p, hooks, pool_options, base_w, true, cd)
+			if row.is_empty():
+				continue
+			row["track"] = "reactive"
+			row["hook_id"] = _s(hook.get("hook_id"))
+			row["hook_summary"] = _s(hook.get("summary"))
+			row["hook_source"] = _s(hook.get("source"))
+			row["hook_types"] = _list(hook.get("types"))
+			row["hook"] = hook
+			rows.append(row)
+	return rows
+
+static func signature_rows(s: Dictionary, b: Dictionary, events: Dictionary, options: Dictionary, bus: Array) -> Array:
+	var cfg := _track_b_cfg(options)
+	var pool_options: Dictionary = _dict(events.get("pool"))
+	var people: Dictionary = _dict(s.get("people"))
+	var day: int = int(s.get("day", 0)) if _num(s.get("day", 0)) else 0
+	var rows: Array = []
+	for cv: Variant in _list(events.get("cards")):
+		var card := _dict(cv)
+		if _s(card.get("track")) != "signature":
+			continue
+		var cond: Dictionary = _dict(card.get("when"))
+		var ids: Array = _list(cond.get("ids"))
+		if ids.size() != 1:
+			continue
+		var cid := _s(ids[0])
+		if cid.is_empty() or not people.has(cid):
+			continue
+		if _signature_daily_used(b, _s(card.get("id")), day):
+			continue
+		var p := _dict(people.get(cid))
+		var rarity := _s(card.get("rarity_tier"))
+		var rw: Variant = _dict(cfg.get("rarity_weights")).get(rarity, 0.0)
+		var base_w: float = float(rw) if _num(rw) else 0.0
+		if base_w <= 0.0:
+			continue
+		var cadence := _s(card.get("cadence_tier"))
+		var cc: Variant = _dict(cfg.get("cadence_cooldown_mins")).get(cadence, 0)
+		var cd: int = int(cc) if _num(cc) else 0
+		var row := _layer_row(s, b, card, cid, p, bus, pool_options, base_w, false, cd)
+		if row.is_empty():
+			continue
+		row["track"] = "signature"
+		rows.append(row)
+	return rows
+
+## 三层漏斗判定（纯函数）：返回 {"layer":"reactive|signature|blocked|ambient", ...}。
+## ambient 分支交回 GensokyoDirector 走既有 build_pool/draw 管线以保持 v1.3 基准。
+static func plan_turn(s: Dictionary, b: Dictionary, events: Dictionary, options: Dictionary, idle: int, forced: bool = false, requested: String = "") -> Dictionary:
+	var cards: Array = _list(events.get("cards"))
+	var req_card := {}
+	if forced:
+		if requested.is_empty():
+			return {"layer": "ambient"}
+		for cv: Variant in cards:
+			if _s(_dict(cv).get("id")) == requested:
+				req_card = _dict(cv)
+				break
+		if req_card.is_empty():
+			return {"layer": "ambient"}
+		var cond_req: Dictionary = _dict(req_card.get("when"))
+		var is_react_req: bool = cond_req.has("hook_types") or cond_req.has("has_promise") or cond_req.has("max_affection")
+		if _s(req_card.get("track")) != "signature" and not is_react_req:
+			return {"layer": "ambient"}
+	var bus: Array = hook_bus(s, b, options)
+	# 第一层：因果追偿
+	var reactive: Array = reactive_rows(s, b, events, options, bus)
+	if forced and not reactive.is_empty():
+		reactive = reactive.filter(func(r: Dictionary) -> bool: return _s(_dict(r.get("card")).get("id")) == requested)
+	if not reactive.is_empty():
+		var chosen := _weighted_pick(reactive, s, "reactive_draw")
+		if not chosen.is_empty():
+			var pick := _inject_hook(chosen, _s(chosen.get("hook_summary")))
+			return {"layer": "reactive", "pick": pick, "rows": reactive,
+				"hook_id": _s(pick.get("hook_id")), "hook_summary": _s(pick.get("hook_summary")), "hook_source": _s(pick.get("hook_source"))}
+	if forced and _s(req_card.get("track")) != "signature":
+		return {"layer": "ambient"}
+	# 第二层：跑图专属
+	if options.get("signature_enabled", true) == false:
+		return {"layer": "ambient"}
+	var tb := _track_b_cfg(options)
+	var loc := _s(s.get("location"))
+	var last_loc := _last_record_location(b)
+	var sig_rows: Array = signature_rows(s, b, events, options, bus)
+	if forced and not req_card.is_empty() and _s(req_card.get("track")) == "signature":
+		sig_rows = sig_rows.filter(func(r: Dictionary) -> bool: return _s(_dict(r.get("card")).get("id")) == requested)
+		if sig_rows.is_empty():
+			return {"layer": "ambient"}
+		return {"layer": "signature", "pick": sig_rows[0], "rows": sig_rows}
+	# 无专属候选时第二层无签可抽，直接交给第三层保持 Track A 基准与归因（cooldown / daily_limit）。
+	if sig_rows.is_empty():
+		return {"layer": "ambient"}
+	if not loc.is_empty() and not last_loc.is_empty() and loc == last_loc and idle + 1 < int(tb.get("min_global_idle", 2)):
+		return {"layer": "blocked", "reason": "track_b_buffer"}
+	if _signature_residence_locked(s, b, options):
+		return {"layer": "ambient"}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_for(s)
+	rng.state = rng.state ^ hash("track_b_gate")
+	if rng.randf() >= float(tb.get("gate_chance", 0.8)):
+		return {"layer": "ambient"}
+	var sig_pick := _weighted_pick(sig_rows, s, "track_b_draw")
+	if sig_pick.is_empty():
+		return {"layer": "ambient"}
+	return {"layer": "signature", "pick": sig_pick, "rows": sig_rows}
+
+static func pick_from_rows(rows: Array, s: Dictionary, stream: String) -> Dictionary:
+	return _weighted_pick(rows, s, stream)
+
+static func inject_hook(row: Dictionary, summary: String) -> Dictionary:
+	return _inject_hook(row, summary)
+
+static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary, genders: Array, bus: Variant = null) -> String:
 	var cond: Dictionary = card.when
 	if not card.enabled:
 		return "card_disabled"
@@ -510,18 +1103,18 @@ static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String
 	for slots: Array in [_list(card.get("time_slots")), _list(cond.get("time_slots"))]:
 		if not slots.is_empty() and slot not in slots:
 			return "time_slot"
-	if s.total < int(b.card_until.get(card.id, -1)):
+	if s.total < int(_dict(b.get("card_until")).get(card.id, -1)):
 		return "card_cooldown"
 	if cond.has("locations") and s.location not in cond.locations:
 		return "location"
 	if not cid.is_empty():
 		if p.get("enabled", true) != true:
 			return "char_disabled"
-		if cid == s.played or cid in s.companions or s.portraits.has(cid) or cid in s.departed:
+		if cid == _s(s.get("played")) or cid in _list(s.get("companions")) or _dict(s.get("portraits")).has(cid) or cid in _list(s.get("departed")):
 			return "cast_excluded"
-		if not s.can_arrive or s.reserved.has(cid):
+		if s.get("can_arrive") != true or _dict(s.get("reserved")).has(cid):
 			return "arrival_unavailable"
-		if s.total < int(b.char_until.get(cid, -1)):
+		if s.total < int(_dict(b.get("char_until")).get(cid, -1)):
 			return "char_cooldown"
 		if not genders.is_empty() and gender_of(p.get("gender")) not in genders:
 			return "bath_gender"
@@ -538,6 +1131,66 @@ static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String
 	for t: String in cond.get("exclude_tags", []):
 		if t in tags:
 			return "card_tags"
+	# v1.4 when 扩展门控
+	if cond.has("min_affection"):
+		var av: Variant = p.get("affection", 0.0)
+		var aff: float = float(av) if _num(av) else 0.0
+		if aff < float(cond.min_affection):
+			return "min_affection"
+	if cond.has("max_affection"):
+		var av2: Variant = p.get("affection", 0.0)
+		var aff2: float = float(av2) if _num(av2) else 0.0
+		if aff2 > float(cond.max_affection):
+			return "max_affection"
+	if cond.has("has_promise"):
+		var want: bool = cond.has_promise == true
+		var hooks: Array = bus if bus is Array else hook_bus(s, b)
+		var active_promise := false
+		for hv: Variant in hooks:
+			var hd := _dict(hv)
+			if _s(hd.get("char_id")) == cid and hd.get("is_promise", false) == true:
+				active_promise = true
+				break
+		if active_promise != want:
+			return "has_promise"
+	if cond.has("hook_types"):
+		var hooks2: Array = bus if bus is Array else hook_bus(s, b)
+		var matched := false
+		for hv: Variant in hooks2:
+			var hd := _dict(hv)
+			if _s(hd.get("char_id")) != cid:
+				continue
+			var htypes: Array = _list(hd.get("types"))
+			for t: Variant in _list(cond.hook_types):
+				if t in htypes:
+					matched = true
+					break
+			if matched:
+				break
+		if not matched:
+			return "hook_types"
+	# v1.4 双档同框
+	var required: Array = _list(card.get("required_co_present"))
+	var optional: Array = _list(card.get("optional_co_present"))
+	if not required.is_empty() or not optional.is_empty():
+		var co := _co_present_info(s, card)
+		if not required.is_empty():
+			if not co.valid:
+				return "co_present_pending"
+			if not co.missing.is_empty():
+				return "co_present_missing"
+	# v1.4 永久限次
+	var mt: Variant = card.get("max_triggers", 0)
+	if _num(mt) and int(mt) > 0:
+		if b.get("card_triggers_corrupt", false) == true:
+			return "card_triggers_pending"
+		var triggers: Variant = b.get("card_triggers", {})
+		if not triggers is Dictionary:
+			return "card_triggers_pending"
+		var arr: Variant = triggers.get(card.id)
+		var used: int = arr.size() if arr is Array else 0
+		if used >= int(mt):
+			return "max_triggers"
 	return ""
 
 # ---------------------------------------------------------------------------
@@ -675,6 +1328,12 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 	var skipped := {}
 	var highest := -INF
 	for card: Dictionary in events.cards:
+		if _s(card.get("track")) == "signature":
+			_skip(skipped, "signature_track")
+			continue
+		if _dict(card.get("when")).has("hook_types"):
+			_skip(skipped, "hook_types_only")
+			continue
 		# 无署名场外动静只有一张签，不乘以全角色数，不占熟人或生面孔配额。
 		var targets: Array = [""] if card.type == "offstage" else ids
 		for cid_raw: Variant in targets:
@@ -758,12 +1417,18 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 				continue
 			highest = maxf(highest, card.salience)
 			var rel := relation_of(cid, p, owner, circle)
-			candidates.append({"card": card, "cid": cid, "name": p.get("name", ""), "group": group, "tone": relation,
+			var row := {"card": card, "cid": cid, "name": p.get("name", ""), "group": group, "tone": relation,
 				"negative": a < 0, "f": f, "hooks": hooks.get(cid, 0), "k": k, "recovery": recover, "decay": decay,
 				"roam": roaming, "relation": rel, "scene_mult": float(mults[rel]),
 				"presence": presence, "char_tier": tier, "night_blocked": night, "traveler_mult": traveler_mult,
 				"remote": far.remote, "explore": far.mult, "cluster": far.cluster, "world_mult": wm,
-				"budget": stay_budget(card.base_turns, p.get("trait_mult", 1.0), relation), "weight": w})
+				"budget": stay_budget(card.base_turns, p.get("trait_mult", 1.0), relation), "weight": w}
+			if card.has("optional_co_present") or card.has("required_co_present"):
+				var co := _co_present_info(s, card)
+				row["co_present"] = co.co_present
+				row["co_present_ids"] = co.optional_present
+				row["solo"] = not co.co_present
+			candidates.append(row)
 	var known := 0.0
 	var strangers := 0.0
 	var rows: Array[Dictionary] = []

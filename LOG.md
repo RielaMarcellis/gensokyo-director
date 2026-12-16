@@ -2,6 +2,7 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-16 | v1.4-engine-r2 三层优先级漏斗、统一节奏真源、永久账本与 R1–R6 全量离线验收（L3） | 待本人核验 |
 | 2026-12-14 | v1.3-unified-r4 Step 2–4：闭塞节点倍率/分桶封顶、原著白名单、`exempt_nodes` 与全量离线验收（L3） | 待本人核验 |
 | 2026-12-14 | v1.3-unified-r3 盲审返工：immersion 总开关、pending 档位、歇息误判、cluster 覆盖与留证补齐（L3） | 待本人核验 |
 | 2026-12-14 | v1.3-unified-r3 Step 2–4 核心重构、全量离线验证与统计底线（L3） | 待本人核验 |
@@ -20,6 +21,25 @@
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-16 | v1.4-engine-r2 三层优先级漏斗、统一节奏真源、永久账本与 R1–R6 全量离线验收（L3）
+
+**本人批准：待本人核验。**
+
+- 规格基线：`SPEC_v1_4_ENGINE.md`（`v1.4-engine-r2`，SHA256 `7400CA553989D62D399C16DE620D250AD2AD4A52966698215C9EC6ABF29F7FC2`）；配套内容包格式仅作夹具对照（`SPEC_v1_4_CONTENT_PACK.md`），不修改该文档。
+- 核心实现：
+  1. `store.gd`：`OPTION_DEFAULTS` 收口 `signature_enabled: true`、`custom_daily_cap: 0`、`custom_idle_turns: 0`、`reactive: {daily_cap: 1}`、`track_b`（`min_global_idle: 2`、`revisit_away_turns: 3`、`gate_chance: 0.80`、`rarity_weights`、`cadence_cooldown_mins`）；`INT_RANGES` 覆盖 `custom_daily_cap [-1,1000]`、`custom_idle_turns [0,1000]`；`coerce_option` / `_coerce_reactive` / `_coerce_track_b` 逐键校验回退；存档槽位新增永不裁剪的 `card_triggers` 与 `consumed_hooks`（`_triggers_valid` / `_consumed_valid` / `_stamp_pair`，坏形状置粘性 `*_corrupt` 标记并清空）；`trim()` 按 `_future` 同步回退两表；`void_pending()` 同步回退 `card_triggers` / `consumed_hooks` / 记录；`record()` 落账 `track` / `location` / `hook_id` / `cooldown_mins` 并写两表；`tick_idle()` 支持 `custom_idle_turns` 上限并写 `opening_ticks` / `idle_ticks`；`external_hooks()` 只读净化 `gensokyo_director_external_hooks.json`（`schema_version == 1`、合法 `hook_id` / `char_id` / 时间戳逐条跳过坏项）。
+  2. `director_content.gd`：`when` 白名单扩展 `min_affection` / `max_affection` / `has_promise` / `hook_types`；`EXTRA_FIELDS` 增 `track` / `rarity_tier` / `cadence_tier` / `max_triggers` / `required_co_present` / `optional_co_present`；signature 卡强制 `rarity_tier` + `cadence_tier` 且禁用裸 `base_weight` / `cooldown_mins`，`when.ids.size() == 1`；`max_affection < 0` 只许 `cadence_tier == "long"`；`required_co_present` / `optional_co_present` 校验标识符数组且不与 `when.ids` 重叠；`_valid_variants()` 收窄为表现层白名单（`title` / `director_note` / `soft_move`，`when` 仅 `time_slots` / `has_agenda` / `has_memo` / `indoor`），越权整卡拒收。
+  3. `director_engine.gd`：统一三层漏斗 `plan_turn()`（`reactive` → `signature` → `ambient`）；`hook_bus()` 聚合原生未履约 `memory_hooks`、负好感 `affection <= -1` 与外部信箱；`reactive_rows()` 每日 `daily_cap` 限额与钩子匹配（`_hook_matches`）；`signature_rows()` 同卡每日最多 1 次（`_signature_daily_used`）、原地驻留锁（`_signature_residence_locked`）与离开满 `revisit_away_turns` 解除；同地 `min_global_idle` 缓冲（`track_b_buffer`）与换图首回合清零、`gate_chance` 确定性判定；`_blocked()` 增 `min_affection` / `max_affection` / `has_promise` / `hook_types` / `co_present_pending` / `co_present_missing` / `card_triggers_pending` / `max_triggers`；`pace_block()` 原签名保留，新增 `pace_limits` / `pace_block_cfg` / `idle_left_cfg` 承接 `custom_daily_cap`（含 `-1` 不限次）与 `custom_idle_turns`；`build_pool()` 分流 `signature_track` / `hook_types_only` 并跳过限次卡；`_inject_hook()` 将钩子摘要注入 `director_note`。
+  4. `GensokyoDirector.gd`：`_apply_co_present()` 按 `optional_co_present` 选中双人/单人同框提示注入卡面副本，不原地修改原 pick；核验四文件其余接线与 v1.3 兼容（老存档缺失字段自动补空，损坏字段粘性 `pending`）。
+- 全量验证（最终源码字节，日志见 `research/_local_refs/v1_4_engine_r2_20261216/`）：
+  - Godot 4.7.2 `--headless` 原 v1.3 回归 14 套共 `13,556` 项断言 `0` 失败（含 `batch_a_content` 默认 60、`--personal` 90、`batch_b_state -- --samples` 221）；另 `pytest tests/test_sim_turns.py tests/test_pack_pck.py` 6/6。
+  - 新增 `tests/v1_4_r1_r6.gd` 黑盒验收：`6 groups, 437 checks, 0 failures, scenes 41 pass / 0 fail / 0 pending`，逐场景明细（输入条件、实际触发结果、关键数值/状态断言与 PASS/FAIL）落盘 `research/v1_4_engine_r2_test_receipt.md`。R1 三层隔离/同卡限次/原地不刷新/离开 3 回合再回（7 场景）、R2 穿透/同地缓冲/换图清缓冲/自定义节奏（7 场景）、R3 `max_triggers` + `consumed_hooks` + SL 回退 + `void_pending`（8 场景）、R4 双档同框/门控/变体拒收/零 `ForcePortraits`（10 场景）、R5 损坏字段与坏信箱 `pending` 熔断（5 场景）、R6 成品包与隐私（4 场景）全部 PASS。
+  - 成品包：`python tools/pack_pck.py` 重建未压缩 full 版 `dist/gensokyo_director.pck`（PCK v4、Godot 4.7.2、flags=2、13 条目），**340,693 字节**，SHA256 `7a84b359dfb14f16fbaaec99694047d8e3f3e20b2d490580ad1147660b026196`；无源码隔离宿主 `pck_smoke.gd -- --variant=full` 26/26 通过。
+  - 三处确定性隐私扫描（`tools/pack_pck.py::privacy_patterns()` 规则，脱敏不回显）：① 源码与配置（含新增测试、验收报表与 `LOG.md`）`files_scanned=45 privacy_hits=0`；② 成品 PCK 13 条目 `privacy_hits=0`；③ 本分支 Git 历史（HEAD 可达提交消息 + 相对基线 `ce9b1c7` 改动 diff）`privacy_hits=0`；原始结果已写入 `research/v1_4_engine_r2_test_receipt.md`。
+- 改动范围（`git diff --name-only` 相对 `ce9b1c7`，单一提交含本 `LOG.md`）：`mods/autoloads/GensokyoDirector.gd`、`mods/gensokyo_director/director_content.gd`、`mods/gensokyo_director/director_engine.gd`、`mods/gensokyo_director/store.gd`、`tests/v1_4_r1_r6.gd`（新）、`research/v1_4_engine_r2_test_receipt.md`（新）、`LOG.md`。
+- 交付边界：未改动 `director_ui.gd`、`modmeta/mod.json`（版本保持 `1.2.2`）与 `README.md`；未调用/依赖 `ForcePortraitsModUI`；未硬编码外部专属卡进内置默认 JSON；未改 `Rules.pace_block` 原签名；未打 Tag、未 `git push`、未改游戏安装目录；工作区既有 `AGENTS.md`、`SPEC.md` 及未跟踪文档/`research/` 文件保持不动、未纳入本次提交。
+- 原始日志：`research/_local_refs/v1_4_engine_r2_20261216/`（本地忽略目录，仅留档不入库）。
 
 ## 2026-12-14 | v1.3-unified-r4 Step 2–4：闭塞节点倍率/分桶封顶、原著白名单、`exempt_nodes` 与全量离线验收（L3）
 

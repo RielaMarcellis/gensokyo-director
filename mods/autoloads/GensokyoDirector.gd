@@ -167,13 +167,13 @@ func get_ui_snapshot() -> Dictionary:
 		"character_created": created,
 		"frequency": cfg.frequency,
 		"today_count": Store.today(bucket, day) if not bucket.is_empty() else 0,
-		"daily_cap": Rules.pace_of(cfg.frequency)[1],
+		"daily_cap": Rules.pace_limits(cfg.frequency, cfg).cap,
 		"cur_day": day,
 		"cur_time_mins": mins,
 		"cur_total_mins": total,
 		"next_eligible_total_mins": next,
 		"cooldown_remaining_mins": maxi(0, next - total),
-		"cooldown_remaining_turns": Rules.idle_left(Store.idle_count(bucket, day, total, cfg.frequency), cfg.frequency) if created else 0,
+		"cooldown_remaining_turns": Rules.idle_left_cfg(Store.idle_count(bucket, day, total, cfg.frequency), cfg.frequency, cfg) if created else 0,
 		"next_eligible_day": next_day,
 		"next_eligible_time_mins": next % 1440,
 		"active_visitors": visitors,
@@ -778,6 +778,50 @@ func _arrival_reason(pick: Dictionary, s: Dictionary, ctx: Dictionary) -> String
 		return ""
 	return str(lines[posmod(("%s|%d|%s" % [pick.cid, s.day, pick.card.id]).hash(), lines.size())])
 
+func _layer_trace(rows: Array, snap: Dictionary) -> Dictionary:
+	var total := 0.0
+	var offstage := 0.0
+	for row: Dictionary in rows:
+		total += float(row.get("weight", 0.0))
+		if str(row.get("group", "")) == "offstage":
+			offstage += float(row.get("weight", 0.0))
+	return {"rows": rows, "known": 0.0, "strangers": 0.0, "scale": 1.0, "active": total, "offstage": offstage,
+		"scene": Rules.scene_of(snap), "quiet": 1.0, "early_bonus": 0.0, "gate_mult": 1.0, "p_roll": 1.0, "floor": 0.0,
+		"remote_weight": 0.0, "remote_scale": 1.0, "idle": 0.0, "idle_only": false, "total": total, "skipped": {}}
+
+## v1.4 双档同框：optional_co_present 的配角缺席时不拦截，给卡面补一句单人表现指令；同框者在场时点明可按双人展开。
+func _apply_co_present(pick: Dictionary) -> Dictionary:
+	var card: Variant = pick.get("card")
+	if not card is Dictionary:
+		return pick
+	var optional: Variant = card.get("optional_co_present")
+	if not optional is Array or optional.is_empty():
+		return pick
+	var present: Array = pick.co_present_ids if pick.get("co_present_ids") is Array else []
+	var shown: Array = optional if present.is_empty() else present
+	var names: Array[String] = []
+	for cid: Variant in shown:
+		if cid is String and not cid.is_empty():
+			var label: String = _name_for(cid).strip_escapes()
+			if not label.is_empty() and label not in names:
+				names.append(label)
+	if names.is_empty():
+		return pick
+	var host: String = str(pick.get("name", "")).strip_escapes()
+	var line: String = ""
+	if present.is_empty():
+		line = "同框：%s此刻不在场也未同行，只写%s一人的单人表现，不提缺席角色。" % ["、".join(names), host]
+	else:
+		line = "同框：%s此刻在场或同行，可依卡面展开双人互动。" % "、".join(names)
+	var out := pick.duplicate()
+	var c: Dictionary = card.duplicate(true)
+	var note: String = str(c.get("director_note", ""))
+	if not note.is_empty() and not note.ends_with("\n"):
+		note += "\n"
+	c["director_note"] = note + line
+	out["card"] = c
+	return out
+
 ## intimate：亲密回合放行。只增加“伴侣到门外”这一种结果；没成功时不写空闲戳，开关开 / 关时非亲密回合的节奏账本完全一致。
 func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = false) -> String:
 	var bucket: Dictionary = _store.slot(_world_key)
@@ -788,11 +832,6 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	if social.is_empty():
 		return "R8 bad_social_state"
 	var idle := Store.idle_count(bucket, s.day, s.total, cfg.frequency)
-	var blocked := Rules.pace_block(idle, Store.today(bucket, s.day), cfg.frequency)
-	if not blocked.is_empty():
-		if intimate:
-			return "R5 partner_only " + blocked
-		return _settle_idle(bucket, s, idle, blocked)
 	var world := _world_snapshot(s, bucket, social.people.keys())
 	# M1 正式赴约保护：玩家正在未完成约定的地点与时间窗内，压制一切随机来访（不扣空闲，同红线）。
 	if world.date_window:
@@ -812,22 +851,46 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	snap.nodes = _nodes_cfg()
 	snap.immersion = _immersion_cfg()
 	snap.char_until = bucket.get("char_until", {})
+	snap.external_hooks = _store.external_hooks()
 	var remote_ctx := _remote_context(s, world.incident)
 	snap.remote = _remote_snapshot(bucket, remote_ctx)
-	var pool := Rules.build_pool(snap, bucket, _store.content(Content.EVENTS))
-	trace.merge(pool)
+	var events: Dictionary = _store.content(Content.EVENTS)
 	var native_seed := Rules.seed_for(s)
 	var forced: bool = cfg.debug_force_next
 	var requested: String = cfg.debug_card_id if forced else ""
-	var result := Rules.draw(pool, native_seed, forced, requested)
-	if result.has("reason"):
+	var decision: Dictionary = Rules.plan_turn(snap, bucket, events, cfg, idle, forced, requested)
+	if decision.get("layer", "") == "blocked":
+		var reason: String = str(decision.get("reason", "track_b_buffer"))
 		if intimate:
-			return "R5 partner_only " + str(result.reason)
-		return _settle_idle(bucket, s, idle, result.reason)
+			return "R5 partner_only " + reason
+		return _settle_idle(bucket, s, idle, reason)
+	var layer: String = str(decision.get("layer", "ambient"))
+	var pool := {}
+	var result := {}
+	var layer_rows: Array = []
+	var pick := {}
+	if layer == "ambient":
+		var blocked := Rules.pace_block_cfg(idle, Store.today(bucket, s.day), cfg.frequency, cfg)
+		if not blocked.is_empty():
+			if intimate:
+				return "R5 partner_only " + blocked
+			return _settle_idle(bucket, s, idle, blocked)
+		pool = Rules.build_pool(snap, bucket, events)
+		trace.merge(pool)
+		result = Rules.draw(pool, native_seed, forced, requested)
+		if result.has("reason"):
+			if intimate:
+				return "R5 partner_only " + str(result.reason)
+			return _settle_idle(bucket, s, idle, str(result.reason))
+		pick = result.pick
+	else:
+		layer_rows = decision.get("rows", [])
+		pick = decision.pick
+		trace.merge(_layer_trace(layer_rows, snap))
+		trace["layer"] = layer
 	# 先落实隐藏开关的一次性消费，再请求到场。宿主拒绝或记账失败则归还。
 	if forced and not _set_force(false):
 		return "config_unwritable"
-	var pick: Dictionary = result.pick
 	var cid: String = ""
 	var sources := {}
 	var diagnostics: Array[String] = []
@@ -848,13 +911,26 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 				_bind_entry(cid, table, sources[side])
 		if not sources.is_empty() or attempt == MAX_ARRIVAL_RETRIES:
 			break
-		# 同一次进池，不重建、不重开外门；所有卡一并剔除被拒者及宿主刚接管的人。
-		pool.rows = pool.rows.filter(func(r: Dictionary) -> bool: return r.cid != cid and not _has_presence(_bound_tables, r.cid))
-		result = Rules.draw(pool, native_seed + attempt + 1, forced, requested, true)
-		if not result.has("pick"):
-			break
-		pick = result.pick
+		if layer == "ambient":
+			# 同一次进池，不重建、不重开外门；所有卡一并剔除被拒者及宿主刚接管的人。
+			pool.rows = pool.rows.filter(func(r: Dictionary) -> bool: return r.cid != cid and not _has_presence(_bound_tables, r.cid))
+			result = Rules.draw(pool, native_seed + attempt + 1, forced, requested, true)
+			if not result.has("pick"):
+				break
+			pick = result.pick
+		else:
+			layer_rows = layer_rows.filter(func(r: Dictionary) -> bool: return r.cid != cid and not _has_presence(_bound_tables, r.cid))
+			if layer_rows.is_empty():
+				break
+			var next_row := Rules.pick_from_rows(layer_rows, snap, "retry_" + layer + "_" + str(attempt))
+			if next_row.is_empty():
+				break
+			if layer == "reactive":
+				next_row = Rules.inject_hook(next_row, str(next_row.get("hook_summary", "")))
+			pick = next_row
 	trace.arrival = " | ".join(diagnostics)
+	if not pick.is_empty():
+		pick = _apply_co_present(pick)
 	if not cid.is_empty():
 		if sources.is_empty():
 			if forced and not _set_force(true):
