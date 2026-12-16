@@ -816,8 +816,32 @@ func load_state() -> bool:
 	log_line("state_rebuilt " + ("invalid" if exists else "missing"))
 	return flush()
 
+func _has_corrupt() -> bool:
+	for s: Dictionary in worlds.values():
+		if s.get("card_triggers_corrupt", false) == true or s.get("consumed_hooks_corrupt", false) == true:
+			return true
+	return false
+
+## v1.4 P1：损坏账本的原始现场保留在磁盘，日常 flush（含 tick_idle）不把内存中清空后的空账本写回去；
+## 损坏标记照常落盘，R5 的粘性 pending 拦截不变。
+func _corrupt_safe_worlds() -> Dictionary:
+	var out: Dictionary = worlds.duplicate(true)
+	var prev_worlds: Variant = _read_worlds()
+	if not prev_worlds is Dictionary:
+		return out
+	for key: Variant in out.keys():
+		var s: Variant = out[key]
+		var prev: Variant = prev_worlds.get(key)
+		if not (s is Dictionary and prev is Dictionary):
+			continue
+		for field: String in ["card_triggers", "consumed_hooks"]:
+			if s.get(field + "_corrupt", false) == true and prev.has(field):
+				s[field] = prev[field]
+	return out
+
 func flush() -> bool:
-	dirty = not _write(STATE, JSON.stringify({"version": 1, "worlds": worlds}))
+	var doc := {"version": 1, "worlds": _corrupt_safe_worlds() if _has_corrupt() else worlds}
+	dirty = not _write(STATE, JSON.stringify(doc))
 	if dirty:
 		log_line("state_write_failed")
 	return not dirty
@@ -1075,12 +1099,13 @@ func migrate_clock(s: Dictionary, stamp: Dictionary, frequency: String) -> void:
 	dirty = true
 
 func tick_idle(s: Dictionary, stamp: Dictionary, idle: int) -> bool:
-	# 达到最长门槛后，再写空闲戳不会改变任何档位的门控或回档结果；自定义空闲间隔可高于预设上限。
+	# 达到最长门槛后，空闲计数不再递增，任何档位的门控都不受影响；自定义空闲间隔可高于预设上限。
 	var cap: int = int(Rules.PACE.low[0])
 	var ci: Variant = options.get("custom_idle_turns", 0)
 	if (ci is int or ci is float) and is_finite(float(ci)) and int(ci) > cap:
 		cap = int(ci)
-	if Rules.idle_next(idle, "idle") > cap:
+	var full: bool = Rules.idle_next(idle, "idle") > cap
+	if full and cap <= 0:
 		return true
 	var opening: bool = s.records.is_empty() or int(s.records.back().day) != stamp.day
 	var ticks: Array
@@ -1089,10 +1114,17 @@ func tick_idle(s: Dictionary, stamp: Dictionary, idle: int) -> bool:
 		ticks = days.get_or_add(str(stamp.day), [])
 	else:
 		ticks = s.records.back().idle_ticks
+	# v1.4 P0：满额不再增加条数，但改为滚动替换最旧一条，保留近期地点滑窗；
+	# 否则离开原地后 _signature_residence_locked() 永远统计不到 away >= revisit_away_turns。
+	var backup: Array = ticks.duplicate() if full else []
+	if full:
+		while ticks.size() >= cap:
+			ticks.pop_front()
 	ticks.append(_stamp(stamp))
 	if flush():
 		return true
-	ticks.pop_back()
+	ticks.clear()
+	ticks.append_array(backup)
 	if opening and ticks.is_empty():
 		s.opening_ticks.erase(str(stamp.day))
 	return false

@@ -4,8 +4,8 @@
 - **规格**：`SPEC_v1_4_ENGINE.md`（版本 `v1.4-engine-r2`，SHA256 `7400CA553989D62D399C16DE620D250AD2AD4A52966698215C9EC6ABF29F7FC2`）；模拟卡夹具与外部信箱格式对照 `SPEC_v1_4_CONTENT_PACK.md`
 - **运行环境**：Godot `4.7.2.stable.official.ed1daf0bf` 无头模式（`--headless --path . --script <测试脚本>`）
 - **执行日期**：2026-12-16
-- **新增黑盒测试**：`tests/v1_4_r1_r6.gd` —— `v1.4 R1-R6: 6 groups, 437 checks, 0 failures, scenes 41 pass / 0 fail / 0 pending`（退出码 0，运行期零引擎/脚本错误）
-- **主要日志目录**：`research/_local_refs/v1_4_engine_r2_20261216/`（本地忽略目录，仅留档不入库）
+- **新增黑盒测试**：`tests/v1_4_r1_r6.gd` —— `v1.4 R1-R6: 7 groups, 554 checks, 0 failures, scenes 51 pass / 0 fail / 0 pending`（退出码 0，运行期零引擎/脚本错误）
+- **主要日志目录**：`research/_local_refs/v1_4_engine_r2_rework_20261216/`（本地忽略目录，仅留档不入库）
 
 ---
 
@@ -37,7 +37,7 @@
 
 ## 2. R1–R6 逐场景明细（`tests/v1_4_r1_r6.gd`）
 
-> 夹具说明：`sig(...)` 为 `track: "signature"` 卡（`rarity_tier`/`cadence_tier`，无裸 `base_weight`/`cooldown_mins`）；`amb(...)` 为 `track` 缺省（ambient）日常卡；外部信箱写入各测试隔离目录的 `gensokyo_director_external_hooks.json`；所有时间戳以 `total_mins = day×1440 + mins`、`hist_len` 记账。场景实测字段直接取自测试脚本的不回显结构化输出。
+> 夹具说明：`sig(...)` 为 `track: "signature"` 卡（`rarity_tier`/`cadence_tier`，无裸 `base_weight`/`cooldown_mins`）；`amb(...)` 为 `track` 缺省（ambient）日常卡；外部信箱写入各测试隔离目录的 `gensokyo_director_external_hooks.json`；所有时间戳以 `total_mins = day×1440 + mins`、`hist_len` 记账。场景实测字段直接取自测试脚本的不回显结构化输出。B1-5c 的同地种子记录改用无署名（cid 为空）日常记录，仅隔离「同地缓冲」变量，避免该角色 180 分钟 `char_cooldown` 提前把专属候选排除、误判为无候选；断言未改动。
 
 ### R1 三层隔离 + 同卡限次 + 原地不刷新 + 离开 3 回合再回刷新（7 场景，70 checks，0 失败）
 
@@ -101,12 +101,27 @@
 | R5-2 | 坏同框数据：`required` 按 `pending` 拦截，`optional` 切单人。三变体：删除 `portraits` / 删除 `companions` / `portraits=[]`；同池含 `sig_req`+`sig_opt` | 3/3 变体：`sig_req` `_blocked=co_present_pending`；`signature_rows(ev_co)` 仅 `sig_opt` 且 `solo=true, co_present=false`；仅 `sig_req` 池 `plan → ambient`；混合池 `plan → signature sig_opt` | PASS |
 | R5-3 | 坏信箱 / 未来 `hist_len` / 过期 / 未知角色 全部 0 误放行且 0 崩溃。4 种坏文本（坏 JSON、`schema_version:2`、`hooks` 为对象、缺 `hooks`）；混合 10 条信箱（`ext_ok`、`ext_future(hist_len=99)`、`ext_expired`、`ext_unknown`、类型错、缺 `source_day`、超长 id、summary 非串、非字典条目、空白 hook_id）；day=5 hist=5 → 6 | 缺文件返回空；4/4 坏文档解析为空且 `plan → ambient`；混合文档保留结构合法 4 条 `["ext_ok","ext_future","ext_expired","ext_unknown"]`；day5/hist5 仅 `ext_ok` 进信号池并触发 `reactive`（note 含「钩子线索：灵梦听见了集市附近的传言。」）；`consumed_hooks.ext_ok={total_mins:7680,hist_len:5}`；day5/hist6 后信号池 0、`reactive_rows` 空、`plan_turn → ambient` | PASS |
 
-### R6 成品包与隐私扫描（引擎内复验，4 场景，436 checks，0 失败）
+### B1 盲审返工必补黑盒（10 场景，534 checks，0 失败）
 
 | 场景 | 验收点与输入条件 | 实际触发结果与关键断言 | 结论 |
 | :--- | :--- | :--- | :--- |
-| R6-1 | 未压缩成品 PCK 结构与源码一致性。`dist/gensokyo_director.pck`（full 变体，13 条目） | `bytes=340693`，`sha256=7a84b359dfb14f16fbaaec99694047d8e3f3e20b2d490580ad1147660b026196`，`entries=13`；头部 `GDPC` / fmt4 / 4.7.2 / flags=2 / base=112，保留区全 0，条目连续且 md5 匹配、无尾部多余字节；10/10 运行时脚本与工作树一致（`\r\n`→`\n` 归一），2/2 defaults 与公开源一致，`modmeta=GensokyoDirector@1.2.2` 且含 full 变体标签；载荷未压缩 | PASS |
-| R6-2 | 源码/配置/测试/验收报表隐私扫描。集合：`mods/**`、`modmeta/**`、`tests/**`、`tools/**`（排除 `__pycache__` 与点目录）、`project.godot`、`research/v1_4_engine_r2_test_receipt.md` | `files_scanned=44`，`privacy_hits=0`（规则与 `tools/pack_pck.py::privacy_patterns()` 等价，含当前账号与只读样本文件名字面量；不回显匹配内容） | PASS |
+| B1-1a | `variants` 运行期按 `when` 选中并覆盖 `title`/`director_note`/`soft_move`。早间 ctx + 两条变体（条件规模 1/2）+ 午间无匹配 | `plain=清晨标题`、`memo=备忘标题`（多条件取最具体）、`soft_move` 覆盖 true/false、`noon=原卡标题`；运行期渲染不污染原卡字典 | PASS |
+| B1-1b | `{hook_summary}` 占位符原位替换与无占位符末尾追加双分支。含占位符 / 无占位符 / 超长含花括号摘要 | `slot=「她敲了敲门。她托你带句话。随后侧过身。」`（无残留占位符与追加句）；`append=「她敲了敲门。\n钩子线索：她托你带句话。」`；摘要剥花括号并截断到 70 字；原行卡未被污染 | PASS |
+| B1-2 | 外部信箱与原生 `memory_hooks` 同回合共存、去重与次日接力。day5 重复承诺 + `ext_coexist` 同一追问卡；day6 hist2 再来 | `bus=2 order=[memory,external]`、`first=memory_bbbcac4013183dd73f137b16`、`day6_bus=ext_coexist`、`day6_plan=ext_coexist`；同回合仅消费一条，`daily_cap=1` 下不再出第二张 | PASS |
+| B1-3 | `load_event_packs()` 真实目录端到端加载、同名覆盖、Track B 拒收与缺目录回退。隔离目录 a/b 两个真实 JSON 包 + 不存在目录 | `cards=4`、`main_title=覆盖后标题`、`rejected=["pack_bad_ids","pack_bad_weight"]`（裸 `base_weight` 与双人专属各拒收一张，归属 b 包、原因 `invalid_card`）、`no_dir_cards=2` | PASS |
+| B1-4a | `custom_daily_cap`（-1/0/3）在 `plan_turn` 多回合推进中的真实门控。6 回合纯日常池，idle 门槛固定满足 | `results=["-1:6/","0:2/daily_limit","3:3/daily_limit"]`；当日 ambient 计数与成功次数一致，达上限后报 `daily_limit` | PASS |
+| B1-4b | `custom_idle_turns`（3/默认 5）多回合空闲门槛。两轮 6 回合 `plan_turn`，`custom_daily_cap=-1` 隔离每日上限 | `results=["3:blocked=3,ok=3","0:blocked=5,ok=1"]`；拦截原因均为 `cooldown` | PASS |
+| B1-5a | `tick_idle` 满额后滚动保留离地轨迹并解除驻留锁。神社触发后原地 tick 9 次，再切人间之里 tick 2/3 次 | `ticks=8 home=8`、`away_after2=locked`、`away_after3=3`、`unlocked=true`；满额改为滚动替换最旧条，离地满 3 回合可解锁 | PASS |
+| B1-5b | offstage 反应卡按信号池类型匹配而非钩子归属人。记忆承诺（正）/ 负好感无承诺（负）分别对同一场外卡 | `rows=1`、`layer=reactive`、`cid=''`、`neg_rows=0`；无署名场外卡正常命中 `hook_types`/`has_promise` | PASS |
+| B1-5c | 无专属候选时跳过 `track_b_buffer` 回落第三层。同地 480 已有记录（无署名日常），490/idle0；专属对象缺席 vs 在场 | `absent_layer=ambient`、`present_layer=blocked`、`present_reason=track_b_buffer`；无候选不误报缓冲，有候选照常拦截 | PASS |
+| B1-5d | 损坏账本下非限次卡日常 flush 不覆盖磁盘原坏现场。state 文件 `card_triggers={"sig_once":"tampered"}`，随后写一条日常记录 | `disk_before=tampered`、`disk_after=tampered`、`corrupt_flag=true`、`records=1`；损坏标记照常落盘、坏现场保留 | PASS |
+
+### R6 成品包与隐私扫描（引擎内复验，4 场景，553 checks，0 失败）
+
+| 场景 | 验收点与输入条件 | 实际触发结果与关键断言 | 结论 |
+| :--- | :--- | :--- | :--- |
+| R6-1 | 未压缩成品 PCK 结构与源码一致性。`dist/gensokyo_director.pck`（full 变体，13 条目） | `bytes=342450`，`sha256=9853082aa1bc362b00b08a921610c938f1ca156960d172011ac936e1eaeb67f6`，`entries=13`；头部 `GDPC` / fmt4 / 4.7.2 / flags=2 / base=112，保留区全 0，条目连续且 md5 匹配、无尾部多余字节；10/10 运行时脚本与工作树一致（`\r\n`→`\n` 归一），2/2 defaults 与公开源一致，`modmeta=GensokyoDirector@1.2.2` 且含 full 变体标签；载荷未压缩 | PASS |
+| R6-2 | 源码/配置/测试/验收报表隐私扫描。集合：`mods/**`、`modmeta/**`、`tests/**`、`tools/**`（排除 `__pycache__` 与点目录）、`project.godot`、`research/v1_4_engine_r2_test_receipt.md` | `files_scanned=45`，`privacy_hits=0`（规则与 `tools/pack_pck.py::privacy_patterns()` 等价，含当前账号与只读样本文件名字面量；不回显匹配内容） | PASS |
 | R6-3 | 成品 PCK 内容隐私扫描。`dist/gensokyo_director.pck` 全部条目文本 | `entries_scanned=13`，`privacy_hits=0` | PASS |
 | R6-4 | 本分支 Git 历史隐私扫描。`git log --format=%B HEAD`（HEAD 可达提交消息）+ `git diff ce9b1c7 HEAD`（相对基线改动） | `git_history_privacy_hits=0`，`diff_checked=true` | PASS |
 
@@ -115,11 +130,11 @@
 ## 3. 打包、隔离冒烟与单测
 
 - **未压缩成品包**：`python tools/pack_pck.py`（full 变体）退出码 0，日志 `pack_pck.log`：
-  - `Verified [full]: 13 entries, 340693 bytes, privacy_hits=0, extra_entries=0`
-  - `SHA256 [full] 7a84b359dfb14f16fbaaec99694047d8e3f3e20b2d490580ad1147660b026196`
+  - `Verified [full]: 13 entries, 342450 bytes, privacy_hits=0, extra_entries=0`
+  - `SHA256 [full] 9853082aa1bc362b00b08a921610c938f1ca156960d172011ac936e1eaeb67f6`
   - 结构：PCK v4、Godot 4.7.2、`flags=2`、`file_base=112`；载荷为未压缩原文；13 条目 = 10 个运行时 `.gd` + `modmeta/mod.json`（`GensokyoDirector@1.2.2`）+ 2 个 `defaults/` 公开表（37 角色 / 22 卡）。
 - **隔离宿主冒烟**：宿主目录仅含 `project.godot`、`tests/host.gd`、`tests/pck_smoke.gd`（不含 `mods/` 源码）；运行 `pck_smoke.gd -- --variant=full` 退出码 0，日志 `smoke_full.log`：
-  - `PCK smoke [full]: pack-only UI mount, bus, GS arrival, PB note, move cleanup, JSON and unload; 26 checks, 0 failures`
+  - `PCK smoke [full]: pack-only UI mount, bus, GS arrival, PB note, move cleanup, JSON and unload; 29 checks, 0 failures`（含新增 v1.4 三层漏斗 reactive→signature→ambient 冒烟）
 - **Python 单测**：`pytest tests/test_sim_turns.py tests/test_pack_pck.py -q` → `6 passed`（`suite_pytest.log`）。
 
 ---
@@ -132,13 +147,13 @@
 扫描①源码与配置（含新增测试、验收报表与 `LOG.md`）：
 
 ```text
-[scan-1 source] files_scanned=45 patterns=2 privacy_hits=0
+[scan-1 source] files_scanned=46 patterns=2 privacy_hits=0
 ```
 
 扫描②最终成品包 `dist/gensokyo_director.pck` 全条目：
 
 ```text
-[scan-2 pck] entries_scanned=13 bytes=340693 sha256=7a84b359dfb14f16fbaaec99694047d8e3f3e20b2d490580ad1147660b026196 patterns=2 privacy_hits=0
+[scan-2 pck] entries_scanned=13 bytes=342450 sha256=9853082aa1bc362b00b08a921610c938f1ca156960d172011ac936e1eaeb67f6 patterns=2 privacy_hits=0
 ```
 
 扫描③本分支 Git 历史（提交消息 + 相对基线 `ce9b1c7` 的 diff）：

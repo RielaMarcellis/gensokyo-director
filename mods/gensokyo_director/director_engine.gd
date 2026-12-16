@@ -809,7 +809,10 @@ static func _inject_hook(row: Dictionary, summary: String) -> Dictionary:
 	var clean: String = summary.strip_edges().replace("{", "").replace("}", "")
 	if clean.length() > 70:
 		clean = clean.left(70)
-	if not clean.is_empty():
+	# v1.4 P1：卡面显式写 {hook_summary} 时原位替换；否则保持末尾追加「钩子线索」旧行为。
+	if note.contains("{hook_summary}"):
+		note = note.replace("{hook_summary}", clean)
+	elif not clean.is_empty():
 		var line: String = "钩子线索：" + clean
 		var last_ch: String = line.right(1)
 		if last_ch not in ["。", "！", "？", "!", "?", "…", "."]:
@@ -1148,7 +1151,10 @@ static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String
 		var active_promise := false
 		for hv: Variant in hooks:
 			var hd := _dict(hv)
-			if _s(hd.get("char_id")) == cid and hd.get("is_promise", false) == true:
+			# 无署名场外卡（cid == ""）由 reactive_rows 置空角色，钩子匹配只按信号池类型，不按归属人。
+			if not cid.is_empty() and _s(hd.get("char_id")) != cid:
+				continue
+			if hd.get("is_promise", false) == true:
 				active_promise = true
 				break
 		if active_promise != want:
@@ -1158,7 +1164,7 @@ static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String
 		var matched := false
 		for hv: Variant in hooks2:
 			var hd := _dict(hv)
-			if _s(hd.get("char_id")) != cid:
+			if not cid.is_empty() and _s(hd.get("char_id")) != cid:
 				continue
 			var htypes: Array = _list(hd.get("types"))
 			for t: Variant in _list(cond.hook_types):

@@ -46,6 +46,10 @@ func _parse_args() -> Dictionary:
 		i += 1
 	return opts
 
+func _smoke_bucket() -> Dictionary:
+	return {"records": [], "visitors": {}, "card_triggers": {}, "consumed_hooks": {},
+		"card_until": {}, "char_until": {}, "recent_cast": [], "remote_until": -1}
+
 func run() -> void:
 	OS.add_logger(diagnostics)
 	var opts := _parse_args()
@@ -161,6 +165,49 @@ func run() -> void:
 		check(events_doc is Dictionary and events_doc.get("cards", []).size() == 22, "完整版自动释放 22 张公开事件卡")
 	gs.day += 1
 	check(node.set_frequency("low") and ui.get("_next_val_lbl").text == "余 3 回合", "成品低频新日将已累计五回合显示为余三回合")
+	# v1.4 三层漏斗冒烟：包内引擎脚本在内联事件包上依次命中 reactive → signature → ambient，不依赖默认双表，full/lite 同测。
+	var engine_script: GDScript = load("res://mods/gensokyo_director/director_engine.gd")
+	var content_script: GDScript = load("res://mods/gensokyo_director/director_content.gd")
+	check(engine_script != null and content_script != null, "包内提供 v1.4 引擎与内容脚本")
+	if engine_script != null and content_script != null:
+		var live_store: Variant = node.get("_store")
+		var cfg_options: Dictionary = {}
+		if live_store != null and live_store.get("options") is Dictionary:
+			cfg_options = (live_store.get("options") as Dictionary).duplicate(true)
+		var person: Dictionary = {"name": "射命丸文", "known": true, "enabled": true, "gender": "female", "close_to": [],
+			"bind_node": "human_village", "is_lover": false, "agenda": [], "affection": 0, "memos": 0, "deep": 0,
+			"tags": [], "trait_mult": 1.0, "power_tier": 5, "exempt_nodes": []}
+		var snap: Dictionary = {"key": "smoke", "day": 4, "mins": 740, "total": 6500, "hist": 1,
+			"location": "human_village", "spot": "", "indoor_state": "outdoor", "scene_type": "public", "room_owner_id": "",
+			"time_slot": "noon", "people": {CID: person}, "hooks": [], "external_hooks": [], "companions": [],
+			"portraits": {}, "roaming_here": {}, "roaming_elsewhere": {}, "resting_elsewhere": {}, "played": "",
+			"departed": [], "can_arrive": true, "reserved": {}, "intimacy_partner_only": false, "frequency": "medium",
+			"world": {}, "remote": {}, "char_until": {}, "ineligible": {},
+			"nodes": (cfg_options.get("nodes", {}) as Dictionary).duplicate(true),
+			"immersion": (cfg_options.get("immersion", {}) as Dictionary).duplicate(true)}
+		var cards: Array = [
+			{"id": "smoke_reactive", "title": "冒烟追问", "base_weight": 30.0, "salience": 10, "cooldown_mins": 0,
+				"base_turns": 3.0, "when": {"ids": [CID], "has_promise": true, "hook_types": ["promise"]},
+				"director_note": "{char_name}带着一件具体的东西找来。"},
+			{"id": "smoke_signature", "title": "冒烟专属", "track": "signature", "rarity_tier": "common",
+				"cadence_tier": "short", "when": {"ids": [CID], "locations": ["human_village"]},
+				"director_note": "{char_name}带着一件具体的事找来，只提最贴合当下的一条线索，把接话留给玩家。"},
+			{"id": "smoke_ambient", "title": "冒烟日常", "base_weight": 24.0, "salience": 10, "cooldown_mins": 0,
+				"base_turns": 3.0, "when": {}, "director_note": "{char_name}带着一件具体的东西找来。"}]
+		var ev: Dictionary = content_script.call("events_report", {"defaults": {}, "cards": cards})
+		check(not ev.has("error") and (ev.get("rejected", []) as Array).is_empty(), "内联三层漏斗事件包可解析")
+		var flow_opts: Dictionary = cfg_options.duplicate(true)
+		flow_opts["track_b"] = flow_opts.get("track_b", {}).duplicate(true)
+		flow_opts.track_b["gate_chance"] = 1.0
+		var with_hook: Dictionary = snap.duplicate(true)
+		with_hook["hooks"] = ["答应帮射命丸文补完采访记录"]
+		var no_target: Dictionary = snap.duplicate(true)
+		no_target["people"] = {}
+		var layer_1: String = str(engine_script.call("plan_turn", with_hook, _smoke_bucket(), ev, flow_opts, 0).get("layer", ""))
+		var layer_2: String = str(engine_script.call("plan_turn", snap, _smoke_bucket(), ev, flow_opts, 0).get("layer", ""))
+		var layer_3: String = str(engine_script.call("plan_turn", no_target, _smoke_bucket(), ev, flow_opts, 0).get("layer", ""))
+		check(layer_1 == "reactive" and layer_2 == "signature" and layer_3 == "ambient",
+			"三层漏斗 reactive→signature→ambient 依次命中 (%s/%s/%s)" % [layer_1, layer_2, layer_3])
 	node.free()
 	check(mm.hooks.is_empty(), "成品卸载注销钩子")
 	await process_frame

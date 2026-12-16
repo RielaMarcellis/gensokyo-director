@@ -5,6 +5,7 @@ extends SceneTree
 const Rules = preload("res://mods/gensokyo_director/director_engine.gd")
 const Store = preload("res://mods/gensokyo_director/store.gd")
 const Content = preload("res://mods/gensokyo_director/director_content.gd")
+const Notes = preload("res://mods/gensokyo_director/notes.gd")
 
 const PRES := "0123456789abcdef0123456789abcdef"
 const DAY := 5
@@ -223,6 +224,14 @@ func _read_norm(path: String) -> String:
 	if f == null:
 		return ""
 	return f.get_as_text().replace("\r\n", "\n")
+
+func _disk_slot(path: String, key: String) -> Dictionary:
+	var doc: Variant = JSON.parse_string(_read_norm(path))
+	if doc is Dictionary and doc.get("worlds") is Dictionary:
+		var worlds: Dictionary = doc.worlds
+		if worlds.get(key) is Dictionary:
+			return worlds[key]
+	return {}
 
 # ---------------------------------------------------------------------------
 # R1 三层隔离 + 同卡限次 + 原地不刷新 + 离开 3 回合再回刷新
@@ -1368,6 +1377,324 @@ func _r5() -> void:
 	group("R5 损坏字段与坏信箱 pending 熔断")
 
 # ---------------------------------------------------------------------------
+# B1 盲审返工必补黑盒：variants / hook 双分支 / 双钩共存 / 包加载 /
+#    自定义节奏多回合 / 源码 1–4 项修复回归
+# ---------------------------------------------------------------------------
+
+func _b1() -> void:
+	var opts := gate_opts(1.0)
+	var p_reimu := person("hakurei_shrine", {"name": "灵梦"})
+
+	# B1-1a：variants 运行期按 when 选中、覆盖三字段、不污染原卡
+	var variant_raw := amb("amb_runtime_variant", {}, {"title": "原卡标题", "variants": [
+		{"when": {"time_slots": ["morning"]}, "title": "清晨标题",
+			"director_note": "清晨变体正文，只写当下的一件小事，把回应留给玩家。", "soft_move": true},
+		{"when": {"time_slots": ["morning"], "has_memo": true}, "title": "备忘标题",
+			"director_note": "备忘变体正文，接上最近一次记录里的细节。", "soft_move": false}]})
+	var ev_var := events_for([variant_raw], "B1-variants")
+	var vcard := card_by(ev_var, "amb_runtime_variant")
+	var before := failures
+	var ctx_morning := {"time_slot": "morning", "indoor_state": "outdoor"}
+	var v_plain := Notes._variant(vcard, ctx_morning, "", "")
+	check(str(v_plain.get("title", "")) == "清晨标题", "B1-1a 变体按 morning 选中并覆盖 title")
+	check(str(v_plain.get("director_note", "")).contains("清晨变体正文"), "B1-1a 变体覆盖 director_note")
+	check(v_plain.get("soft_move", false) == true, "B1-1a 变体覆盖 soft_move=true")
+	var v_memo := Notes._variant(vcard, ctx_morning, "", "记得买茶叶")
+	check(str(v_memo.get("title", "")) == "备忘标题", "B1-1a 多条件变体按条件规模取最具体")
+	check(v_memo.get("soft_move", true) == false, "B1-1a 最具体变体覆盖 soft_move=false")
+	var v_noon := Notes._variant(vcard, {"time_slot": "noon", "indoor_state": "outdoor"}, "", "")
+	check(str(v_noon.get("title", "")) == "原卡标题", "B1-1a 无匹配保留原卡 title")
+	check(str(v_noon.get("director_note", "")) == AMB_NOTE, "B1-1a 无匹配保留原卡 director_note")
+	check(str(vcard.get("title", "")) == "原卡标题" and str(vcard.get("director_note", "")) == AMB_NOTE and not vcard.has("soft_move"), "B1-1a 运行期渲染不污染原卡字典")
+	scene(failures == before, "B1-1a", "variants 运行期按 when 选中并覆盖 title/director_note/soft_move",
+		"早间 ctx + 两条变体（条件规模 1/2）+ 午间无匹配",
+		"plain=%s memo=%s noon=%s card_title=%s" % [str(v_plain.get("title", "")), str(v_memo.get("title", "")), str(v_noon.get("title", "")), str(vcard.get("title", ""))])
+
+	# B1-1b：{hook_summary} 原位替换与无占位符末尾追加双分支
+	before = failures
+	var row_slot := {"card": {"id": "note_slot", "director_note": "她敲了敲门。{hook_summary}随后侧过身。"}}
+	var out_slot := Rules.inject_hook(row_slot, "她托你带句话。")
+	var note_slot := str(out_slot.get("card", {}).get("director_note", ""))
+	check(note_slot == "她敲了敲门。她托你带句话。随后侧过身。", "B1-1b 占位符原位替换")
+	check(not note_slot.contains("{hook_summary}") and not note_slot.contains("钩子线索"), "B1-1b 替换分支不残留占位符与追加句")
+	var row_append := {"card": {"id": "note_append", "director_note": "她敲了敲门。"}}
+	var out_append := Rules.inject_hook(row_append, "她托你带句话")
+	var note_append := str(out_append.get("card", {}).get("director_note", ""))
+	check(note_append == "她敲了敲门。\n钩子线索：她托你带句话。", "B1-1b 无占位符末尾追加钩子线索")
+	var row_long := {"card": {"id": "note_long", "director_note": "她敲了敲门。"}}
+	var out_long := Rules.inject_hook(row_long, "{" + "长".repeat(80) + "}")
+	var note_long := str(out_long.get("card", {}).get("director_note", ""))
+	check(note_long.contains("钩子线索：" + "长".repeat(70) + "。"), "B1-1b 摘要剥离花括号并截断到 70 字")
+	check(not note_long.contains("长".repeat(71)) and not note_long.contains("{"), "B1-1b 摘要不超长且无花括号")
+	check(str(row_slot.get("card", {}).get("director_note", "")) == "她敲了敲门。{hook_summary}随后侧过身。" and str(row_append.get("card", {}).get("director_note", "")) == "她敲了敲门。", "B1-1b 注入不污染原行卡字典")
+	scene(failures == before, "B1-1b", "{hook_summary} 占位符替换与末尾追加双分支",
+		"含占位符 / 无占位符 / 超长含花括号摘要",
+		"slot=%s append=%s long_tail=%s" % [note_slot, note_append, note_long.right(12)])
+
+	# B1-2：external_hooks 与原生 memory_hooks 同回合共存
+	before = failures
+	var p_marisa := person("hakurei_shrine", {"name": "雾雨魔理沙"})
+	var people := {REIMU: p_reimu, MARISA: p_marisa}
+	var rxn_both := amb("rxn_both", {"ids": [REIMU], "hook_types": ["promise", "untracked_promise"]}, {"base_weight": 30.0})
+	var ev_both := events_for([rxn_both], "B1-coexist")
+	var prompt := ["答应帮灵梦整理赛钱箱的账目", "答应帮灵梦整理赛钱箱的账目"]
+	var ext := [{"hook_id": "ext_coexist", "char_id": REIMU, "type": "untracked_promise", "summary": "记得把借走的伞还回来。", "source_day": DAY, "expires_day": 9, "hist_len": 1}]
+	var b := empty_bucket()
+	var st := fresh_store("b1_coexist")
+	var s5 := snap_at("hakurei_shrine", people, DAY, 480, 1, {"hooks": prompt, "external_hooks": ext})
+	var bus := Rules.hook_bus(s5, b, opts)
+	check(bus.size() == 2, "B1-2 原生记忆钩子与外部钩子同回合共存")
+	var mem_id := ""
+	if bus.size() == 2:
+		check(str(bus[0].get("source", "")) == "memory" and str(bus[0].get("hook_id", "")) != "", "B1-2 记忆钩子优先排在信号池前部")
+		check(str(bus[1].get("source", "")) == "external" and str(bus[1].get("hook_id", "")) == "ext_coexist", "B1-2 外部钩子排在记忆钩子之后")
+		mem_id = str(bus[0].get("hook_id", ""))
+	check(mem_id != "" and mem_id != "ext_coexist", "B1-2 记忆钩子重复文本去重后仅一条")
+	var mem_n := 0
+	for hv: Variant in bus:
+		if str((hv as Dictionary).get("source", "")) == "memory":
+			mem_n += 1
+	check(mem_n == 1, "B1-2 同回合记忆钩子 1 条")
+	var rows := Rules.reactive_rows(s5, b, ev_both, opts, bus)
+	check(rows.size() == 2 and str(rows[0].get("card", {}).get("id", "")) == "rxn_both" and str(rows[1].get("card", {}).get("id", "")) == "rxn_both", "B1-2 两个钩子各生成一条第一层候选")
+	var plan := Rules.plan_turn(s5, b, ev_both, opts, 0)
+	var first_hid := str(plan.get("hook_id", ""))
+	check(str(plan.get("layer", "")) == "reactive" and str(plan.get("pick", {}).get("card", {}).get("id", "")) == "rxn_both", "B1-2 共存回合命中第一层")
+	check(first_hid == mem_id or first_hid == "ext_coexist", "B1-2 同回合只抽中其中一条钩子")
+	if plan.get("pick") is Dictionary:
+		rec(st, b, stamp_of(DAY, 480, "hakurei_shrine", 1), plan.pick)
+	check(b.consumed_hooks.size() == 1 and b.consumed_hooks.has(first_hid), "B1-2 同回合只消费一条钩子")
+	check(Rules.reactive_rows(s5, b, ev_both, opts).is_empty(), "B1-2 daily_cap=1 下同回合不再出第二张")
+	var s6 := snap_at("hakurei_shrine", people, 6, 480, 2, {"hooks": prompt, "external_hooks": ext})
+	var bus6 := Rules.hook_bus(s6, b, opts)
+	var remaining := "ext_coexist" if first_hid == mem_id else mem_id
+	check(bus6.size() == 1 and str(bus6[0].get("hook_id", "")) == remaining, "B1-2 次日仅剩未消费钩子")
+	var plan6 := Rules.plan_turn(s6, b, ev_both, opts, 5)
+	check(str(plan6.get("layer", "")) == "reactive" and str(plan6.get("hook_id", "")) == remaining, "B1-2 次日接力触发未消费钩子")
+	scene(failures == before, "B1-2", "外部信箱与原生记忆钩子同回合共存、去重与次日接力",
+		"day5 重复承诺 + ext_coexist，同一追问卡；day6 hist2 再来",
+		"bus=%d order=[%s,%s] first=%s day6_bus=%s day6_plan=%s" % [bus.size(), str(bus[0].get("source", "")) if bus.size() > 0 else "-", str(bus[1].get("source", "")) if bus.size() > 1 else "-", first_hid, str(bus6[0].get("hook_id", "")) if bus6.size() == 1 else "-", str(plan6.get("hook_id", ""))])
+
+	# B1-3：Content.load_event_packs() 真实目录端到端加载
+	before = failures
+	var abs_packs := ProjectSettings.globalize_path(suite_dir).path_join("b1_packs")
+	var main_doc := {"defaults": {}, "cards": [
+		amb("pack_main", {}, {"base_weight": 30.0}),
+		sig("pack_sig", REIMU, {"locations": ["hakurei_shrine"]})]}
+	var pack_a := {"defaults": {}, "cards": [
+		amb("pack_main", {}, {"title": "覆盖后标题", "base_weight": 50.0}),
+		amb("pack_new")]}
+	var pack_b := {"defaults": {}, "cards": [
+		{"id": "pack_bad_weight", "title": "非法裸权重", "track": "signature", "rarity_tier": "common",
+			"cadence_tier": "short", "when": {"ids": [REIMU]}, "director_note": LOVE_NOTE, "base_weight": 50.0},
+		{"id": "pack_bad_ids", "title": "非法双人专属", "track": "signature", "rarity_tier": "common",
+			"cadence_tier": "short", "when": {"ids": [REIMU, MARISA]}, "director_note": LOVE_NOTE},
+		sig("pack_sig2", MARISA, {"locations": ["human_village"]})]}
+	check(write_text(abs_packs.path_join("a_pack.json"), JSON.stringify(pack_a)), "B1-3 写入 a 包夹具")
+	check(write_text(abs_packs.path_join("b_pack.json"), JSON.stringify(pack_b)), "B1-3 写入 b 包夹具")
+	var loaded := Content.load_event_packs(main_doc, abs_packs)
+	check(not loaded.has("error"), "B1-3 主文档与真实目录加载无文档级错误")
+	var loaded_cards: Array = loaded.get("cards", [])
+	check(loaded_cards.size() == 4, "B1-3 主 2 张 + a 包覆盖/新增 + b 包新增共 4 张")
+	var main_card := card_by(loaded, "pack_main")
+	check(str(main_card.get("title", "")) == "覆盖后标题" and is_equal_approx(float(main_card.get("base_weight", 0.0)), 50.0), "B1-3 同名卡按加载顺序原位覆盖")
+	check(card_by(loaded, "pack_new").get("id", "") == "pack_new" and card_by(loaded, "pack_sig2").get("id", "") == "pack_sig2", "B1-3 包内新增卡全部并入")
+	var rejected: Array = loaded.get("rejected", [])
+	var rej_ids: Array = []
+	var rej_packs_ok := true
+	for rv: Variant in rejected:
+		var rd: Dictionary = rv
+		rej_ids.append(str(rd.get("id", "")))
+		if int(rd.get("pack", -1)) != 2 or str(rd.get("reason", "")) != "invalid_card":
+			rej_packs_ok = false
+	rej_ids.sort()
+	check(rejected.size() == 2 and rej_ids == ["pack_bad_ids", "pack_bad_weight"], "B1-3 Track B 裸 base_weight 与双人专属各拒收一张")
+	check(rej_packs_ok, "B1-3 拒收条目归属 b 包且原因 invalid_card")
+	var no_dir := Content.load_event_packs(main_doc, abs_packs + "_missing")
+	check(not no_dir.has("error") and (no_dir.get("cards", []) as Array).size() == 2 and (no_dir.get("rejected", []) as Array).is_empty(), "B1-3 包目录不存在时仅返回主文档")
+	scene(failures == before, "B1-3", "load_event_packs 真实目录加载、覆盖、Track B 拒收与缺目录回退",
+		"隔离目录 a/b 两个真实 JSON 包 + 不存在目录",
+		"cards=%d main_title=%s rejected=%s no_dir_cards=%d" % [loaded_cards.size(), str(main_card.get("title", "")), str(rej_ids), (no_dir.get("cards", []) as Array).size()])
+
+	# B1-4a：custom_daily_cap（-1/0/3）在 plan_turn 多回合推进中的门控
+	before = failures
+	var amb_seq := amb("amb_seq")
+	var ev_seq := events_for([amb_seq], "B1-cap")
+	var cap_cases := [{"cap": -1, "expect": 6}, {"cap": 0, "expect": 2}, {"cap": 3, "expect": 3}]
+	var cap_detail: Array = []
+	for cs: Dictionary in cap_cases:
+		var o := base_opts()
+		o.custom_daily_cap = int(cs.cap)
+		o.custom_idle_turns = 1
+		var cb := empty_bucket()
+		var cst := fresh_store("b1_cap_%d" % int(cs.cap))
+		var ambient_ok := 0
+		var ok_n := 0
+		var br_last := ""
+		for i in 6:
+			var snap := snap_at("hakurei_shrine", {REIMU: p_reimu}, DAY, 480 + i * 10, i + 1)
+			if str(Rules.plan_turn(snap, cb, ev_seq, o, 1).get("layer", "")) == "ambient":
+				ambient_ok += 1
+			var br := Rules.pace_block_cfg(1, Store.today(cb, DAY), "medium", o)
+			if br == "":
+				rec(cst, cb, stamp_of(DAY, 480 + i * 10, "hakurei_shrine", i + 1), make_pick(card_by(ev_seq, "amb_seq"), REIMU, "ambient", 0), 1)
+				ok_n += 1
+			else:
+				br_last = br
+		check(ambient_ok == 6, "B1-4a cap=%d 六回合均回落第三层" % int(cs.cap))
+		check(ok_n == int(cs.expect), "B1-4a cap=%d 六回合成功 %d 次" % [int(cs.cap), int(cs.expect)])
+		check(Store.today(cb, DAY) == ok_n, "B1-4a cap=%d 当日 ambient 计数与成功次数一致" % int(cs.cap))
+		if int(cs.cap) == -1:
+			check(br_last == "", "B1-4a cap=-1 无 daily_limit 拦截")
+		else:
+			check(br_last == "daily_limit", "B1-4a cap=%d 达上限后报 daily_limit" % int(cs.cap))
+		cap_detail.append("%d:%d/%s" % [int(cs.cap), ok_n, br_last])
+	scene(failures == before, "B1-4a", "custom_daily_cap（-1/0/3）多回合真实门控",
+		"6 回合 plan_turn 纯日常池，idle 门槛固定满足",
+		"results=%s" % str(cap_detail))
+
+	# B1-4b：custom_idle_turns 在 plan_turn 多回合推进中的真实门控
+	before = failures
+	var idle_cases := [{"turns": 3, "blocked": 3, "ok": 3}, {"turns": 0, "blocked": 5, "ok": 1}]
+	var idle_detail: Array = []
+	for cs: Dictionary in idle_cases:
+		var o_i := base_opts()
+		o_i.custom_daily_cap = -1
+		o_i.custom_idle_turns = int(cs.turns)
+		var ib := empty_bucket()
+		var ist := fresh_store("b1_idle_%d" % int(cs.turns))
+		var idle := 0
+		var blocked_n := 0
+		var ok_n := 0
+		var reasons := {}
+		for i in 6:
+			var snap_i := snap_at("hakurei_shrine", {REIMU: p_reimu}, DAY, 480 + i * 10, i + 1)
+			var plan_i := Rules.plan_turn(snap_i, ib, ev_seq, o_i, idle)
+			check(str(plan_i.get("layer", "")) == "ambient", "B1-4b idle=%d 回合%d 回落第三层" % [int(cs.turns), i])
+			var br := Rules.pace_block_cfg(idle, Store.today(ib, DAY), "medium", o_i)
+			if br == "":
+				rec(ist, ib, stamp_of(DAY, 480 + i * 10, "hakurei_shrine", i + 1), make_pick(card_by(ev_seq, "amb_seq"), REIMU, "ambient", 0), idle)
+				ok_n += 1
+			else:
+				reasons[br] = int(reasons.get(br, 0)) + 1
+				blocked_n += 1
+				idle = Rules.idle_next(idle, "idle")
+		check(blocked_n == int(cs.blocked), "B1-4b idle=%d 前 %d 回合被空闲门槛拦" % [int(cs.turns), int(cs.blocked)])
+		check(ok_n == int(cs.ok), "B1-4b idle=%d 六回合成功 %d 次" % [int(cs.turns), int(cs.ok)])
+		check(reasons.size() == 1 and reasons.has("cooldown"), "B1-4b idle=%d 拦截原因均为 cooldown" % int(cs.turns))
+		idle_detail.append("%d:blocked=%d,ok=%d" % [int(cs.turns), blocked_n, ok_n])
+	scene(failures == before, "B1-4b", "custom_idle_turns（3/默认 5）多回合空闲门槛",
+		"两轮 6 回合 plan_turn，cap=-1 隔离每日上限",
+		"results=%s" % str(idle_detail))
+
+	# B1-5a：tick_idle 满额后切图 3 回合滚动保留轨迹并解锁驻留锁
+	before = failures
+	var sig_lock := sig("sig_lock", REIMU, {"locations": ["hakurei_shrine"]})
+	var ev_lock := events_for([sig_lock], "B1-tick")
+	var tb := empty_bucket()
+	var tst := fresh_store("b1_tick_roll")
+	var s0 := snap_at("hakurei_shrine", {REIMU: p_reimu}, DAY, 480, 1)
+	var plan0 := Rules.plan_turn(s0, tb, ev_lock, opts, 0)
+	check(str(plan0.get("layer", "")) == "signature", "B1-5a 首次在神社触发专属卡")
+	if plan0.get("pick") is Dictionary:
+		rec(tst, tb, stamp_of(DAY, 480, "hakurei_shrine", 1), plan0.pick)
+	check(Rules._signature_residence_locked(s0, tb, base_opts()), "B1-5a 触发后驻留锁生效")
+	var tick_ok := true
+	for i in 9:
+		tick_ok = tst.tick_idle(tb, stamp_of(DAY, 500 + i, "hakurei_shrine", 2 + i), i) and tick_ok
+	var rec_back: Dictionary = tb.records.back()
+	var ticks: Array = rec_back.idle_ticks
+	var home_n := 0
+	for tv: Variant in ticks:
+		if str((tv as Dictionary).get("location", "")) == "hakurei_shrine":
+			home_n += 1
+	check(tick_ok, "B1-5a 原地空闲戳连续写入成功")
+	check(ticks.size() == 8 and home_n == 8, "B1-5a 满额 8 条全部为原地轨迹")
+	tick_ok = tst.tick_idle(tb, stamp_of(DAY, 510, "human_village", 11), 9) and tick_ok
+	tick_ok = tst.tick_idle(tb, stamp_of(DAY, 520, "human_village", 12), 10) and tick_ok
+	check(tick_ok and Rules._signature_residence_locked(s0, tb, base_opts()), "B1-5a 满额后切图 2 回合仍锁定")
+	check(tst.tick_idle(tb, stamp_of(DAY, 530, "human_village", 13), 11), "B1-5a 满额后第 3 条离地轨迹写入成功")
+	var ticks2: Array = (tb.records.back() as Dictionary).idle_ticks
+	var away_n := 0
+	for tv: Variant in ticks2:
+		if str((tv as Dictionary).get("location", "")) != "hakurei_shrine":
+			away_n += 1
+	check(ticks2.size() == 8 and away_n == 3, "B1-5a 滚动替换保留最近 3 条离地轨迹")
+	check(not Rules._signature_residence_locked(s0, tb, base_opts()), "B1-5a 切图满 3 回合解锁驻留锁")
+	scene(failures == before, "B1-5a", "tick_idle 满额后滚动保留离地轨迹并解除驻留锁",
+		"神社触发后原地 tick 9 次，再切人间之里 tick 2/3 次",
+		"ticks=%d home=%d away_after2=locked away_after3=%d unlocked=true" % [ticks2.size(), home_n, away_n])
+
+	# B1-5b：offstage 反应卡命中 hook_types/has_promise 放行
+	before = failures
+	var off_card := amb("off_signal", {"hook_types": ["promise"], "has_promise": true}, {"type": "offstage", "director_note": "远处传来一声铃响，街角有人停下又走。"})
+	var ev_off := events_for([off_card], "B1-off")
+	var prompt_off := ["答应帮灵梦整理赛钱箱的账目"]
+	var s_off := snap_at("hakurei_shrine", {REIMU: p_reimu}, DAY, 480, 1, {"hooks": prompt_off})
+	var bus_off := Rules.hook_bus(s_off, empty_bucket(), opts)
+	check(bus_off.size() == 1, "B1-5b 记忆承诺钩子进入信号池")
+	var rows_off := Rules.reactive_rows(s_off, empty_bucket(), ev_off, opts, bus_off)
+	check(rows_off.size() == 1, "B1-5b 无署名场外卡命中 hook_types/has_promise")
+	if rows_off.size() == 1:
+		check(str(rows_off[0].get("cid", "")) == "" and str(rows_off[0].get("group", "")) == "offstage", "B1-5b 候选按无署名场外行生成")
+	var plan_off := Rules.plan_turn(s_off, empty_bucket(), ev_off, opts, 0)
+	check(str(plan_off.get("layer", "")) == "reactive" and str(plan_off.get("pick", {}).get("card", {}).get("id", "")) == "off_signal", "B1-5b 场外反应卡进入第一层")
+	check(str(plan_off.get("pick", {}).get("cid", "x")) == "", "B1-5b 场外卡 pick.cid 为空")
+	check(str(plan_off.get("pick", {}).get("card", {}).get("director_note", "")).contains("钩子线索：答应帮灵梦整理赛钱箱的账目。"), "B1-5b 场外卡仍注入钩子摘要")
+	var p_neg := person("hakurei_shrine", {"name": "灵梦", "affection": -1})
+	var s_neg := snap_at("hakurei_shrine", {REIMU: p_neg}, DAY, 480, 1)
+	var bus_neg := Rules.hook_bus(s_neg, empty_bucket(), opts)
+	check(bus_neg.size() == 1 and str(bus_neg[0].get("hook_id", "")) == "affection_" + REIMU, "B1-5b 负好感无承诺钩子进入信号池")
+	check(Rules.reactive_rows(s_neg, empty_bucket(), ev_off, opts, bus_neg).is_empty(), "B1-5b has_promise=true 对无承诺钩子仍拦截")
+	scene(failures == before, "B1-5b", "offstage 反应卡按信号池类型匹配而非钩子归属人",
+		"记忆承诺（正）/ 负好感无承诺（负）分别对同一场外卡",
+		"rows=1 layer=%s cid='%s' neg_rows=0" % [str(plan_off.get("layer", "")), str(plan_off.get("pick", {}).get("cid", ""))])
+
+	# B1-5c：无专属候选时跳过 track_b_buffer 回落 ambient
+	before = failures
+	var amb_seed := amb("amb_seed")
+	var sig_absent := sig("sig_absent", MARISA, {"locations": ["hakurei_shrine"]})
+	var sig_present := sig("sig_present", REIMU, {"locations": ["hakurei_shrine"]})
+	var ev_absent := events_for([amb_seed, sig_absent], "B1-absent")
+	var ev_present := events_for([amb_seed, sig_present], "B1-present")
+	var bb := empty_bucket()
+	var bst := fresh_store("b1_buffer")
+	rec(bst, bb, stamp_of(DAY, 480, "hakurei_shrine", 1), make_pick(card_by(ev_absent, "amb_seed"), REIMU, "ambient", 0))
+	var s_same := snap_at("hakurei_shrine", {REIMU: p_reimu}, DAY, 490, 2)
+	var plan_absent := Rules.plan_turn(s_same, bb, ev_absent, opts, 0)
+	check(str(plan_absent.get("layer", "")) == "ambient", "B1-5c 无专属候选时不报 track_b_buffer")
+	var plan_present := Rules.plan_turn(s_same, bb, ev_present, opts, 0)
+	check(str(plan_present.get("layer", "")) == "blocked" and str(plan_present.get("reason", "")) == "track_b_buffer", "B1-5c 有专属候选时同地缓冲仍拦截")
+	scene(failures == before, "B1-5c", "无专属候选时跳过 track_b_buffer 回落第三层",
+		"同地 480 已有记录，490/idle0；专属对象 缺席 vs 在场",
+		"absent_layer=%s present_layer=%s present_reason=%s" % [str(plan_absent.get("layer", "")), str(plan_present.get("layer", "")), str(plan_present.get("reason", ""))])
+
+	# B1-5d：损坏账本下非限次卡 flush 不覆盖磁盘原坏现场
+	before = failures
+	var cst2 := fresh_store("b1_corrupt_flush")
+	var ckey := "2".repeat(32)
+	var bad_doc := {"version": 1, "worlds": {ckey: {"records": [], "visitors": {}, "opening_ticks": {},
+		"visited_nodes": {}, "card_triggers": {"sig_once": "tampered"}, "consumed_hooks": {}}}}
+	check(write_text(cst2.directory.path_join(Store.STATE), JSON.stringify(bad_doc)), "B1-5d 写入损坏账本夹具")
+	check(cst2.load_state(), "B1-5d 损坏账本可加载")
+	var cbucket := cst2.slot(ckey)
+	check(cbucket.get("card_triggers_corrupt", false) == true and (cbucket.card_triggers as Dictionary).is_empty(), "B1-5d 内存账本标记损坏并清空")
+	var disk1 := _disk_slot(cst2.directory.path_join(Store.STATE), ckey)
+	check(disk1.get("card_triggers") is Dictionary and str((disk1.card_triggers as Dictionary).get("sig_once", "")) == "tampered", "B1-5d 读档 flush 后磁盘仍保留原坏现场")
+	var amb_flush := amb("amb_flush")
+	var ev_flush := events_for([amb_flush], "B1-flush")
+	rec(cst2, cbucket, stamp_of(DAY, 480, "hakurei_shrine", 1), make_pick(card_by(ev_flush, "amb_flush"), REIMU, "ambient", 0))
+	var disk2 := _disk_slot(cst2.directory.path_join(Store.STATE), ckey)
+	check(disk2.get("card_triggers") is Dictionary and str((disk2.card_triggers as Dictionary).get("sig_once", "")) == "tampered", "B1-5d 非限次卡日常 flush 不覆盖磁盘原坏现场")
+	check(disk2.get("card_triggers_corrupt", false) == true, "B1-5d 损坏标记照常落盘")
+	check(disk2.get("records") is Array and (disk2.records as Array).size() == 1, "B1-5d 新日常记录正常落盘")
+	scene(failures == before, "B1-5d", "损坏账本下非限次卡 flush 保留磁盘原坏现场",
+		"state 文件 card_triggers={sig_once:'tampered'}，读档后写一条日常记录",
+		"disk_before=%s disk_after=%s corrupt_flag=%s records=%d" % [str((disk1.card_triggers as Dictionary).get("sig_once", "")) if disk1.get("card_triggers") is Dictionary else "-", str((disk2.card_triggers as Dictionary).get("sig_once", "")) if disk2.get("card_triggers") is Dictionary else "-", str(disk2.get("card_triggers_corrupt", false)), (disk2.get("records", []) as Array).size()])
+
+	group("B1 盲审返工必补黑盒：variants / 双钩共存 / 包加载 / 自定义节奏 / 源码修复回归")
+
+# ---------------------------------------------------------------------------
 # R6 L3 成品包与三处隐私扫描（引擎内独立校验，外部确定性脚本另附）
 # ---------------------------------------------------------------------------
 
@@ -1675,6 +2002,7 @@ func run() -> void:
 	_r3()
 	_r4()
 	_r5()
+	_b1()
 	_r6()
 	check(diagnostics.errors == 0, "运行期零引擎/脚本错误")
 	OS.remove_logger(diagnostics)
