@@ -1,0 +1,9 @@
+LOG.md
+mods/gensokyo_director/defaults/gensokyo_director_characters.json
+mods/gensokyo_director/director_content.gd
+mods/gensokyo_director/director_engine.gd
+mods/gensokyo_director/store.gd
+mods/gensokyo_director/world.gd
+research/gensokyo_director_characters_v1.1_public.json
+tests/v1_3_r1_r9.gd
+tools/gensokyo_director_card_tester.py

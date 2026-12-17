@@ -1,0 +1,221 @@
+==============================================================================
+gensokyo-director v1.2-ux 校验与拟合 | gensokyo_director_events_v1.1_public.json + gensokyo_director_characters_v1.1_public.json
+==============================================================================
+[通过] 与 director_engine.gd 常量逐项一致（PACE/SCENES/W_FLOOR/ROAM_MULT/STREAK_DECAY/DELTA/…）
+[通过] 与 store.gd OPTION_DEFAULTS 逐项一致（拥挤度 / 亲密开关 / remote 全部常数与理由池）
+[加载] 角色 37/37 名有效；事件卡 22/22 张有效
+  ! motive_passing_by.variants[0]: [反白噪音] 缺具体物件（如「带着一件…」「一壶…」），AI 易写成空泛寒暄
+[通过] 白名单 / 650 字预算 / 空占位符残句 全部通过
+
+[内置自测]
+  [OK] 快速路径与权威路径逐项一致（375 组随机状态，最大误差 0.00e+00）
+  [OK] night 时段不出现限定 morning~evening 的卡
+  [OK] roaming_here：float 分钟兼容、start 含、end 不含、忽略其他键
+  [OK] idle_next：idle+1 / triggered 归零 / new_day 解封至 NEW_DAY_IDLE / visitor,redline 不变
+  [OK] pace_block：medium 需 5 空闲回合、日上限 2
+  [OK] 大众浴池：在场女 NPC → 霖之助被过滤
+  [OK] 大众浴池：在场仅男 NPC → 女性访客全部过滤（只剩场外动静）
+  [OK] 大众浴池：场上只有主角 → 不设限（霖之助在池）
+  [OK] 非洗浴场景不做性别过滤
+  [OK] 未知 scene_type 安全回退 public
+  [OK] force=true 跳过外门与空签（1000 次全部出签）
+  [OK] 外门×空签 蒙特卡洛与解析一致（8.51% vs 8.61%）
+  [OK] idle_share=1 → idle_only 直接留白
+  [OK] 房主社交圈 = 仅房主双向 close_to（3 人）
+  [OK] immersion.enabled=false：夜间 T5 不再判 night_blocked
+  [OK] immersion.enabled=false：夜间 T5 可进池；开启时被拦
+  [OK] immersion.enabled=false：忽略 resting_elsewhere 但仍认 roaming_elsewhere
+  [OK] immersion.enabled=false：跳过 outdoor_only 与 secluded traveler 门控
+  [OK] 空 sub_spot + 歇息原因归 resting_elsewhere（不再给 roaming_here ×2.0）
+  [OK] pending_power_tier=3 生效且越界钳到 5
+  [OK] 坏卡隔离：其余 22 张好卡照常加载，精准报出 ['bad_unknown_key', 'bad_slot', 'bad_embed']
+  [OK] 残句检测：逗号后硬嵌占位符被识别
+  [OK] 残句检测：句末独立占位符不误报
+  [OK] 650 字预算越界被识别
+  [OK] 熟人全冷却时生面孔总权 ≤ stranger_cap × W_floor
+  [OK] early_bonus：只数 known 且 enabled，线性衰减，仅 public
+  [OK] early 公共区生面孔总权 ≤ (cap+加成)×max(熟人, W_floor)（153.85 ≤ 153.84）
+  [OK] P1-1 分档外门：low 0.85 < medium 1 < high 1.25；未知档位 / 非字符串按 1.0；结果钳到 [0, 1]
+  [OK] P1-1 快速路径与权威路径的分档 p_roll 一致（最大误差 0.0e+00）
+  [OK] P0-2 void_pending：拉人后未出场被撤销 → today / idle_count / char_until / card_until / recent_cast 全部回到拉人前；已送达的不撤
+  [OK] P1-2 拥挤：剔除主角与同行只数其他 NPC（公共 5）；总立绘 ≥ 6 硬拦
+  [OK] P1-4 面板原因后缀：余 N 回合 / 就绪才加；访客在场 / 已暂停 / 今日已满 / 空原因 / 未知原因不加（旧文案逐字不变）
+
+[硬指标 1]
+  PASS | medium 日均触发 1.70~2.00 | 1.988
+  PASS | medium 零事件天 < 3% | 0.00%
+  PASS | medium 第 1 次平均回合 3~6 | 3.67
+  PASS | medium 第 2 次平均回合 15~20 | 16.44
+  PASS | low 退场后 ≥8 有效空闲回合才来下一位（违例数 0） | 违例 0，触发时最少空闲 8，退场→下一位最短 None 回合
+  PASS | medium 退场后 ≥5 有效空闲回合才来下一位（违例数 0） | 违例 0，触发时最少空闲 5，退场→下一位最短 6 回合
+  PASS | high 退场后 ≥3 有效空闲回合才来下一位（违例数 0） | 违例 0，触发时最少空闲 3，退场→下一位最短 4 回合
+  PASS | low 日均 0.95~1.00 | 1.000
+  PASS | low 第 1 次平均回合 6~10 | 7.89
+  PASS | high 日均 2.60~2.95 | 2.916
+  PASS | high 退场→下一位平均间隔 6~8 回合 | 6.46
+[硬指标 2]
+  PASS | 梯度 公共区 > 大众浴池 ≥ 私室 > 贷切私汤（mid） | public=32.01% > public_bath=18.54% > other_private=14.87% > private_bath=8.61%
+  PASS | 梯度保持（early） | 29.40% / 12.57% / 12.36% / 4.38%
+  PASS | 梯度保持（mid） | 32.01% / 18.54% / 14.87% / 8.61%
+  PASS | 梯度保持（late） | 32.24% / 18.94% / 15.49% / 9.29%
+  PASS | public 单抽有效触发率 27~33%（mid） | 32.01%
+  PASS | public_bath 单抽有效触发率 16.2~19.8%（mid） | 18.54%
+  PASS | other_private 单抽有效触发率 13.5~16.5%（mid） | 14.87%
+  PASS | private_bath 单抽有效触发率 8.1~9.9%（mid） | 8.61%
+[硬指标 3]
+  PASS | 极端空池 other_private（early）轮空 > 85% 且硬塞生面孔 < 15% | 轮空 98.52% / 生面孔 1.48%（v1.0 封顶对照 30.1%）
+  PASS | 极端空池+场外动静可用 other_private（early）硬塞生面孔 < 15% | 生面孔 1.48% / 场外 0.00% / 轮空 98.52%
+  PASS | 极端空池 private_bath（early）轮空 > 85% 且硬塞生面孔 < 15% | 轮空 99.40% / 生面孔 0.60%（v1.0 封顶对照 16.6%）
+  PASS | 极端空池+场外动静可用 private_bath（early）硬塞生面孔 < 15% | 生面孔 0.60% / 场外 0.00% / 轮空 99.40%
+  PASS | 极端空池 other_private（mid）轮空 > 85% 且硬塞生面孔 < 15% | 轮空 98.52% / 生面孔 1.48%（v1.0 封顶对照 19.1%）
+  PASS | 极端空池+场外动静可用 other_private（mid）硬塞生面孔 < 15% | 生面孔 1.48% / 场外 0.00% / 轮空 98.52%
+  PASS | 极端空池 private_bath（mid）轮空 > 85% 且硬塞生面孔 < 15% | 轮空 99.40% / 生面孔 0.60%（v1.0 封顶对照 8.8%）
+  PASS | 极端空池+场外动静可用 private_bath（mid）硬塞生面孔 < 15% | 生面孔 0.60% / 场外 0.00% / 轮空 99.40%
+  PASS | 极端空池 other_private（late）轮空 > 85% 且硬塞生面孔 < 15% | 轮空 98.52% / 生面孔 1.48%（v1.0 封顶对照 12.6%）
+  PASS | 极端空池+场外动静可用 other_private（late）硬塞生面孔 < 15% | 生面孔 1.48% / 场外 0.00% / 轮空 98.52%
+  PASS | 极端空池 private_bath（late）轮空 > 85% 且硬塞生面孔 < 15% | 轮空 99.40% / 生面孔 0.60%（v1.0 封顶对照 5.4%）
+  PASS | 极端空池+场外动静可用 private_bath（late）硬塞生面孔 < 15% | 生面孔 0.60% / 场外 0.00% / 轮空 99.40%
+  PASS | 熟人齐备公共区 W_floor 稀释 < 5%（mid） | 2.99%
+  PASS | 熟人齐备公共区 W_floor 稀释 < 5%（late） | 2.32%
+[硬指标 4]
+  PASS | 他人私室 房主+close_to+同节点+伴侣 > 85%（early） | 97.44%
+  PASS | 他人私室 外地熟人+生面孔 < 10%（early） | 2.56%
+  PASS | 他人私室 房主+close_to+同节点+伴侣 > 85%（mid） | 91.74%
+  PASS | 他人私室 外地熟人+生面孔 < 10%（mid） | 8.26%
+  PASS | 他人私室 房主+close_to+同节点+伴侣 > 85%（late） | 93.91%
+  PASS | 他人私室 外地熟人+生面孔 < 10%（late） | 6.09%
+  PASS | 自家主卧（late）伴侣+高好感(≥60)熟人占主导 ≥ 50% | 61.97%
+  PASS | 自家主卧 生面孔 < 5%（early） | 3.61%
+  PASS | 自家主卧 生面孔 < 5%（mid） | 3.61%
+  PASS | 自家主卧 生面孔 < 5%（late） | 0.97%
+  PASS | public_bath（early）在场有女性 NPC 时男性 NPC 概率 = 0.00% | 解析 0.0000% / 20 万次抽签命中 0
+  PASS | public_bath（early）仅主角时不做性别过滤（与无过滤池逐项一致） | 男性 NPC 概率 18.140%
+  PASS | private_bath（early）在场有女性 NPC 时男性 NPC 概率 = 0.00% | 解析 0.0000% / 20 万次抽签命中 0
+  PASS | private_bath（early）仅主角时不做性别过滤（与无过滤池逐项一致） | 男性 NPC 概率 13.854%
+  PASS | public_bath（mid）在场有女性 NPC 时男性 NPC 概率 = 0.00% | 解析 0.0000% / 20 万次抽签命中 0
+  PASS | public_bath（mid）仅主角时不做性别过滤（与无过滤池逐项一致） | 男性 NPC 概率 4.695%
+  PASS | private_bath（mid）在场有女性 NPC 时男性 NPC 概率 = 0.00% | 解析 0.0000% / 20 万次抽签命中 0
+  PASS | private_bath（mid）仅主角时不做性别过滤（与无过滤池逐项一致） | 男性 NPC 概率 4.774%
+  PASS | public_bath（late）在场有女性 NPC 时男性 NPC 概率 = 0.00% | 解析 0.0000% / 20 万次抽签命中 0
+  PASS | public_bath（late）仅主角时不做性别过滤（与无过滤池逐项一致） | 男性 NPC 概率 4.229%
+  PASS | private_bath（late）在场有女性 NPC 时男性 NPC 概率 = 0.00% | 解析 0.0000% / 20 万次抽签命中 0
+  PASS | private_bath（late）仅主角时不做性别过滤（与无过滤池逐项一致） | 男性 NPC 概率 2.993%
+  PASS | other_private offstage 占比 < 15%（early） | 0.00%
+  PASS | private_bath offstage 占比 < 15%（early） | 0.00%
+  PASS | other_private offstage 占比 < 15%（mid） | 0.00%
+  PASS | private_bath offstage 占比 < 15%（mid） | 0.00%
+  PASS | other_private offstage 占比 < 15%（late） | 0.00%
+  PASS | private_bath offstage 占比 < 15%（late） | 0.00%
+[硬指标 5]
+  PASS | 顺路命中集合 = 预设中在册且时间吻合者（独立计算，基准包应为 3 人） | 2 人：char_keine_th06, char_youmu_th07
+  PASS | 顺路 3 人合计抽出占比提升 1.8×~2.5× | 7.33% → 13.38%（×1.826）
+  PASS | 生面孔总权 ≤ stranger_cap × max(熟人总权, W_floor) | 0.3000 ≤ 0.30
+  PASS | 非顺路高好感(≥50)熟人保留 ≥ 75% 原占比（不压成死卡） | char_reimu_th06×0.913, char_suika_th075×0.913
+[硬指标 6]
+  PASS | early 公共区加成 = 1.2×(1-3/12) | 0.9000
+  PASS | 私室 / 主卧 / 浴池 / 私汤加成严格为 0（early） | other_private=0 / home_bedroom=0 / public_bath=0 / private_bath=0
+  PASS | 熟人 ≥ 12 时加成归零（mid，16 人） | 0
+  PASS | early 公共区 1000 日：场外动静占事件 < 40% | 32.3%（日均 1.970）
+  PASS | early 公共区：同一人连续来访 < 10% | 6.9%（生面孔 718/1333 位访客）
+[硬指标 7]
+  PASS | 本角色表没有偏远区角色：M2 零影响（远客权重 0、无远客行） | 0 行
+[硬指标 8]
+  PASS | 无异变 / 无流言 / 无季节偏好卡：全部候选 M_world = 1.0（零回归） | 232 行
+  PASS | 季节公式 SEASONS[int((day-1)/30) % 4]：第 1/30/31/61/91/121 天 | 盛夏 / 盛夏 / 深秋 / 寒冬 / 早春 / 盛夏
+  PASS | SEASONS 只作为脚本常量（且在热挂子类的基类上）时仍能读到；常量表也没有时为 pending | 深秋
+  PASS | when.seasons 硬门控：寒冬限定卡在盛夏 / 季节未知时 0 行，寒冬时放行（并吃反季 ×season_off） | 盛夏 0 / 未知 0 / 寒冬 36 行
+  PASS | 异变映射：stage 走方法、related_nodes = clues[].node ∪ culprit_node 去重、age = day - start_day；未装 MOD 时 available=false | related=['human_village', 'old_hell_street', 'chireiden'] age=1
+  PASS | M2 接入：related_clusters 经 remote.regions 映射、crisis = crisis_by_stage[stage] | {'crisis': 1.6, 'incident_active': True, 'related_clusters': ['underworld']}
+  PASS | 异变黑幕锁定：活跃时黑幕（紫）全卡剔除；卡面 allow_culprit=true 时放行 | 剔除 16 行
+  PASS | 异变热度：带正事/猎奇/调查标签的卡 ×incident_boost，其余卡 ×1.0 | 加权 49 行
+  PASS | 热度衰减窗：0~3 日满额，3~6 日线性回落，≥6 日为 1.0 | [1.3, 1.3, 1.15, 1.0, 1.0]
+  PASS | M_world 钳制在 [m_min, m_max] | m_max=1.5
+  PASS | 流言：只读 active_rumors、组合键去重、超龄（>5 天）淘汰、按 day 降序取前 3 | 5|山|妖怪之山最近起了大雾！据说三天没散。 | 4|人里|听说香霖堂进了一批外界的旧货。 | 3|人里|第四条
+  PASS | 流言淡化：同一组合键注入满 2 次退出活跃池（记录随读档 trim 回滚） | 
+  PASS | M_rumor：持有 / 议论过活跃流言的角色 ×rumor_holder_mult | 9 行
+  PASS | {world_hook} 按补句号后的实际长度判断：69 字无标点条目补成 70 字放行，70 字无标点条目（补后 71）跳过 | 70 字
+  PASS | {world_hook}：持有者优先、只取首句、≤70 字；无持有时异变期改用氛围句 | 「若聊得顺，可顺口提起近来的传闻：妖怪之山最近起了大雾！」/「最近幻想乡不太平，路上不少人在小声议论异变的事。」
+  PASS | 可用性门控：生病（字段 / 方法）、刚离场、积怨（只收字符串元素）、弹幕对手、赴约保护窗 | alice_th07=player_date, cirno_th06=grudge, eirin_th08=sick, mokou_th06=departed, reisen_th08=sick, suika_th075=danmaku
+  PASS | 赴约：保护窗外（早于 start-guard）不拦魔理沙；玩家进入约定地点 + 时间窗 → date_window；已赴约 / 非今天的不算 | 14:20 date_window=True
+  PASS | 不可用角色在池中 0 行 | 剔除 96 行
+  PASS | {pending_promise} 升级：今日未赴约正式约定 → 时间 + 显示名；已赴约 / 他人返回空 | 今天14:00在人间之里与玩家有约
+  PASS | 非中性世界快照（异变 + 流言 + 不可用）下快速路径与权威路径逐项一致 | 185 行
+  PASS | 异变 stage 2 持续期 medium 日均仍在 1.70~2.00（世界乘子只改谁来，不改节奏） | 1.985
+[硬指标 9]
+  PASS | 外部库缺失 → fallback_only，有效角色 100% 有档案（内置库或原型） | 内置 67 人 / 有效 37 人
+  PASS | 内置库只含口味与酒水喜好列（无酒水厌恶列） | 别名 74
+  PASS | 外部 card_tastes.json：中文显示名经别名表映射；只读 likes/dislikes/drinks；空列不覆盖；坏条 / 未知名跳过 | mapped=1 skipped=3
+  PASS | 初始化日志拆分 skipped：not_in_roster（别名命中但本局无此人）/ unmatched（别名漏配）/ invalid（坏条或三列全空），三者之和 = skipped | roster 缺爱丽丝时 not_in_roster=1 unmatched=2 invalid=1
+  PASS | pick_social_treat：傍晚 / 夜里优先酒水，其余时段吃食；跳过「流行喜爱 / 流行厌恶」元标签 | 夜 {'kind': 'drink', 'tag': '高酒精', 'phrase': '烈酒'} / 早 {'kind': 'food', 'tag': '肉', 'phrase': '肉菜'}
+  PASS | 饮食引子只用自然口味短语：夜雀机制 / 玩法标签（高酒精直出、适合拍照、力量涌现、饱腹、大份、招牌…）0 泄漏；最长引子 ≤ hook_max | 泄漏 []；有自然口味可用 37/37 人；最长 39/70 字（最长名）
+  PASS | 自然短语表的键全是夜雀食堂官方标签；与 taste_bridge.gd 逐项一致（同目录存在时） | 食物 25 / 酒水 18 条
+  PASS | 原型兜底只用夜雀食堂官方标准标签（T1-1 修复终版） | 5 个原型
+  PASS | 饮食冷却：cooldown_visits=0 关闭冷却；=1 只看上一次；=2 看最近两次 | 
+  PASS | find_shared_tastes：两人共同的口味 + 酒水 | ['下酒', '和风', '力量涌现', '高酒精']
+  PASS | 危机 / 情绪压制：异变 stage ≥ 2 或负好感时饮食卡 ×0.5，其余卡不受影响 | 
+[硬指标 10]
+  FAIL | 探索型（移动 50% · 拥挤 10%） high 已出场遭遇/天 2~2.8 | 1.781（现状 0.749）
+  PASS | 探索型（移动 50% · 拥挤 10%） low 零遭遇天显著下降（≤ 现状×0.5 或 < 3%） | 62.70% → 25.20%
+  PASS | 探索型（移动 50% · 拥挤 10%） medium 零遭遇天显著下降（≤ 现状×0.5 或 < 3%） | 44.90% → 10.90%
+  PASS | 探索型（移动 50% · 拥挤 10%） high 零遭遇天显著下降（≤ 现状×0.5 或 < 3%） | 41.70% → 5.40%
+  PASS | 探索型（移动 50% · 拥挤 10%） 三档梯度 medium−low ≥ 0.4 且 high−medium ≥ 0.4 | low 0.748 / medium 1.329 / high 1.781
+  FAIL | 探索型（移动 50% · 拥挤 15%） high 已出场遭遇/天 2~2.8 | 1.725（现状 0.698）
+  PASS | 探索型（移动 50% · 拥挤 15%） low 零遭遇天显著下降（≤ 现状×0.5 或 < 3%） | 61.20% → 25.00%
+  PASS | 探索型（移动 50% · 拥挤 15%） medium 零遭遇天显著下降（≤ 现状×0.5 或 < 3%） | 48.80% → 13.30%
+  PASS | 探索型（移动 50% · 拥挤 15%） high 零遭遇天显著下降（≤ 现状×0.5 或 < 3%） | 43.50% → 7.60%
+  PASS | 探索型（移动 50% · 拥挤 15%） 三档梯度 medium−low ≥ 0.4 且 high−medium ≥ 0.4 | low 0.750 / medium 1.284 / high 1.725
+  PASS | 停留型 low 受日上限 1 硬兜底（单日记账与已出场均不超上限） | 日均 0.884，单日最多 1
+  PASS | 停留型 medium 受日上限 2 硬兜底（单日记账与已出场均不超上限） | 日均 1.697，单日最多 2
+  PASS | 停留型 high 受日上限 3 硬兜底（单日记账与已出场均不超上限） | 日均 2.273，单日最多 3
+  PASS | 停留型三档单调递增 | 0.884 / 1.697 / 2.273
+  PASS | 撤销记账生效：修补后 记账 = 已出场 + 被丢的场外动静签（带角色的丢签一条不剩） | 撤销 2220 次 / 场外动静签被丢 152 次
+  PASS | 对照：现状存在幽灵记账（记账 > 已出场），证明模型能复现 P0-2 | 记账 1.719 vs 见到 0.756
+
+[真实玩家行为流 · 双画像]（mid 预设，1000 日 / 每格；见到 = 已出场带角色遭遇，记账 = 当日计数）
+  ── 探索型（移动 50% · 拥挤 10%）
+    现状（Phase 3）              | low 见到 0.37/天 零天 62.70% 记账 0.92 | medium 见到 0.63/天 零天 44.90% 记账 1.47 | high 见到 0.75/天 零天 41.70% 记账 1.82
+    A + C                    | low —（只在 high 档拆解）                 | medium —（只在 high 档拆解）              | high 见到 1.00/天 零天 30.80% 记账 1.15
+    A + B + C                | low —（只在 high 档拆解）                 | medium —（只在 high 档拆解）              | high 见到 1.62/天 零天  8.20% 记账 1.84
+    UX 修补全量（A+B+C+分档外门）      | low 见到 0.75/天 零天 25.20% 记账 0.89 | medium 见到 1.33/天 零天 10.90% 记账 1.51 | high 见到 1.78/天 零天  5.40% 记账 2.05
+  ── 探索型（移动 50% · 拥挤 15%）
+    现状（Phase 3）              | low 见到 0.39/天 零天 61.20% 记账 0.91 | medium 见到 0.58/天 零天 48.80% 记账 1.41 | high 见到 0.70/天 零天 43.50% 记账 1.72
+    A + C                    | low —（只在 high 档拆解）                 | medium —（只在 high 档拆解）              | high 见到 0.94/天 零天 31.30% 记账 1.10
+    A + B + C                | low —（只在 high 档拆解）                 | medium —（只在 high 档拆解）              | high 见到 1.50/天 零天 11.60% 记账 1.75
+    UX 修补全量（A+B+C+分档外门）      | low 见到 0.75/天 零天 25.00% 记账 0.87 | medium 见到 1.28/天 零天 13.30% 记账 1.47 | high 见到 1.73/天 零天  7.60% 记账 2.00
+  ── 停留型（移动 20% · 拥挤 10%）
+    现状（Phase 3）              | low 见到 0.66/天 零天 34.10% 记账 0.98 | medium 见到 1.25/天 零天 12.50% 记账 1.86 | high 见到 1.57/天 零天  9.80% 记账 2.34
+    A + C                    | low —（只在 high 档拆解）                 | medium —（只在 high 档拆解）              | high 见到 1.84/天 零天  5.40% 记账 2.01
+    A + B + C                | low —（只在 high 档拆解）                 | medium —（只在 high 档拆解）              | high 见到 2.06/天 零天  2.90% 记账 2.25
+    UX 修补全量（A+B+C+分档外门）      | low 见到 0.88/天 零天 11.60% 记账 0.97 | medium 见到 1.70/天 零天  2.10% 记账 1.81 | high 见到 2.27/天 零天  1.10% 记账 2.47
+
+[卡面占比明细]（mid，公共区，按时段：morning / afternoon / night）
+  有事相求（motive_ask_help）                   12.58%  11.19%  13.18%  偏高频
+  来讨或还人情（motive_favor）                    12.58%  11.19%  13.18%  偏高频
+  顺路聊新鲜事（motive_share_news）               12.58%  11.19%  13.18%  偏高频
+  路过打个照面（motive_passing_by）               12.58%  11.19%  13.18%  偏高频
+  拉人凑热闹（motive_hangout）                    7.00%   6.23%   7.36%  正常
+  拎壶小酌（motive_drink）                       0.00%   3.66%   4.28%  正常
+  顺手分点吃食（motive_food）                      4.03%   3.59%   4.21%  正常
+  打听与考据（motive_inquire）                    8.18%   7.28%   8.60%  正常
+  缺件趁手材料（motive_craft）                     2.28%   2.02%   2.47%  正常
+  找茬或拌嘴（motive_complain）                   6.98%   6.21%   7.37%  正常
+  风里的突发取材（aya_scoop_visit）                 2.22%   1.96%   0.00%  正常
+  神社的顺路化缘（reimu_shrine_funds）              3.46%   3.06%   0.00%  正常
+  顺手借点稀罕玩意（marisa_borrow_item）             2.93%   2.60%   3.21%  正常
+  酒葫芦的再战书（suika_rematch）                   0.00%   2.65%   3.28%  正常
+  试制新药的委托（eirin_trial）                     3.04%   2.70%   0.00%  正常
+  夜雀摊的新烤串（mystia_stall）                    0.00%   0.00%   2.69%  正常
+  翘班的闲话（komachi_slack）                     0.00%   1.73%   0.00%  正常
+  人偶工坊的缺件（alice_doll）                      2.41%   2.13%   0.00%  正常
+  兔子的幸运买卖（tewi_charm）                      1.70%   1.50%   0.00%  正常
+  香霖堂的古怪来货（rinnosuke_antique）              2.00%   1.77%   0.00%  正常
+  隔街收摊铃（offstage_market_bell）              0.00%   3.08%   0.00%  正常
+  风里飘来的传闻（offstage_distant_rumor）          3.47%   3.08%   3.80%  正常
+
+结论：存在 FAIL（117/119）
+
+[真实混合路线参考]（mid 预设：主卧4+大街18+私室5+浴池3，1000 日）
+  low    | 日均 0.993 | 零事件天 0.70% | 第1次 7.82 | 第2次 nan
+  medium | 日均 1.906 | 零事件天 0.10% | 第1次 4.90 | 第2次 17.47
+  high   | 日均 2.723 | 零事件天 0.00% | 第1次 4.18 | 第2次 14.30
+EXIT=2

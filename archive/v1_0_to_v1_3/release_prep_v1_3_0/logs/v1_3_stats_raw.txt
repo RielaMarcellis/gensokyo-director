@@ -1,0 +1,332 @@
+roster=67 nodes=48 events=27
+{
+  "roster": 67,
+  "nodes": 48,
+  "events": 27,
+  "seeds": [
+    42,
+    2026,
+    7777
+  ],
+  "draws_per_seed": 2000,
+  "multi": {
+    "bamboo": {
+      "candidates": 103,
+      "rate": 27.950000000000003,
+      "baseline": 31.8,
+      "drop_pp": 3.849999999999998,
+      "local_known_pct": 96.69669669669669,
+      "shares": {
+        "local": 60.43543543543544,
+        "invited": 15.090090090090092,
+        "traveler": 24.474474474474476,
+        "inaccessible": 0.0,
+        "known_total": 76.95195195195194
+      },
+      "top": [
+        [
+          "char_mokou_th06",
+          542
+        ],
+        [
+          "char_kagerou_th14",
+          263
+        ],
+        [
+          "char_keine_th06",
+          177
+        ]
+      ]
+    },
+    "eientei": {
+      "candidates": 95,
+      "rate": 31.266666666666666,
+      "baseline": 31.9,
+      "drop_pp": 0.6333333333333329,
+      "local_known_pct": 97.89173789173789,
+      "shares": {
+        "local": 80.51282051282051,
+        "invited": 5.527065527065527,
+        "traveler": 13.96011396011396,
+        "inaccessible": 0.0,
+        "known_total": 93.84615384615384
+      },
+      "top": [
+        [
+          "char_eirin_th08",
+          777
+        ],
+        [
+          "char_tewi_th08",
+          349
+        ],
+        [
+          "char_reisen_th08",
+          216
+        ]
+      ]
+    },
+    "scarlet": {
+      "candidates": 67,
+      "rate": 27.583333333333332,
+      "baseline": 31.8,
+      "drop_pp": 4.216666666666669,
+      "local_known_pct": 92.14501510574019,
+      "shares": {
+        "local": 56.374622356495465,
+        "invited": 22.114803625377643,
+        "traveler": 21.51057401812689,
+        "inaccessible": 0.0,
+        "known_total": 58.30815709969789
+      },
+      "top": [
+        [
+          "char_sakuya_th06",
+          373
+        ],
+        [
+          "char_marisa_th06",
+          236
+        ],
+        [
+          "char_remilia_th06",
+          208
+        ]
+      ]
+    },
+    "hakugyokurou": {
+      "candidates": 102,
+      "rate": 28.616666666666667,
+      "baseline": 31.8,
+      "drop_pp": 3.1833333333333336,
+      "local_known_pct": 90.25928521373511,
+      "shares": {
+        "local": 57.11282410651717,
+        "invited": 27.890679747722498,
+        "traveler": 14.996496145760336,
+        "inaccessible": 0.0,
+        "known_total": 67.41415557112825
+      },
+      "top": [
+        [
+          "char_youmu_th07",
+          489
+        ],
+        [
+          "char_yuyuko_th07",
+          326
+        ],
+        [
+          "char_mystia_th08",
+          175
+        ]
+      ]
+    },
+    "chireiden": {
+      "candidates": 53,
+      "rate": 28.849999999999998,
+      "baseline": 31.8,
+      "drop_pp": 2.950000000000003,
+      "local_known_pct": 94.85094850948511,
+      "shares": {
+        "local": 80.01355013550136,
+        "invited": 5.149051490514905,
+        "traveler": 14.83739837398374,
+        "inaccessible": 0.0,
+        "known_total": 14.83739837398374
+      },
+      "top": [
+        [
+          "char_koishi_th11",
+          466
+        ],
+        [
+          "char_rin_th11",
+          264
+        ],
+        [
+          "char_utsuho_th11",
+          246
+        ]
+      ]
+    },
+    "kasen": {
+      "candidates": 27,
+      "rate": 28.583333333333332,
+      "baseline": 31.8,
+      "drop_pp": 3.2166666666666686,
+      "local_known_pct": 92.32394366197182,
+      "shares": {
+        "local": 65.49295774647888,
+        "invited": 28.23943661971831,
+        "traveler": 0.0,
+        "inaccessible": 6.267605633802817,
+        "known_total": 92.32394366197182
+      },
+      "top": [
+        [
+          "char_kasen",
+          930
+        ],
+        [
+          "char_reimu_th06",
+          180
+        ],
+        [
+          "char_suika_th075",
+          115
+        ]
+      ]
+    }
+  },
+  "single": {
+    "hieda": {
+      "candidates": 107,
+      "picks": 1655,
+      "owner": "char_akyuu",
+      "top": [
+        [
+          "char_akyuu",
+          641
+        ],
+        [
+          "char_kosuzu",
+          197
+        ],
+        [
+          "char_keine_th06",
+          97
+        ]
+      ],
+      "local_top": [
+        [
+          "char_akyuu",
+          641
+        ]
+      ],
+      "owner_first": true
+    },
+    "aqshouse": {
+      "candidates": 107,
+      "picks": 1655,
+      "owner": "char_akyuu",
+      "top": [
+        [
+          "char_akyuu",
+          641
+        ],
+        [
+          "char_kosuzu",
+          197
+        ],
+        [
+          "char_keine_th06",
+          97
+        ]
+      ],
+      "local_top": [
+        [
+          "char_akyuu",
+          641
+        ]
+      ],
+      "owner_first": true
+    },
+    "kasen": {
+      "candidates": 27,
+      "picks": 1715,
+      "owner": "char_kasen",
+      "top": [
+        [
+          "char_kasen",
+          930
+        ],
+        [
+          "char_reimu_th06",
+          180
+        ],
+        [
+          "char_suika_th075",
+          115
+        ]
+      ],
+      "local_top": [
+        [
+          "char_kasen",
+          930
+        ]
+      ],
+      "owner_first": true
+    }
+  },
+  "other": {
+    "village_day": {
+      "candidates": 413,
+      "picks": 1929,
+      "rate": 32.15
+    },
+    "shrine_day": {
+      "candidates": 412,
+      "picks": 1928,
+      "rate": 32.13333333333333
+    },
+    "village_night": {
+      "candidates": 419,
+      "picks": 1925,
+      "rate": 32.083333333333336
+    },
+    "eientei_night": {
+      "candidates": 95,
+      "picks": 1842,
+      "rate": 30.7
+    },
+    "yuyuko_room": {
+      "candidates": 97,
+      "picks": 232,
+      "rate": 3.8666666666666667
+    },
+    "hieda_bedroom": {
+      "candidates": 101,
+      "picks": 227,
+      "rate": 3.783333333333333
+    },
+    "suzunaan_bedroom": {
+      "candidates": 286,
+      "picks": 518,
+      "rate": 8.633333333333333
+    }
+  },
+  "reachability": {
+    "reachable": 66,
+    "eligible": 66,
+    "missing": []
+  },
+  "streak": {
+    "bamboo": {
+      "picks": 373,
+      "max_consecutive_same": 1
+    },
+    "eientei": {
+      "picks": 523,
+      "max_consecutive_same": 1
+    },
+    "scarlet": {
+      "picks": 388,
+      "max_consecutive_same": 1
+    },
+    "hakugyokurou": {
+      "picks": 387,
+      "max_consecutive_same": 1
+    },
+    "chireiden": {
+      "picks": 466,
+      "max_consecutive_same": 1
+    },
+    "kasen": {
+      "picks": 369,
+      "max_consecutive_same": 1
+    }
+  }
+}
+STATS_FAILED=[]
+EXIT=0

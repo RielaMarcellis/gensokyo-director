@@ -1,0 +1,303 @@
+{
+  "trait_multipliers": {
+    "爱热闹": 1.4,
+    "爱搞事": 1.4,
+    "嗜酒": 1.4,
+    "吃货": 1.0,
+    "猎奇": 1.0,
+    "乐于助人": 1.0,
+    "文艺雅趣": 1.0,
+    "手工匠人": 1.0,
+    "音乐演艺": 1.0,
+    "爱试药": 0.7,
+    "正事": 0.7,
+    "宅居": 1.0,
+    "地底": 1.0,
+    "孩童心智": 1.0,
+    "禁足": 0.7
+  },
+  "characters": {
+    "char_reimu_th06": {
+      "tags": [
+        "爱热闹",
+        "吃货",
+        "正事"
+      ],
+      "trait_stay_mult": 1.0
+    },
+    "char_marisa_th06": {
+      "tags": [
+        "爱热闹",
+        "爱搞事",
+        "猎奇"
+      ],
+      "trait_stay_mult": 1.4
+    },
+    "char_rumia_th06": {
+      "tags": [
+        "吃货",
+        "猎奇",
+        "孩童心智"
+      ],
+      "trait_stay_mult": 1.0
+    },
+    "char_daiyousei_th06": {
+      "tags": [
+        "乐于助人",
+        "孩童心智"
+      ],
+      "trait_stay_mult": 1.0
+    },
+    "char_cirno_th06": {
+      "tags": [
+        "爱热闹",
+        "爱搞事",
+        "孩童心智"
+      ],
+      "trait_stay_mult": 1.4
+    },
+    "char_meiling_th06": {
+      "tags": [
+        "吃货",
+        "正事",
+        "乐于助人"
+      ],
+      "trait_stay_mult": 1.0
+    },
+    "char_koakuma_th06": {
+      "tags": [
+        "正事",
+        "乐于助人",
+        "嗜酒"
+      ],
+      "trait_stay_mult": 0.7
+    },
+    "char_patchouli_th06": {
+      "tags": [
+        "宅居",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 1.0
+    },
+    "char_sakuya_th06": {
+      "tags": [
+        "正事",
+        "乐于助人"
+      ],
+      "trait_stay_mult": 0.7
+    },
+    "char_remilia_th06": {
+      "tags": [
+        "爱热闹",
+        "嗜酒"
+      ],
+      "trait_stay_mult": 1.0
+    },
+    "char_flandre_th06": {
+      "tags": [
+        "禁足",
+        "宅居",
+        "孩童心智"
+      ],
+      "trait_stay_mult": 1.0
+    },
+    "char_letty_th07": {
+      "tags": [
+        "宅居",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7
+    },
+    "char_chen_th07": {
+      "tags": [
+        "爱热闹",
+        "孩童心智"
+      ],
+      "trait_stay_mult": 1.4
+    },
+    "char_alice_th07": {
+      "tags": [
+        "宅居",
+        "手工匠人",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7
+    },
+    "char_lily_th07": {
+      "tags": [
+        "爱热闹",
+        "孩童心智"
+      ],
+      "trait_stay_mult": 1.0
+    },
+    "char_lunasa_th07": {
+      "tags": [
+        "正事",
+        "音乐演艺",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7
+    },
+    "char_merlin_th07": {
+      "tags": [
+        "爱热闹",
+        "音乐演艺"
+      ],
+      "trait_stay_mult": 1.4
+    },
+    "char_lyrica_th07": {
+      "tags": [
+        "爱搞事",
+        "音乐演艺",
+        "猎奇"
+      ],
+      "trait_stay_mult": 1.0
+    },
+    "char_youmu_th07": {
+      "tags": [
+        "正事",
+        "乐于助人"
+      ],
+      "trait_stay_mult": 0.7
+    },
+    "char_yuyuko_th07": {
+      "tags": [
+        "爱热闹",
+        "吃货",
+        "嗜酒"
+      ],
+      "trait_stay_mult": 1.4
+    },
+    "char_ran_th07": {
+      "tags": [
+        "正事",
+        "嗜酒",
+        "吃货"
+      ],
+      "trait_stay_mult": 0.7
+    },
+    "char_yukari_th07": {
+      "tags": [
+        "宅居",
+        "嗜酒",
+        "爱搞事",
+        "猎奇"
+      ],
+      "trait_stay_mult": 1.0
+    },
+    "char_suika_th075": {
+      "tags": [
+        "爱热闹",
+        "嗜酒"
+      ],
+      "trait_stay_mult": 1.4
+    },
+    "char_wriggle_th08": {
+      "tags": [
+        "爱热闹",
+        "猎奇"
+      ],
+      "trait_stay_mult": 1.0
+    },
+    "char_mystia_th08": {
+      "tags": [
+        "爱热闹",
+        "音乐演艺",
+        "吃货"
+      ],
+      "trait_stay_mult": 1.4
+    },
+    "char_keine_th06": {
+      "tags": [
+        "正事",
+        "乐于助人",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7
+    },
+    "char_tewi_th08": {
+      "tags": [
+        "爱搞事",
+        "爱热闹"
+      ],
+      "trait_stay_mult": 1.4
+    },
+    "char_reisen_th08": {
+      "tags": [
+        "正事",
+        "乐于助人",
+        "爱试药"
+      ],
+      "trait_stay_mult": 0.7
+    },
+    "char_eirin_th08": {
+      "tags": [
+        "正事",
+        "爱试药",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7
+    },
+    "char_kaguya_th08": {
+      "tags": [
+        "宅居",
+        "文艺雅趣",
+        "猎奇"
+      ],
+      "trait_stay_mult": 1.0
+    },
+    "char_mokou_th06": {
+      "tags": [
+        "乐于助人",
+        "正事"
+      ],
+      "trait_stay_mult": 1.0
+    },
+    "char_aya_th09": {
+      "tags": [
+        "爱搞事",
+        "猎奇",
+        "嗜酒"
+      ],
+      "trait_stay_mult": 1.4
+    },
+    "char_medicine_th09": {
+      "tags": [
+        "宅居",
+        "爱试药",
+        "孩童心智"
+      ],
+      "trait_stay_mult": 0.7
+    },
+    "char_yuuka_th06": {
+      "tags": [
+        "宅居",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7
+    },
+    "char_komachi_th09": {
+      "tags": [
+        "爱热闹",
+        "嗜酒",
+        "吃货"
+      ],
+      "trait_stay_mult": 1.4
+    },
+    "char_eiki_th09": {
+      "tags": [
+        "正事",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7
+    },
+    "char_rinnosuke_th06": {
+      "tags": [
+        "宅居",
+        "手工匠人",
+        "文艺雅趣"
+      ],
+      "trait_stay_mult": 0.7
+    }
+  }
+}

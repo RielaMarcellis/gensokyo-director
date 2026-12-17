@@ -1,0 +1,395 @@
+=== batch_a_content ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS 主文件逐卡隔离和恢复
+PASS 新字段、文档级错误与安全报告
+PASS 真实目录排序、覆写、坏包隔离与移除
+PASS public 云端双表
+Batch A content: 4 groups, 60 checks, 0 failures
+EXIT=0
+=== batch_a_world ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS 三态、五种场景与房主
+PASS 五时段、只读日程及读档浮点
+PASS 动态在册、十项人物契约与洗浴在场性别
+Batch A world: 3 groups, 106 checks, 0 failures
+EXIT=0
+=== phase1 ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+WARNING: 【更真实的幻想乡：主动社交生态】未检测到绘卷总线 2.0（missing_root），MOD 已自动静默停用。
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _notify_missing_framework (res://mods/autoloads/GensokyoDirector.gd:99)
+       [1] _ready (res://mods/autoloads/GensokyoDirector.gd:67)
+WARNING: 【更真实的幻想乡：主动社交生态】未检测到绘卷总线 2.0（bad_bus_version），MOD 已自动静默停用。
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _notify_missing_framework (res://mods/autoloads/GensokyoDirector.gd:99)
+       [1] _ready (res://mods/autoloads/GensokyoDirector.gd:73)
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 总线、两帧挂载、RightPanel 和卸载
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 同令牌幂等、双卡、提示字数、自然退场和强制复位
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 八条退让红线、硬排除与移动先清场
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 同分钟 SL、双轴裁剪、跨档与建角换代
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS F12 与总开关停回合，用户暂停仍可紧急清场
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 文件自愈、重启恢复、日志轮转与拉人失败
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 三档空闲回合、单卡分钟边界与每日上限
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 读档恢复、同名归属保护、写失败回滚与原生种子
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS SM/GS 双源到场、日志脱敏、精准退场与双表恢复
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 跨区历史清空、同地回档、轮询交接与在途令牌
+Phase 1: 10 groups, 406 checks, 0 failures
+EXIT=0
+=== phase2 ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS 连续熟悉度、句内唯一约定、三档措辞与线性保护区
+PASS 单池总权、等比封顶、独立留白与 CK3 顺序修正
+PASS 显式门控、绝对冷却、衰减、显著性与原生种子
+PASS 双包结构、继承、坏输入与实际 JSON 提示预算
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 外置双包自愈与热改、原生宿主读取、负好感提示和排查日志
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 跨 PB/GS 自然告辞、双结算、换图与同 ID 所有权
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 同分钟双轴裁剪、旧槽兼容及关键字段退让
+Phase 2: 7 groups, 196 checks, 0 failures
+EXIT=0
+=== phase3_backend ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 紧急按钮回归与正常回合立绘边界
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 精确只读快照、跨日冷却与日额度
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 用户暂停、外部隐藏、F12 与紧急清场的独立性
+PASS 频率校验、配置写入回滚与重挂恢复
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 同名归属保护与不可用舞台安全退让
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 紧急清场写盘失败、重试与脱敏日志
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 紧急清场保留同行与玩家扮演角色
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 暂停只停结算，继续换地图与读档清理；F12 与冷启动边界
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 暂停时脏账本自动恢复，F12 禁用不写
+Phase 3 backend: 9 groups, 376 checks, 0 failures
+EXIT=0
+=== phase3_ui ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 右侧挂载、就绪、置灰按钮与低中高频率
+PASS 来访、冷却、日上限、暂停、独立隐藏与精准清场
+PASS 窄栏、折叠、Diff 守卫、换场景与完整释放
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 日夜色板与宿主重涂后的标签对比
+PASS 同场景 RightPanel 脱树、移走及释放后的重挂
+Phase 3 UI: 5 groups, 83 checks, 0 failures
+EXIT=0
+=== sim_1000 ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Roster: 8 known (including -14), 30 strangers; 5..30 game minutes/turn. Shares use legal draws; offstage and pace skips are separate.
+【幻想乡动势】已接入绘卷总线 2.0
+low: turns=1000 days=12 triggers=12 avg/day=1.000 legal_draws=66 pace_skips=934
+  legal_draws: known=0, stranger=0, gate=52, floor=2, offstage=12, empty=0
+PASS low：成对分钟与实际总线结算
+【幻想乡动势】已接入绘卷总线 2.0
+medium: turns=1000 days=12 triggers=24 avg/day=2.000 legal_draws=106 pace_skips=894
+  legal_draws: known=1, stranger=0, gate=74, floor=7, offstage=23, empty=1
+PASS medium：成对分钟与实际总线结算
+【幻想乡动势】已接入绘卷总线 2.0
+high: turns=1000 days=12 triggers=36 avg/day=3.000 legal_draws=169 pace_skips=831
+  legal_draws: known=3, stranger=1, gate=105, floor=12, offstage=32, empty=16
+PASS high：成对分钟与实际总线结算
+Simulation: 3 x 1000 turns, 10515 checks, 0 failures
+EXIT=0
+=== v1_2_ux_fix ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS P0-2 void_pending 账本复原
+PASS P0-2 void_pending 保护已送达与已离场
+PASS P0-2 _release 撤销与紧急清场区分
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS P0-1 方案 A：受阻回合空闲推进（单元+集成）
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS P0-1 方案 B：arrival_draw 双态（单元+集成）
+PASS P1-2 拥挤剔除主角与同行 + 总上限 6
+PASS P1-1 三档外门系数 gate_mult
+WARNING: 【更真实的幻想乡：主动社交生态】未检测到绘卷总线 2.0（bad_bus_version），MOD 已自动静默停用。
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _notify_missing_framework (res://mods/autoloads/GensokyoDirector.gd:99)
+       [1] _ready (res://mods/autoloads/GensokyoDirector.gd:73)
+WARNING: 【更真实的幻想乡：主动社交生态】未检测到绘卷总线 2.0（missing_root），MOD 已自动静默停用。
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _notify_missing_framework (res://mods/autoloads/GensokyoDirector.gd:99)
+       [1] _ready (res://mods/autoloads/GensokyoDirector.gd:67)
+PASS v1.2.1 缺绘卷总线静默停用（无头单测）
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS P1-3 presented 送达日志（集成）
+【幻想乡动势】已接入绘卷总线 2.0
+PASS P1-4 面板原因后缀（单元+集成）
+【幻想乡动势】已接入绘卷总线 2.0
+PASS P2 饮食标签自然化与日志拆分（单元+集成）
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 配置单一真相源（单元+集成）
+v1.2 UX Fix: 12 groups, 155 checks, 0 failures
+EXIT=0
+=== v1_2_phase3 ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS item 1 季节常量
+PASS items 2-3 异变三接口
+【幻想乡动势】已接入绘卷总线 2.0
+PASS item 4 流言疲劳、饮食冷却与回滚
+PASS item 5 外部饮食库缺失降级
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS item 6 正式赴约保护
+PASS item 7 650 字预算与便签
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS items 9-10 拥挤分档与 SOFT_CAST
+v1.2 Phase 3: 7 groups, 63 checks, 0 failures
+EXIT=0
+=== v1_2_2_oneclick ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+WARNING: 【更真实的幻想乡：主动社交生态】默认配置释放失败，将直接从内置只读模板加载：gensokyo_director_characters.json
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] content (res://mods/gensokyo_director/store.gd:317)
+       [1] test_d_readonly_fallback (res://tests/v1_2_2_oneclick.gd:111)
+       [2] run (res://tests/v1_2_2_oneclick.gd:124)
+WARNING: 【更真实的幻想乡：主动社交生态】默认配置释放失败，将直接从内置只读模板加载：gensokyo_director_events.json
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] content (res://mods/gensokyo_director/store.gd:317)
+       [1] test_d_readonly_fallback (res://tests/v1_2_2_oneclick.gd:112)
+       [2] run (res://tests/v1_2_2_oneclick.gd:124)
+v1.2.2 OneClick: 28 checks, 0 failures
+EXIT=0
+=== module7 ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS 五场景同快照跨语言对拍
+PASS 固定空签与三种轮空原因
+Parity: 12 snapshots, 125 candidate pairs, max_abs_error=0.0000000000000284
+Module 7: 1190 checks, 0 failures
+EXIT=0
+=== batch_b_notes ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS 650 字符的实际 PB 增量与整句边界
+PASS 四类变体及三态室内提示
+PASS 分句省略、独立防复读、约定与日程去重
+Batch B notes: 42 checks, 0 failures
+EXIT=0
+=== batch_b_state ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 真实总线优先级、池内去重与重试上限
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 真实重试的私汤空签与原生种子
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 待开场丢签静默释放与恢复
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 跨午夜告辞、空闲进度持久化和回撤
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 存档样本真实 JSON 时钟回归
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 三档空闲回合、跨日、持久化与双轴裁剪
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 新日解封、首签前持久化与跨频率累计
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 落盘失败恢复与旧字段迁移回滚
+【幻想乡动势】已接入绘卷总线 2.0
+PASS PB/GS 私室放行、保留安全红线与真实上下文
+【幻想乡动势】已接入绘卷总线 2.0
+PASS 卡包独立增删改与拒收日志
+Batch B state: 221 checks, 0 failures
+EXIT=0
+=== v1_3_r1_r9 ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS R1 实机 Bug 1 复现
+PASS R2 实机 Bug 2 复现
+PASS R3 本地人不误杀与 T3 拦截
+PASS R4 熟人圈与防同行穿透
+PASS R5 开放同城互认、客房歇息与夜行
+PASS R6 古明地恋与文文特例
+PASS R7 场外卡防出戏
+PASS R8 未知第三方地图与 pending 兜底
+PASS R9 私宅双节点、房主卧室与 owner_circle
+PASS R10 浸入感总开关、pending 档位、歇息误判与 cluster 兼容
+PASS R11 r4 节点倍率/封顶/白名单、exempt_nodes 与 local 豁免
+v1.3 R1-R11: 11 groups, 115 checks, 0 failures
+EXIT=0
+=== batch_a_content_personal ===
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS 主文件逐卡隔离和恢复
+PASS 新字段、文档级错误与安全报告
+PASS 真实目录排序、覆写、坏包隔离与移除
+PASS public 云端双表
+PASS personal 云端双表
+Batch A content: 5 groups, 90 checks, 0 failures
+EXIT=0
+=== pytest ===
+============================= test session starts =============================
+collected 6 items
+
+tests\test_pack_pck.py ...                                               [ 50%]
+tests\test_sim_turns.py ...                                              [100%]
+
+============================== 6 passed in 0.20s ==============================
+EXIT=0

@@ -1,0 +1,544 @@
+{
+  "defaults": {
+    "stranger_cap": 0.3,
+    "idle_share": 0.7,
+    "familiarity_half": 5.0,
+    "familiarity_floor": 0.3,
+    "type": "visitor_arrival",
+    "enabled": true,
+    "base_weight": 10.0,
+    "salience": 10,
+    "cooldown_mins": 180,
+    "base_turns": 4.0,
+    "when": {
+      "exclude_tags": [
+        "禁足"
+      ]
+    },
+    "weight_modifiers": [],
+    "appointment": false
+  },
+  "cards": [
+    {
+      "id": "motive_ask_help",
+      "title": "有事相求",
+      "base_weight": 10.0,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 5.0,
+      "appointment": true,
+      "when": {
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        },
+        {
+          "if_tag": "地底",
+          "op": "factor",
+          "val": 0.2
+        }
+      ],
+      "director_note": "{char_name}主动找来，想请玩家帮一个小忙。请结合她的人设与动态备忘现定具体事由，由她先开口，玩家可以婉拒。"
+    },
+    {
+      "id": "motive_favor",
+      "title": "来讨或还人情",
+      "base_weight": 10.0,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 4.0,
+      "appointment": true,
+      "when": {
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        },
+        {
+          "if_tag": "地底",
+          "op": "factor",
+          "val": 0.2
+        }
+      ],
+      "director_note": "{char_name}记挂着人情往来找上门，或还旧情或提新请托。请结合她的人设与动态备忘自由发挥，不凭空编造未发生过的旧事。"
+    },
+    {
+      "id": "motive_share_news",
+      "title": "顺路聊新鲜事",
+      "base_weight": 10.0,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 4.0,
+      "appointment": false,
+      "when": {
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        },
+        {
+          "if_tag": "地底",
+          "op": "factor",
+          "val": 0.2
+        }
+      ],
+      "director_note": "{char_name}顺路撞见玩家，想分享一件刚听闻或遇上的新鲜小事。请结合她的人设、当前地点与近期往来自由定题。"
+    },
+    {
+      "id": "motive_passing_by",
+      "title": "路过打个照面",
+      "base_weight": 10.0,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 3.0,
+      "appointment": false,
+      "when": {
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        },
+        {
+          "if_tag": "地底",
+          "op": "factor",
+          "val": 0.2
+        }
+      ],
+      "director_note": "{char_name}办完手头事路过此地，顺脚停下来跟玩家打个照面闲聊两句。请结合她的人设与当前情境自然开场，不强留。"
+    },
+    {
+      "id": "motive_hangout",
+      "title": "拉人凑热闹",
+      "base_weight": 10.0,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 5.0,
+      "appointment": true,
+      "when": {
+        "any_tags": [
+          "爱热闹",
+          "爱搞事",
+          "音乐演艺"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        },
+        {
+          "if_tag": "地底",
+          "op": "factor",
+          "val": 0.2
+        }
+      ],
+      "director_note": "{char_name}闲不住，想拉玩家一起找点乐子或凑场热闹。请结合她的人设与动态备忘自定去处或玩法，去不去由玩家定。"
+    },
+    {
+      "id": "motive_drink",
+      "title": "拎壶小酌",
+      "base_weight": 14.0,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 6.0,
+      "appointment": true,
+      "when": {
+        "any_tags": [
+          "嗜酒"
+        ],
+        "exclude_tags": [
+          "禁足",
+          "孩童心智"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        },
+        {
+          "if_tag": "地底",
+          "op": "factor",
+          "val": 0.2
+        }
+      ],
+      "director_note": "{char_name}兴致上来了，拎着酒或想约玩家小酌几杯。请结合她的酒品人设与近期往来自由发挥，玩家可推辞不喝。"
+    },
+    {
+      "id": "motive_food",
+      "title": "顺手分点吃食",
+      "base_weight": 14.0,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 4.0,
+      "appointment": false,
+      "when": {
+        "any_tags": [
+          "吃货"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        },
+        {
+          "if_tag": "地底",
+          "op": "factor",
+          "val": 0.2
+        }
+      ],
+      "director_note": "{char_name}带着刚买或刚弄到的吃食，顺手找玩家分享或炫耀。请结合她的口味人设与当前地点自由定具体食物。"
+    },
+    {
+      "id": "motive_inquire",
+      "title": "打听与考据",
+      "base_weight": 10.0,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 4.0,
+      "appointment": true,
+      "when": {
+        "any_tags": [
+          "正事",
+          "文艺雅趣",
+          "猎奇"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        },
+        {
+          "if_tag": "地底",
+          "op": "factor",
+          "val": 0.2
+        }
+      ],
+      "director_note": "{char_name}带着疑问找来，想向玩家打听风声、查证旧闻或探讨古怪见闻。请结合她的人设与动态备忘自定话题。"
+    },
+    {
+      "id": "motive_craft",
+      "title": "缺件趁手材料",
+      "base_weight": 12.0,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 4.0,
+      "appointment": true,
+      "when": {
+        "any_tags": [
+          "手工匠人",
+          "爱试药"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        },
+        {
+          "if_tag": "地底",
+          "op": "factor",
+          "val": 0.2
+        }
+      ],
+      "director_note": "{char_name}手头的活计缺了样材料或帮手，顺路来问玩家有没有门路。请结合她的专长人设与近期往来自由定具体物件。"
+    },
+    {
+      "id": "motive_complain",
+      "title": "找茬或拌嘴",
+      "base_weight": 6.0,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 4.0,
+      "appointment": false,
+      "when": {
+        "any_tags": [
+          "爱搞事",
+          "正事",
+          "爱热闹"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        },
+        {
+          "if_tag": "地底",
+          "op": "factor",
+          "val": 0.2
+        }
+      ],
+      "director_note": "{char_name}带着点不服气、牢骚或恶作剧心思找上门，想跟玩家拌两句嘴或较个真。请结合人设与动态备忘把控分寸。"
+    },
+    {
+      "id": "aya_scoop_visit",
+      "title": "风里的突发取材",
+      "base_weight": 40.0,
+      "salience": 14,
+      "cooldown_mins": 720,
+      "base_turns": 4.0,
+      "appointment": false,
+      "when": {
+        "ids": [
+          "char_aya_th09"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}循着风里的动静落脚，带着速记本想就近来的一点风声取材求证。请结合人设、当前地点与动态备忘现定采访角度，玩家可拒访。"
+    },
+    {
+      "id": "reimu_shrine_funds",
+      "title": "神社的顺路化缘",
+      "base_weight": 40.0,
+      "salience": 14,
+      "cooldown_mins": 720,
+      "base_turns": 4.0,
+      "appointment": true,
+      "when": {
+        "ids": [
+          "char_reimu_th06"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}顺路聊起神社近况、赛钱手头紧或筹备茶点宴会的事，带点随口打探的意思。请结合人设与动态备忘自由发挥，玩家可不接茬。"
+    },
+    {
+      "id": "marisa_borrow_item",
+      "title": "顺手借点稀罕玩意",
+      "base_weight": 40.0,
+      "salience": 14,
+      "cooldown_mins": 720,
+      "base_turns": 4.0,
+      "appointment": false,
+      "when": {
+        "ids": [
+          "char_marisa_th06"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}兴冲冲路过，盯上玩家身边某件稀罕物件想“借”来研究，或顺口炫耀新搜罗的玩意。请结合人设与动态备忘自由发挥，玩家可拒绝。"
+    },
+    {
+      "id": "suika_rematch",
+      "title": "酒葫芦的再战书",
+      "base_weight": 40.0,
+      "salience": 14,
+      "cooldown_mins": 720,
+      "base_turns": 5.0,
+      "appointment": true,
+      "when": {
+        "ids": [
+          "char_suika_th075"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}晃着酒葫芦找上门，兴致勃勃想约一场拼酒或痛快较量。请结合人设与动态备忘自由发挥，不强迫玩家当场应战。"
+    },
+    {
+      "id": "eirin_trial",
+      "title": "试制新药的委托",
+      "base_weight": 40.0,
+      "salience": 14,
+      "cooldown_mins": 720,
+      "base_turns": 4.0,
+      "appointment": true,
+      "when": {
+        "ids": [
+          "char_eirin_th08"
+        ],
+        "locations": [
+          "human_village",
+          "bamboo_forest_of_the_lost",
+          "eientei"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}带了一小瓶贴着标签的试制新药，想找玩家试药或交换药材见闻。请结合人设与动态备忘自由定药效方向，玩家可拒绝服用。"
+    },
+    {
+      "id": "mystia_stall",
+      "title": "夜雀摊的新烤串",
+      "base_weight": 40.0,
+      "salience": 14,
+      "cooldown_mins": 720,
+      "base_turns": 4.0,
+      "appointment": true,
+      "when": {
+        "ids": [
+          "char_mystia_th08"
+        ],
+        "locations": [
+          "beast_path",
+          "human_village"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}热络地凑过来，想请玩家尝尝摊子新调的烤味或招揽今晚光顾。请结合人设与动态备忘自由发挥，去不去由玩家定。"
+    },
+    {
+      "id": "komachi_slack",
+      "title": "翘班的闲话",
+      "base_weight": 40.0,
+      "salience": 14,
+      "cooldown_mins": 720,
+      "base_turns": 5.0,
+      "appointment": false,
+      "when": {
+        "ids": [
+          "char_komachi_th09"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}偷溜出来躲懒，找个由头赖在玩家身边扯闲篇消磨时间。请结合人设与动态备忘自由发挥，玩家可赶她回去干活。"
+    },
+    {
+      "id": "alice_doll",
+      "title": "人偶工坊的缺件",
+      "base_weight": 40.0,
+      "salience": 14,
+      "cooldown_mins": 720,
+      "base_turns": 4.0,
+      "appointment": true,
+      "when": {
+        "ids": [
+          "char_alice_th07"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}带着人偶出门采买或试演，顺路找玩家帮着掌眼或打听少见布料配件。请结合人设与动态备忘自由发挥，玩家可婉拒。"
+    },
+    {
+      "id": "tewi_charm",
+      "title": "兔子的幸运买卖",
+      "base_weight": 40.0,
+      "salience": 14,
+      "cooldown_mins": 720,
+      "base_turns": 4.0,
+      "appointment": false,
+      "when": {
+        "ids": [
+          "char_tewi_th08"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}笑眯眯凑上来，兜售一件号称能带来好运却来路可疑的小玩意。请结合人设与动态备忘自由发挥，玩家可拆穿或无视。"
+    },
+    {
+      "id": "rinnosuke_antique",
+      "title": "香霖堂的古怪来货",
+      "base_weight": 40.0,
+      "salience": 14,
+      "cooldown_mins": 720,
+      "base_turns": 4.0,
+      "appointment": true,
+      "when": {
+        "ids": [
+          "char_rinnosuke_th06"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}刚收进一件说不清用途的外界旧物，顺路拿来想听听玩家的见解。请结合人设与动态备忘自由定具体物件，不强求结论。"
+    },
+    {
+      "id": "offstage_market_bell",
+      "title": "隔街收摊铃",
+      "type": "offstage",
+      "base_weight": 45.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 0.0,
+      "appointment": false,
+      "when": {},
+      "weight_modifiers": [],
+      "director_note": "远处隐约传来集市或摊位收摊、叫卖与人群散去的动静，点出当下时段的生活气息，不强拉新角色进场，去不去留给玩家。"
+    },
+    {
+      "id": "offstage_distant_rumor",
+      "title": "风里飘来的传闻",
+      "type": "offstage",
+      "base_weight": 45.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 0.0,
+      "appointment": false,
+      "when": {},
+      "weight_modifiers": [],
+      "director_note": "风里或过路人只言片语间飘来远处某处（如红魔馆、永远亭或妖怪山方向）的一点小动静，仅作世界背景，不替玩家移动。"
+    }
+  ]
+}

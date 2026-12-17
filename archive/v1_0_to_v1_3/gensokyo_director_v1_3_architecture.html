@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《幻想乡动势》v1.3 核心算法与旋钮交互图解</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .room-node {
+      cursor: pointer;
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+    .room-node:hover {
+      filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.12));
+    }
+    .room-node.active rect.room-bg {
+      stroke-width: 3;
+    }
+    input[type="range"] {
+      accent-color: #0f766e;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- Top Header -->
+    <header class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200">
+            Stage 1 第 6 条 · 大白话架构图解
+          </span>
+          <h1 class="mt-2 text-xl sm:text-2xl font-bold text-slate-900">
+            《幻想乡动势》v1.3：为什么以前总打补丁，新版怎么根治？
+          </h1>
+          <p class="mt-1 text-sm text-slate-600">
+            不用看一行代码：先看懂「旧大锅 vs 四间屋子」，再亲手拧下面的 4 个旋钮，实时看红魔馆、地灵殿、稗田邸和 +200 MOD 压力下的变化。
+          </p>
+        </div>
+      </div>
+
+      <!-- Old vs New Visual Comparison -->
+      <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Old Soup -->
+        <div class="rounded-xl bg-rose-50/70 border border-rose-200 p-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-rose-900">旧版：一锅乱炖（为什么按下葫芦浮起瓢）</h2>
+            <span class="text-xs font-medium px-2 py-0.5 rounded bg-rose-100 text-rose-700">互相踩脚</span>
+          </div>
+          <svg viewBox="0 0 380 128" class="w-full h-auto mt-3" aria-label="旧版大锅混算示意图">
+            <rect x="6" y="8" width="368" height="112" rx="12" fill="#fff1f2" stroke="#fda4af" stroke-dasharray="5 4" stroke-width="1.5" />
+            <text x="190" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#9f1239">27 张卡 × 67 人混在同一个池子里连乘</text>
+            <rect x="18" y="40" width="102" height="32" rx="7" fill="#ffe4e6" stroke="#fb7185" />
+            <text x="69" y="60" text-anchor="middle" font-size="10.5" font-weight="600" fill="#881337">宅居 ×0.4 扣自家</text>
+            <rect x="138" y="40" width="104" height="32" rx="7" fill="#ffe4e6" stroke="#fb7185" />
+            <text x="190" y="60" text-anchor="middle" font-size="10.5" font-weight="600" fill="#881337">本地人被当远客压</text>
+            <rect x="260" y="40" width="102" height="32" rx="7" fill="#ffe4e6" stroke="#fb7185" />
+            <text x="311" y="60" text-anchor="middle" font-size="10.5" font-weight="600" fill="#881337">熟人与主人抢同桶</text>
+            <path d="M120 56 L138 56 M242 56 L260 56" stroke="#e11d48" stroke-width="1.5" />
+            <rect x="44" y="84" width="292" height="26" rx="6" fill="#be123c" />
+            <text x="190" y="101" text-anchor="middle" font-size="10.5" font-weight="600" fill="#ffffff">结果：阿求排第 3 · 地灵殿外地客 77% · 红魔馆魔理沙第 1</text>
+          </svg>
+        </div>
+
+        <!-- New 4 Rooms -->
+        <div class="rounded-xl bg-teal-50/70 border border-teal-200 p-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-teal-900">新版：排好队的四间屋子（井水不犯河水）</h2>
+            <span class="text-xs font-medium px-2 py-0.5 rounded bg-teal-100 text-teal-700">尺度无关</span>
+          </div>
+          <svg viewBox="0 0 380 128" class="w-full h-auto mt-3" aria-label="新版四间屋子流水线示意图">
+            <rect x="6" y="8" width="368" height="112" rx="12" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.5" />
+            <text x="190" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#115e59">先定身份 → 再算个体分 → 再按桶切蛋糕 → 最后发牌</text>
+            <rect x="16" y="40" width="76" height="32" rx="7" fill="#ccfbf1" stroke="#14b8a6" />
+            <text x="54" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="#134e4a">1. 门卫</text>
+            <rect x="106" y="40" width="76" height="32" rx="7" fill="#ccfbf1" stroke="#14b8a6" />
+            <text x="144" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="#134e4a">2. 算基础分</text>
+            <rect x="196" y="40" width="76" height="32" rx="7" fill="#ccfbf1" stroke="#14b8a6" />
+            <text x="234" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="#134e4a">3. 配比师</text>
+            <rect x="286" y="40" width="78" height="32" rx="7" fill="#ccfbf1" stroke="#14b8a6" />
+            <text x="325" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="#134e4a">4. 发牌员</text>
+            <path d="M92 56 L104 56 M182 56 L194 56 M272 56 L284 56" stroke="#0d9488" stroke-width="2" />
+            <rect x="34" y="84" width="312" height="26" rx="6" fill="#0f766e" />
+            <text x="190" y="101" text-anchor="middle" font-size="10.5" font-weight="600" fill="#ffffff">结果：主人当家 &gt; 熟人串门 &gt; 外地客（加 200 MOD 也不乱）</text>
+          </svg>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Interactive 4-Room Pipeline -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">一、点击任意一间屋子，看它只负责什么</h2>
+          <p class="text-xs sm:text-sm text-slate-500">每间屋子只干一件事，按严格顺序从左往右走，后面绝不推翻前面。</p>
+        </div>
+        <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium">可点击切换详解</span>
+      </div>
+
+      <!-- Interactive SVG Flowchart -->
+      <div class="w-full overflow-x-auto">
+        <svg id="pipelineSvg" viewBox="0 0 880 170" class="w-full min-w-[640px] h-auto" role="img" aria-label="四间屋子交互流程图">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+            </marker>
+          </defs>
+
+          <!-- Arrows -->
+          <line x1="200" y1="82" x2="232" y2="82" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)" />
+          <line x1="424" y1="82" x2="456" y2="82" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)" />
+          <line x1="648" y1="82" x2="680" y2="82" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)" />
+
+          <!-- Room 1 -->
+          <g class="room-node active" data-room="1" tabindex="0">
+            <rect class="room-bg" x="12" y="18" width="186" height="128" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2.5" />
+            <rect x="24" y="30" width="60" height="22" rx="6" fill="#2563eb" />
+            <text x="54" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">第 1 屋</text>
+            <text x="105" y="74" text-anchor="middle" font-size="15" font-weight="800" fill="#1e3a8a">门卫：定身份</text>
+            <text x="105" y="96" text-anchor="middle" font-size="11" fill="#334155">分 4 类：本地 / 熟人</text>
+            <text x="105" y="112" text-anchor="middle" font-size="11" fill="#334155">外地客 / 宵禁实力拦下</text>
+            <text x="105" y="134" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">治 P2：本地人不算远客</text>
+          </g>
+
+          <!-- Room 2 -->
+          <g class="room-node" data-room="2" tabindex="0">
+            <rect class="room-bg" x="236" y="18" width="186" height="128" rx="14" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5" />
+            <rect x="248" y="30" width="60" height="22" rx="6" fill="#ca8a04" />
+            <text x="278" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">第 2 屋</text>
+            <text x="329" y="74" text-anchor="middle" font-size="15" font-weight="800" fill="#713f12">算个体基础分</text>
+            <text x="329" y="96" text-anchor="middle" font-size="11" fill="#334155">好感 · 标签 · 异变</text>
+            <text x="329" y="112" text-anchor="middle" font-size="11" fill="#334155">场景乘子在此一次结清</text>
+            <text x="329" y="134" text-anchor="middle" font-size="10.5" font-weight="700" fill="#a16207">治 P1：宅居自家免扣分</text>
+          </g>
+
+          <!-- Room 3 -->
+          <g class="room-node" data-room="3" tabindex="0">
+            <rect class="room-bg" x="460" y="18" width="186" height="128" rx="14" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5" />
+            <rect x="472" y="30" width="60" height="22" rx="6" fill="#0d9488" />
+            <text x="502" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">第 3 屋</text>
+            <text x="553" y="74" text-anchor="middle" font-size="15" font-weight="800" fill="#134e4a">配比师：切蛋糕</text>
+            <text x="553" y="96" text-anchor="middle" font-size="11" fill="#334155">1. 生面孔封顶(免本地)</text>
+            <text x="553" y="112" text-anchor="middle" font-size="11" fill="#334155">2. 远客 3. 秘境三桶封顶</text>
+            <text x="553" y="134" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">治 P2+P3：防淹没防欺主</text>
+          </g>
+
+          <!-- Room 4 -->
+          <g class="room-node" data-room="4" tabindex="0">
+            <rect class="room-bg" x="684" y="18" width="184" height="128" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5" />
+            <rect x="696" y="30" width="60" height="22" rx="6" fill="#7c3aed" />
+            <text x="726" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">第 4 屋</text>
+            <text x="776" y="74" text-anchor="middle" font-size="15" font-weight="800" fill="#4c1d95">发牌员：最终抽签</text>
+            <text x="776" y="96" text-anchor="middle" font-size="11" fill="#334155">频率外门 GATE_MULT</text>
+            <text x="776" y="112" text-anchor="middle" font-size="11" fill="#334155">底噪空签 W_FLOOR=40</text>
+            <text x="776" y="134" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6d28d9">保 v1.2 1000日节奏零回退</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Selected Room Detail Panel -->
+      <div id="roomDetail" class="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-4 sm:p-5">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Tuning-Knob Playground -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">二、亲手拧 4 个旋钮，实时看谁排第 1（直观交互演示）</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            切换不同秘境，或一键注入 <strong class="text-slate-700">+200 个新角色 MOD</strong>，拖拽旋钮实时对比「旧版」与「新版三桶切蛋糕」的占比和前三名。
+          </p>
+        </div>
+        <button id="resetKnobsBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          恢复推荐默认值
+        </button>
+      </div>
+
+      <!-- Scenario Tabs -->
+      <div class="mt-4 flex flex-wrap gap-2" id="scenarioTabs">
+        <button type="button" data-scene="scarlet" class="scene-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-teal-600 text-white border-teal-600">
+          红魔馆内部（看魔理沙 vs 咲夜）
+        </button>
+        <button type="button" data-scene="chireiden" class="scene-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50">
+          地灵殿初访（全员未相识）
+        </button>
+        <button type="button" data-scene="hieda" class="scene-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50">
+          稗田邸（单人私宅：阿求 vs 小铃）
+        </button>
+        <button type="button" data-scene="hakugyokurou" class="scene-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50">
+          白玉楼（妖梦/幽幽子 vs 米斯蒂娅）
+        </button>
+      </div>
+
+      <div class="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left: 4 Knobs + Stress Toggle -->
+        <div class="lg:col-span-5 space-y-4 bg-slate-50 rounded-xl border border-slate-200 p-4">
+          <h3 class="text-sm font-bold text-slate-800">4 个大白话旋钮 + 压力开关</h3>
+
+          <!-- Knob 1: local_exempt_penalty_tags -->
+          <div class="flex items-center justify-between gap-3 p-3 bg-white rounded-lg border border-slate-200">
+            <div>
+              <div class="text-xs font-bold text-slate-800">旋钮 1：主场免扣分标签</div>
+              <div class="text-[11px] text-slate-500">`local_exempt_penalty_tags: ["宅居"]`（只免 &lt;1.0 扣分）</div>
+            </div>
+            <label class="inline-flex items-center cursor-pointer shrink-0">
+              <input id="knobExempt" type="checkbox" checked class="sr-only peer" />
+              <div class="w-10 h-5 bg-slate-300 rounded-full peer peer-checked:bg-teal-600 relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+
+          <!-- Knob 2: secluded_local_mult -->
+          <div class="p-3 bg-white rounded-lg border border-slate-200">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-800">旋钮 2：秘境本地人提权</span>
+              <span id="valLocalMult" class="font-mono font-bold text-teal-700">2.0×</span>
+            </div>
+            <input id="knobLocalMult" type="range" min="1.0" max="3.5" step="0.1" value="2.0" class="w-full mt-2" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
+              <span>1.0×（更冷清）</span>
+              <span>3.5×（更热闹）</span>
+            </div>
+          </div>
+
+          <!-- Knob 3: secluded_invited_cap -->
+          <div class="p-3 bg-white rounded-lg border border-slate-200">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-800">旋钮 3：熟人串门上限</span>
+              <span id="valInvitedCap" class="font-mono font-bold text-amber-700">35%</span>
+            </div>
+            <input id="knobInvitedCap" type="range" min="15" max="65" step="5" value="35" class="w-full mt-2" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
+              <span>15%（严守主人主场）</span>
+              <span>65%（好友频繁串门）</span>
+            </div>
+          </div>
+
+          <!-- Knob 4: secluded_traveler_cap -->
+          <div class="p-3 bg-white rounded-lg border border-slate-200">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-800">旋钮 4：外地客总天花板</span>
+              <span id="valTravCap" class="font-mono font-bold text-rose-700">30%</span>
+            </div>
+            <input id="knobTravCap" type="range" min="10" max="50" step="5" value="30" class="w-full mt-2" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
+              <span>10%（极封闭秘境）</span>
+              <span>50%（开放式偶遇）</span>
+            </div>
+          </div>
+
+          <!-- Stress Test Toggle -->
+          <div class="flex items-center justify-between gap-3 p-3 bg-amber-50 rounded-lg border border-amber-200">
+            <div>
+              <div class="text-xs font-bold text-amber-900">极端压力测试：额外装 +200 个角色 MOD</div>
+              <div class="text-[11px] text-amber-700">看看人数暴涨到 267 人时，旧版与新版谁会崩</div>
+            </div>
+            <label class="inline-flex items-center cursor-pointer shrink-0">
+              <input id="knobModBloat" type="checkbox" class="sr-only peer" />
+              <div class="w-10 h-5 bg-amber-300 rounded-full peer peer-checked:bg-amber-600 relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Right: Live Visual Output -->
+        <div class="lg:col-span-7 flex flex-col justify-between space-y-4">
+          <!-- Cake-Cutting Visual Bars -->
+          <div class="rounded-xl border border-slate-200 p-4 bg-white space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 id="sceneTitle" class="text-sm font-bold text-slate-900">红魔馆内部 · 三桶蛋糕切分对比</h3>
+              <span id="rosterBadge" class="text-xs font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">67 人正常环境</span>
+            </div>
+
+            <!-- Legend -->
+            <div class="flex flex-wrap gap-3 text-xs text-slate-600">
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-teal-600"></span>本地人 (local)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500"></span>熟人串门 (invited)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500"></span>外地过客 (traveler)</span>
+            </div>
+
+            <!-- Old Bar -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-rose-700">旧版（无分桶封顶）</span>
+                <span id="oldBreakdownText" class="text-slate-500 font-mono"></span>
+              </div>
+              <div class="w-full h-7 rounded-lg overflow-hidden flex bg-slate-100 border border-slate-200" id="oldBar"></div>
+            </div>
+
+            <!-- New Bar -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-teal-700">新版（四间屋子 + 当前旋钮）</span>
+                <span id="newBreakdownText" class="text-slate-600 font-mono font-semibold"></span>
+              </div>
+              <div class="w-full h-8 rounded-lg overflow-hidden flex bg-slate-100 border-2 border-teal-500 shadow-sm" id="newBar"></div>
+            </div>
+          </div>
+
+          <!-- Top-3 Roster Comparison -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="rounded-xl border border-rose-200 bg-rose-50/40 p-4">
+              <div class="text-xs font-bold text-rose-800 mb-2">旧版实测前三（出戏点）</div>
+              <ul id="oldTopList" class="space-y-1.5 text-xs text-slate-700"></ul>
+            </div>
+            <div class="rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+              <div class="text-xs font-bold text-teal-800 mb-2">新版按当前旋钮预期前三</div>
+              <ul id="newTopList" class="space-y-1.5 text-xs text-slate-700"></ul>
+            </div>
+          </div>
+
+          <!-- Plain-language takeaway -->
+          <div id="liveInsight" class="rounded-xl bg-slate-900 text-slate-100 px-4 py-3 text-xs sm:text-sm leading-relaxed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Error-Book Triage Mapping -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <h2 class="text-base font-bold text-slate-900 mb-3">三、这版设计如何对应第 1 步《错题本》？</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div class="rounded-xl border border-teal-200 bg-teal-50/50 p-3.5">
+          <span class="inline-block px-2 py-0.5 rounded bg-teal-600 text-white font-bold">本轮根治（B 类）</span>
+          <ul class="mt-2 space-y-1.5 text-slate-700">
+            <li><strong>P1 阿求/觉在家被扣分</strong> → 第 2 屋配置化免除负向标签</li>
+            <li><strong>P2 地灵殿外地客 77% + MOD 膨胀</strong> → 第 1 屋免远客 + 第 3 屋比例封顶</li>
+            <li><strong>P3 魔理沙压咲夜 / 米斯蒂娅追幽幽子</strong> → 第 3 屋熟人上限 35%</li>
+          </ul>
+        </div>
+        <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
+          <span class="inline-block px-2 py-0.5 rounded bg-amber-500 text-white font-bold">暂不盲改（待确认）</span>
+          <ul class="mt-2 space-y-1.5 text-slate-700">
+            <li><strong>P4 辉夜/觉未进前三</strong> → 下一步沙盒补跑“初访 vs 相识后”对照再判</li>
+            <li><strong>P5 单人私宅屋主外出</strong> → 下一步沙盒补跑“屋主异地 + 冷却”探针再判</li>
+          </ul>
+        </div>
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5">
+          <span class="inline-block px-2 py-0.5 rounded bg-indigo-600 text-white font-bold">验收红线（Lock 5）</span>
+          <ul class="mt-2 space-y-1.5 text-slate-700">
+            <li><strong>P6 防假绿灯与漂移</strong> → 写死诚实总榜、真实人名清单、267 人压力测试、快慢路径逐行误差 &lt;1e-6</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const ROOMS = {
+      1: {
+        badge: "第 1 屋 · 门卫（空间在场层）",
+        color: "blue",
+        input: "当前地点（open / secluded、实力门槛 max_tier）、昼夜时段、原生日程（谁在别处逛街/客房歇息）、角色实力与人际关系。",
+        action: "不看任何事件卡，只给 67 个角色贴上唯一身份：本地人 (local)、熟人串门 (invited)、外地客 (traveler)、或拦下 (inaccessible)。",
+        fix: "只要身份是 local，立刻短路跳过 remote（未踏足偏远区远客）判定——住在自己家门口的人，永远不被当成远客压权。",
+        output: "带清晰身份标签的合格角色列表。"
+      },
+      2: {
+        badge: "第 2 屋 · 算个体基础分（个体权重层）",
+        color: "amber",
+        input: "第 1 屋放行的角色 × 27 张事件卡，加上好感度、熟悉度、性格标签、连庄衰减、异变/流言、以及 scene_mult（场景关系乘子）。",
+        action: "把所有针对单个角色的加减分和乘数，在这一屋一次性全部结清。再也不把 scene_mult 留到封顶之后去捣乱。",
+        fix: "读取旋钮 local_exempt_penalty_tags（默认 ['宅居']）：本地人在家只免除 <1.0 的扣分，保留 >=1.0 的正向专属互动加成（彻底根治 P1）。",
+        output: "每条候选组合的最终个体原始权重。"
+      },
+      3: {
+        badge: "第 3 屋 · 配比师（三道防淹没闸门）",
+        color: "teal",
+        input: "第 2 屋算好的所有候选行（已按本地 / 熟人 / 外地客、熟人 / 生面孔分好类）。",
+        action: "按严格顺序切三刀：① 生面孔封顶 stranger_cap（全地图豁免本地人）；② 远客封顶 remote_cap (≤6%)；③ 秘境三桶切蛋糕：先用 secluded_invited_cap (35%) 限熟人相对本地人的占比，再用 secluded_traveler_cap (30%) 限外地客总天花板。",
+        fix: "不管外地多装 200 个还是 500 个角色 MOD，外地客都只能平分那 30%；魔理沙/小铃/米斯蒂娅好感再高，也只在熟人那 35% 里排第一，彻底终结客大欺主（根治 P2 + P3）。",
+        output: "比例严丝合缝、与角色总数 N 彻底脱钩的抽签池。"
+      },
+      4: {
+        badge: "第 4 屋 · 发牌员（外门 + 空签底噪）",
+        color: "purple",
+        input: "第 3 屋切好比例的抽签池 + 当前频率档位 (low / medium / high) + 退场冷却回合数。",
+        action: "完全沿用 v1.2 已校准好的频率外门 (GATE_MULT)、每日上限 (PACE) 和底噪空签 W_FLOOR = 40.0 执行最终抽签。",
+        fix: "保护 80% 已经验证稳固的节奏骨架不动，确保探索型与停留型玩家 1000 日体验零回退。",
+        output: "本回合最终触发的角色与事件卡（或安静轮空）。"
+      }
+    };
+
+    // Grounded baseline structures derived from real sim_lab runs (mid preset)
+    const SCENES = {
+      scarlet: {
+        name: "红魔馆内部",
+        oldShares: { local: 33.0, invited: 36.6, traveler: 30.4 },
+        oldBloatShares: { local: 11.2, invited: 12.4, traveler: 76.4 },
+        oldTop: [
+          { name: "魔理沙", role: "熟人(invited)", count: "431 次（第 1，反压主人）" },
+          { name: "咲夜", role: "本地(local)", count: "240 次（第 2）" },
+          { name: "古明地恋", role: "外地(traveler)", count: "138 次（第 3，跨区刷屏）" }
+        ],
+        // Base raw bucket weights (before knob caps)
+        baseLocalW: 110,
+        baseLocalExemptBonus: 1.18, // Patchouli benefits when 宅居 penalty removed
+        baseInvitedW: 128, // Marisa + friends
+        baseTravW: 115,
+        localCast: [
+          { name: "咲夜", share: 0.42 },
+          { name: "帕秋莉/蕾米", share: 0.34 },
+          { name: "美铃/芙兰", share: 0.24 }
+        ],
+        invitedLead: { name: "魔理沙", share: 0.68 },
+        travLead: { name: "外地访客(均摊)", share: 0.18 }
+      },
+      chireiden: {
+        name: "地灵殿（初访未相识）",
+        oldShares: { local: 16.2, invited: 6.4, traveler: 77.4 },
+        oldBloatShares: { local: 4.5, invited: 1.8, traveler: 93.7 },
+        oldTop: [
+          { name: "外地熟人群", role: "外地(traveler)", count: "合计占 77.4%（淹没主场）" },
+          { name: "古明地恋", role: "本地(local)", count: "被远客与生面孔双压" },
+          { name: "阿燐 / 觉", role: "本地(local)", count: "存在感极低" }
+        ],
+        baseLocalW: 140,
+        baseLocalExemptBonus: 1.25, // Satori exempt from 宅居
+        baseInvitedW: 28,
+        baseTravW: 180,
+        localCast: [
+          { name: "古明地恋", share: 0.38 },
+          { name: "阿燐", share: 0.24 },
+          { name: "古明地觉/阿空", share: 0.38 }
+        ],
+        invitedLead: { name: "勇仪/灵梦", share: 0.60 },
+        travLead: { name: "外地访客(均摊)", share: 0.14 }
+      },
+      hieda: {
+        name: "稗田邸（单人私宅）",
+        oldShares: { local: 14.5, invited: 56.5, traveler: 29.0 },
+        oldBloatShares: { local: 5.0, invited: 19.5, traveler: 75.5 },
+        oldTop: [
+          { name: "小铃", role: "熟人(invited)", count: "239 次（第 1，喧宾夺主）" },
+          { name: "慧音", role: "熟人(invited)", count: "第 2" },
+          { name: "阿求（房主）", role: "本地(local)", count: "61 次（跌到第 3！）" }
+        ],
+        baseLocalW: 95,
+        baseLocalExemptBonus: 2.40, // Akyuu huge recovery when 宅居 ×0.4 removed
+        baseInvitedW: 155, // Kosuzu + Keine
+        baseTravW: 90,
+        localCast: [
+          { name: "阿求（房主）", share: 1.0 }
+        ],
+        invitedLead: { name: "小铃", share: 0.62 },
+        travLead: { name: "外地访客(均摊)", share: 0.16 }
+      },
+      hakugyokurou: {
+        name: "白玉楼",
+        oldShares: { local: 28.0, invited: 18.8, traveler: 53.2 },
+        oldBloatShares: { local: 9.2, invited: 6.2, traveler: 84.6 },
+        oldTop: [
+          { name: "外地访客群", role: "外地(traveler)", count: "合计占 53.2%" },
+          { name: "妖梦 / 幽幽子", role: "本地(local)", count: "被外地人与熟人夹击" },
+          { name: "米斯蒂娅", role: "熟人(invited)", count: "217 次（险些追平幽幽子）" }
+        ],
+        baseLocalW: 118,
+        baseLocalExemptBonus: 1.05,
+        baseInvitedW: 92, // Mystia + Yukari
+        baseTravW: 135,
+        localCast: [
+          { name: "妖梦", share: 0.58 },
+          { name: "幽幽子", share: 0.42 }
+        ],
+        invitedLead: { name: "米斯蒂娅", share: 0.72 },
+        travLead: { name: "外地访客(均摊)", share: 0.16 }
+      }
+    };
+
+    let activeRoom = 1;
+    let activeScene = "scarlet";
+
+    function renderRoom(id) {
+      activeRoom = id;
+      const r = ROOMS[id];
+      document.querySelectorAll(".room-node").forEach(el => {
+        const isMe = Number(el.dataset.room) === id;
+        el.classList.toggle("active", isMe);
+        const bg = el.querySelector("rect.room-bg");
+        bg.setAttribute("stroke-width", isMe ? "3" : "1.5");
+      });
+      document.getElementById("roomDetail").innerHTML = `
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-2.5">
+          <span class="text-sm font-bold text-slate-900">${r.badge}</span>
+          <span class="text-xs text-slate-500">流水线第 ${id} / 4 步</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+          <div class="bg-white rounded-lg p-3 border border-slate-200">
+            <div class="font-bold text-slate-700 mb-1">📥 输入</div>
+            <p class="text-slate-600 leading-relaxed">${r.input}</p>
+          </div>
+          <div class="bg-white rounded-lg p-3 border border-slate-200">
+            <div class="font-bold text-slate-700 mb-1">⚙️ 只干这一件事</div>
+            <p class="text-slate-600 leading-relaxed">${r.action}</p>
+          </div>
+          <div class="bg-teal-50/70 rounded-lg p-3 border border-teal-200">
+            <div class="font-bold text-teal-900 mb-1">🛡️ 怎么根治旧病</div>
+            <p class="text-teal-800 leading-relaxed">${r.fix}</p>
+          </div>
+          <div class="bg-white rounded-lg p-3 border border-slate-200">
+            <div class="font-bold text-slate-700 mb-1">📤 输出给下一屋</div>
+            <p class="text-slate-600 leading-relaxed">${r.output}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function makeBarHTML(l, i, t) {
+      return `
+        <div style="width:${l.toFixed(1)}%" class="bg-teal-600 text-white text-[11px] font-bold flex items-center justify-center overflow-hidden transition-all duration-300" title="本地人 ${l.toFixed(1)}%">${l >= 12 ? l.toFixed(0) + '%' : ''}</div>
+        <div style="width:${i.toFixed(1)}%" class="bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center overflow-hidden transition-all duration-300" title="熟人串门 ${i.toFixed(1)}%">${i >= 12 ? i.toFixed(0) + '%' : ''}</div>
+        <div style="width:${t.toFixed(1)}%" class="bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center overflow-hidden transition-all duration-300" title="外地客 ${t.toFixed(1)}%">${t >= 12 ? t.toFixed(0) + '%' : ''}</div>
+      `;
+    }
+
+    function updateSimulator() {
+      const sc = SCENES[activeScene];
+      const exempt = document.getElementById("knobExempt").checked;
+      const localMult = parseFloat(document.getElementById("knobLocalMult").value);
+      const invCap = parseFloat(document.getElementById("knobInvitedCap").value) / 100.0;
+      const travCap = parseFloat(document.getElementById("knobTravCap").value) / 100.0;
+      const bloat = document.getElementById("knobModBloat").checked;
+
+      document.getElementById("valLocalMult").textContent = localMult.toFixed(1) + "×";
+      document.getElementById("valInvitedCap").textContent = Math.round(invCap * 100) + "%";
+      document.getElementById("valTravCap").textContent = Math.round(travCap * 100) + "%";
+      document.getElementById("sceneTitle").textContent = sc.name + " · 三桶蛋糕切分对比";
+      document.getElementById("rosterBadge").textContent = bloat ? "267 人（+200 MOD 极端膨胀）" : "67 人正常环境";
+      document.getElementById("rosterBadge").className = bloat
+        ? "text-xs font-bold px-2.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300"
+        : "text-xs font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600";
+
+      // 1. Old shares
+      const oldS = bloat ? sc.oldBloatShares : sc.oldShares;
+      document.getElementById("oldBar").innerHTML = makeBarHTML(oldS.local, oldS.invited, oldS.traveler);
+      document.getElementById("oldBreakdownText").textContent =
+        `本地 ${oldS.local.toFixed(1)}% · 熟人 ${oldS.invited.toFixed(1)}% · 外地 ${oldS.traveler.toFixed(1)}%`;
+
+      // 2. New 3-bucket exact math
+      let wLocal = sc.baseLocalW * (exempt ? sc.baseLocalExemptBonus : 1.0) * (localMult / 2.0);
+      let wInv = sc.baseInvitedW;
+      let wTrav = sc.baseTravW * (bloat ? 4.2 : 1.0);
+      const floorW = 40.0;
+
+      // Cap 1: secluded_invited_cap relative to local + invited (only when local > 0)
+      if (wLocal > 0 && invCap < 1.0) {
+        const maxInv = (invCap / (1.0 - invCap)) * wLocal;
+        if (wInv > maxInv) wInv = maxInv;
+      }
+
+      // Cap 2: secluded_traveler_cap relative to max(local + invited, floorW)
+      const nonTrav = wLocal + wInv;
+      const ref = Math.max(nonTrav, floorW);
+      if (travCap < 1.0) {
+        const maxTrav = (travCap / (1.0 - travCap)) * ref;
+        if (wTrav > maxTrav) wTrav = maxTrav;
+      }
+
+      const total = wLocal + wInv + wTrav;
+      const pLocal = (wLocal / total) * 100;
+      const pInv = (wInv / total) * 100;
+      const pTrav = (wTrav / total) * 100;
+
+      document.getElementById("newBar").innerHTML = makeBarHTML(pLocal, pInv, pTrav);
+      document.getElementById("newBreakdownText").textContent =
+        `本地 ${pLocal.toFixed(1)}% · 熟人 ${pInv.toFixed(1)}% · 外地 ${pTrav.toFixed(1)}%`;
+
+      // Old top-3 list
+      document.getElementById("oldTopList").innerHTML = sc.oldTop.map((item, idx) => `
+        <li class="flex items-center justify-between gap-2 bg-white/80 rounded-lg px-2.5 py-1.5 border border-rose-100">
+          <span><strong>#${idx + 1} ${item.name}</strong> <span class="text-slate-400">(${item.role})</span></span>
+          <span class="text-rose-700 font-medium">${item.count}</span>
+        </li>
+      `).join("");
+
+      // Compute expected new ranking from current bucket shares
+      const candidates = [];
+      sc.localCast.forEach(c => candidates.push({ name: c.name, role: "本地(local)", pct: pLocal * c.share, badge: "text-teal-700" }));
+      candidates.push({ name: sc.invitedLead.name, role: "熟人(invited)", pct: pInv * sc.invitedLead.share, badge: "text-amber-700" });
+      candidates.push({ name: sc.travLead.name, role: "外地(traveler)", pct: pTrav * (bloat ? sc.travLead.share * 0.25 : sc.travLead.share), badge: "text-rose-700" });
+      candidates.sort((a, b) => b.pct - a.pct);
+
+      document.getElementById("newTopList").innerHTML = candidates.slice(0, 3).map((item, idx) => `
+        <li class="flex items-center justify-between gap-2 bg-white rounded-lg px-2.5 py-1.5 border border-teal-100">
+          <span><strong>#${idx + 1} ${item.name}</strong> <span class="text-slate-400">(${item.role})</span></span>
+          <span class="${item.badge} font-mono font-bold">约 ${item.pct.toFixed(1)}%</span>
+        </li>
+      `).join("");
+
+      // Live insight
+      const ownerWins = candidates[0].role.startsWith("本地");
+      let msg = "";
+      if (!exempt && activeScene === "hieda") {
+        msg = "⚠️ 你把「主场免扣分」关掉了：阿求在自家被「宅居 ×0.4」砍掉六成权重，即使有熟人上限，存在感也会大打折扣。";
+      } else if (bloat) {
+        msg = `✅ 极限压力测试通过：即便塞进 +200 个新角色 MOD，旧版外地客已经暴涨到 ${oldS.traveler.toFixed(1)}% 彻底崩盘，但新版外地客被死死锁在 ${pTrav.toFixed(1)}%，本地人依然稳占 ${pLocal.toFixed(1)}%！`;
+      } else if (ownerWins) {
+        msg = `✅ 当前旋钮手感很稳：在${sc.name}，本地主人稳拿 ${pLocal.toFixed(1)}% 主导权（#${1} ${candidates[0].name}），熟人串门被温和控制在 ${pInv.toFixed(1)}%，外地客不超过 ${pTrav.toFixed(1)}%。`;
+      } else {
+        msg = `💡 注意：当前「熟人串门上限」拧得偏高（${Math.round(invCap*100)}%），导致熟人 ${candidates[0].name} 再次超过了本地主人。试着把旋钮 3 往左拧到 30%~35% 看看！`;
+      }
+      document.getElementById("liveInsight").textContent = msg;
+    }
+
+    // Bind room clicks
+    document.querySelectorAll(".room-node").forEach(el => {
+      el.addEventListener("click", () => renderRoom(Number(el.dataset.room)));
+      el.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          renderRoom(Number(el.dataset.room));
+        }
+      });
+    });
+
+    // Bind scenario tabs
+    document.querySelectorAll(".scene-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeScene = btn.dataset.scene;
+        document.querySelectorAll(".scene-tab").forEach(b => {
+          const active = b.dataset.scene === activeScene;
+          b.className = active
+            ? "scene-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-teal-600 text-white border-teal-600"
+            : "scene-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50";
+        });
+        updateSimulator();
+      });
+    });
+
+    // Bind knobs
+    ["knobExempt", "knobLocalMult", "knobInvitedCap", "knobTravCap", "knobModBloat"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateSimulator);
+      document.getElementById(id).addEventListener("change", updateSimulator);
+    });
+
+    document.getElementById("resetKnobsBtn").addEventListener("click", () => {
+      document.getElementById("knobExempt").checked = true;
+      document.getElementById("knobLocalMult").value = "2.0";
+      document.getElementById("knobInvitedCap").value = "35";
+      document.getElementById("knobTravCap").value = "30";
+      document.getElementById("knobModBloat").checked = false;
+      updateSimulator();
+    });
+
+    // Init
+    renderRoom(1);
+    updateSimulator();
+  </script>
+</body>
+</html>

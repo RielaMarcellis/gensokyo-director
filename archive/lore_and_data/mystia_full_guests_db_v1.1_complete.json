@@ -1,0 +1,4417 @@
+{
+  "metadata": {
+    "title": "东方夜雀食堂全量稀客口味主库",
+    "version": "1.1.0",
+    "sources": [
+      "https://github.com/AnYiEE/touhou-mystia-izakaya-assistant",
+      "https://store.steampowered.com/news/app/1584090/view/4013339239728699010?l=schinese"
+    ],
+    "total_special_guests": 69,
+    "official_guests_count": 59,
+    "mod_guests_count": 10,
+    "story_only_npcs_count": 5,
+    "game_characters_total": 69,
+    "game_characters_matched": 44,
+    "food_tag_map": {
+      "-21": "流行厌恶",
+      "-20": "流行喜爱",
+      "-4": "黑暗物质",
+      "-3": "昂贵",
+      "-2": "实惠",
+      "-1": "大份",
+      "0": "肉",
+      "1": "水产",
+      "2": "素",
+      "3": "家常",
+      "4": "高级",
+      "5": "传说",
+      "6": "重油",
+      "7": "清淡",
+      "8": "下酒",
+      "9": "饱腹",
+      "10": "山珍",
+      "11": "海味",
+      "12": "和风",
+      "13": "西式",
+      "14": "中华",
+      "15": "咸",
+      "16": "鲜",
+      "17": "甜",
+      "18": "生",
+      "19": "招牌",
+      "20": "适合拍照",
+      "21": "凉爽",
+      "22": "灼热",
+      "23": "力量涌现",
+      "24": "猎奇",
+      "25": "文化底蕴",
+      "26": "菌类",
+      "27": "不可思议",
+      "28": "小巧",
+      "29": "梦幻",
+      "30": "特产",
+      "31": "果味",
+      "32": "汤羹",
+      "33": "烧烤",
+      "34": "辣",
+      "35": "燃起来了",
+      "2000": "酸",
+      "4000": "忧郁之毒",
+      "4001": "毒",
+      "5000": "天罚"
+    },
+    "beverage_tag_map": {
+      "-1": "无酒精",
+      "0": "低酒精",
+      "1": "中酒精",
+      "2": "高酒精",
+      "3": "可加冰",
+      "4": "可加热",
+      "5": "烧酒",
+      "6": "清酒",
+      "7": "鸡尾酒",
+      "8": "西洋酒",
+      "9": "利口酒",
+      "10": "啤酒",
+      "11": "直饮",
+      "12": "水果",
+      "13": "甘",
+      "14": "辛",
+      "15": "苦",
+      "16": "气泡",
+      "17": "古典",
+      "18": "现代",
+      "19": "提神"
+    },
+    "custom_supplemented_count": 23
+  },
+  "guests": [
+    {
+      "seq": 1,
+      "mystia_id": 0,
+      "name": "莉格露",
+      "char_id": "char_wriggle_th08",
+      "game_source": "原版",
+      "game_name": "莉格露·奈特巴格 (Wriggle Nightbug)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "肉",
+        "甜",
+        "生",
+        "猎奇"
+      ],
+      "dislikes_food": [
+        "素",
+        "清淡",
+        "凉爽"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "可加冰"
+      ],
+      "price_min": 200,
+      "price_max": 400,
+      "places": [
+        "妖怪兽道",
+        "魔法森林",
+        "太阳花田"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 2,
+      "mystia_id": 1,
+      "name": "露米娅",
+      "char_id": "char_rumia_th06",
+      "game_source": "原版",
+      "game_name": "露米娅 (Rumia)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "肉",
+        "饱腹",
+        "生",
+        "招牌",
+        "猎奇"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "昂贵",
+        "下酒"
+      ],
+      "likes_drinks": [
+        "苦",
+        "气泡"
+      ],
+      "price_min": 150,
+      "price_max": 350,
+      "places": [
+        "妖怪兽道",
+        "魔法森林"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "吃货(饱腹/大份)",
+        "精打细算",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 3,
+      "mystia_id": 2,
+      "name": "橙",
+      "char_id": "char_chen_th07",
+      "game_source": "原版",
+      "game_name": "橙 (Chen)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "肉",
+        "水产",
+        "重油",
+        "甜",
+        "烧烤"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "素",
+        "灼热",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "水果",
+        "辛"
+      ],
+      "price_min": 400,
+      "price_max": 600,
+      "places": [
+        "妖怪兽道"
+      ],
+      "endurance_limit": 1.5,
+      "derived_director_hints": []
+    },
+    {
+      "seq": 4,
+      "mystia_id": 3,
+      "name": "稗田阿求",
+      "char_id": "char_akyuu",
+      "game_source": "东方沙盒_铃奈庵_小铃与阿求MOD.pck",
+      "game_name": "稗田阿求 (Hieda no Akyuu)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "高级",
+        "清淡",
+        "和风",
+        "甜",
+        "文化底蕴",
+        "汤羹"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "重油",
+        "咸",
+        "灼热"
+      ],
+      "likes_drinks": [
+        "可加热",
+        "清酒"
+      ],
+      "price_min": 500,
+      "price_max": 800,
+      "places": [
+        "人间之里",
+        "命莲寺"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "偏爱高级/传说",
+        "文艺雅趣"
+      ]
+    },
+    {
+      "seq": 5,
+      "mystia_id": 4,
+      "name": "上白泽慧音",
+      "char_id": "char_keine_th06",
+      "game_source": "原版",
+      "game_name": "上白泽慧音 (Keine Kamishirasawa)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "素",
+        "家常",
+        "清淡",
+        "和风",
+        "中华",
+        "文化底蕴"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "大份",
+        "重油",
+        "咸"
+      ],
+      "likes_drinks": [
+        "烧酒",
+        "清酒",
+        "利口酒"
+      ],
+      "price_min": 400,
+      "price_max": 800,
+      "places": [
+        "人间之里",
+        "魔法森林",
+        "命莲寺"
+      ],
+      "endurance_limit": 1.8,
+      "derived_director_hints": [
+        "文艺雅趣"
+      ]
+    },
+    {
+      "seq": 6,
+      "mystia_id": 5,
+      "name": "茨木华扇",
+      "char_id": "char_kasen",
+      "game_source": "茨木华扇.pck",
+      "game_name": "茨木华扇 (Kasen Ibaraki)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "家常",
+        "下酒",
+        "和风",
+        "文化底蕴"
+      ],
+      "dislikes_food": [
+        "实惠",
+        "生",
+        "辣"
+      ],
+      "likes_drinks": [
+        "中酒精",
+        "直饮",
+        "古典"
+      ],
+      "price_min": 400,
+      "price_max": 600,
+      "places": [
+        "人间之里",
+        "旧地狱",
+        "神灵庙"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "小酌(中酒精)",
+        "文艺雅趣"
+      ]
+    },
+    {
+      "seq": 7,
+      "mystia_id": 7,
+      "name": "博丽灵梦",
+      "char_id": "char_reimu_th06",
+      "game_source": "原版",
+      "game_name": "博丽灵梦 (Reimu Hakurei)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "实惠",
+        "高级",
+        "饱腹",
+        "甜",
+        "不可思议"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "昂贵",
+        "下酒"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "低酒精",
+        "可加热"
+      ],
+      "price_min": 150,
+      "price_max": 300,
+      "places": [
+        "博丽神社",
+        "妖怪兽道",
+        "人间之里",
+        "魔法森林",
+        "妖怪之山"
+      ],
+      "endurance_limit": 1.1,
+      "derived_director_hints": [
+        "吃货(饱腹/大份)",
+        "偏爱高级/传说",
+        "精打细算",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 8,
+      "mystia_id": 8,
+      "name": "伊吹萃香",
+      "char_id": "char_suika_th075",
+      "game_source": "原版",
+      "game_name": "伊吹萃香 (Suika Ibuki)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "肉",
+        "下酒",
+        "和风",
+        "力量涌现",
+        "小巧"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "重油"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "直饮"
+      ],
+      "price_min": 600,
+      "price_max": 800,
+      "places": [
+        "博丽神社",
+        "妖怪之山",
+        "辉针城"
+      ],
+      "endurance_limit": 1.8,
+      "derived_director_hints": [
+        "嗜酒(高酒精)"
+      ]
+    },
+    {
+      "seq": 9,
+      "mystia_id": 9,
+      "name": "比那名居天子",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行厌恶",
+        "昂贵",
+        "素",
+        "传说",
+        "清淡",
+        "甜",
+        "适合拍照",
+        "果味"
+      ],
+      "dislikes_food": [
+        "流行喜爱",
+        "肉",
+        "家常",
+        "重油"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "鸡尾酒"
+      ],
+      "price_min": 2000,
+      "price_max": 3000,
+      "places": [
+        "博丽神社",
+        "妖怪之山",
+        "旧地狱",
+        "神灵庙",
+        "太阳花田"
+      ],
+      "endurance_limit": 1.05,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "偏爱高级/传说"
+      ]
+    },
+    {
+      "seq": 10,
+      "mystia_id": 10,
+      "name": "雾雨魔理沙",
+      "char_id": "char_marisa_th06",
+      "game_source": "原版",
+      "game_name": "雾雨魔理沙 (Marisa Kirisame)",
+      "dlc": 1,
+      "dlc_label": "DLC1 魔法森林&妖怪之山",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "传说",
+        "重油",
+        "和风",
+        "灼热",
+        "菌类"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "可加冰"
+      ],
+      "price_min": 3000,
+      "price_max": 5000,
+      "places": [
+        "魔法森林",
+        "妖怪兽道",
+        "人间之里",
+        "博丽神社",
+        "红魔馆",
+        "迷途竹林",
+        "妖怪之山",
+        "旧地狱",
+        "地灵殿",
+        "命莲寺",
+        "神灵庙",
+        "太阳花田",
+        "辉针城",
+        "月之都",
+        "魔界"
+      ],
+      "endurance_limit": 1.1,
+      "derived_director_hints": [
+        "偏爱高级/传说"
+      ]
+    },
+    {
+      "seq": 11,
+      "mystia_id": 15,
+      "name": "红美铃",
+      "char_id": "char_meiling_th06",
+      "game_source": "原版",
+      "game_name": "红美铃 (Hong Meiling)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "肉",
+        "饱腹",
+        "中华",
+        "力量涌现"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "西式",
+        "猎奇",
+        "果味"
+      ],
+      "likes_drinks": [
+        "可加热",
+        "古典",
+        "提神"
+      ],
+      "price_min": 200,
+      "price_max": 400,
+      "places": [
+        "红魔馆"
+      ],
+      "endurance_limit": 1.2,
+      "derived_director_hints": [
+        "吃货(饱腹/大份)"
+      ]
+    },
+    {
+      "seq": 12,
+      "mystia_id": 28,
+      "name": "琪露诺",
+      "char_id": "char_cirno_th06",
+      "game_source": "原版",
+      "game_name": "琪露诺 (Cirno)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行厌恶",
+        "甜",
+        "适合拍照",
+        "凉爽",
+        "猎奇"
+      ],
+      "dislikes_food": [
+        "流行喜爱",
+        "昂贵",
+        "下酒",
+        "文化底蕴"
+      ],
+      "likes_drinks": [
+        "可加冰",
+        "水果",
+        "甘"
+      ],
+      "price_min": 100,
+      "price_max": 200,
+      "places": [
+        "红魔馆",
+        "妖怪之山"
+      ],
+      "endurance_limit": 1.2,
+      "derived_director_hints": [
+        "精打细算",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 13,
+      "mystia_id": 27,
+      "name": "帕秋莉",
+      "char_id": "char_patchouli_th06",
+      "game_source": "原版",
+      "game_name": "帕秋莉·诺蕾姬 (Patchouli Knowledge)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "高级",
+        "西式",
+        "甜",
+        "适合拍照",
+        "梦幻"
+      ],
+      "dislikes_food": [
+        "咸",
+        "生",
+        "灼热",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "鸡尾酒",
+        "利口酒",
+        "气泡"
+      ],
+      "price_min": 600,
+      "price_max": 1000,
+      "places": [
+        "红魔馆",
+        "魔法森林",
+        "地灵殿"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "偏爱高级/传说"
+      ]
+    },
+    {
+      "seq": 14,
+      "mystia_id": 24,
+      "name": "藤原妹红",
+      "char_id": "char_mokou_th06",
+      "game_source": "原版",
+      "game_name": "藤原妹红 (Fujiwara no Mokou)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "灼热",
+        "果味",
+        "烧烤",
+        "辣",
+        "燃起来了"
+      ],
+      "dislikes_food": [
+        "昂贵",
+        "高级",
+        "不可思议"
+      ],
+      "likes_drinks": [
+        "烧酒",
+        "辛",
+        "苦"
+      ],
+      "price_min": 300,
+      "price_max": 600,
+      "places": [
+        "迷途竹林",
+        "妖怪兽道"
+      ],
+      "endurance_limit": 1.5,
+      "derived_director_hints": [
+        "精打细算"
+      ]
+    },
+    {
+      "seq": 15,
+      "mystia_id": 25,
+      "name": "蓬莱山辉夜",
+      "char_id": "char_kaguya_th08",
+      "game_source": "原版",
+      "game_name": "蓬莱山辉夜 (Kaguya Houraisan)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "传说",
+        "和风",
+        "文化底蕴",
+        "不可思议"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "大份",
+        "招牌",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "清酒",
+        "古典",
+        "现代"
+      ],
+      "price_min": 1000,
+      "price_max": 1500,
+      "places": [
+        "迷途竹林",
+        "辉针城"
+      ],
+      "endurance_limit": 1.5,
+      "derived_director_hints": [
+        "偏爱高级/传说",
+        "猎奇",
+        "文艺雅趣"
+      ]
+    },
+    {
+      "seq": 16,
+      "mystia_id": 29,
+      "name": "因幡帝",
+      "char_id": "char_tewi_th08",
+      "game_source": "原版",
+      "game_name": "因幡帝 (Tewi Inaba)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "传说",
+        "甜",
+        "凉爽",
+        "小巧",
+        "梦幻"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "重油",
+        "山珍",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "水果",
+        "甘"
+      ],
+      "price_min": 200,
+      "price_max": 400,
+      "places": [
+        "迷途竹林"
+      ],
+      "endurance_limit": 1.25,
+      "derived_director_hints": [
+        "偏爱高级/传说"
+      ]
+    },
+    {
+      "seq": 17,
+      "mystia_id": 1000,
+      "name": "河城荷取",
+      "char_id": "char_nitori_th09",
+      "game_source": "东方沙盒_河城荷取MOD.pck",
+      "game_name": "河城荷取 (Nitori Kawashiro)",
+      "dlc": 1,
+      "dlc_label": "DLC1 魔法森林&妖怪之山",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "水产",
+        "高级",
+        "下酒",
+        "咸",
+        "招牌",
+        "猎奇"
+      ],
+      "dislikes_food": [
+        "素",
+        "山珍",
+        "文化底蕴"
+      ],
+      "likes_drinks": [
+        "中酒精",
+        "高酒精",
+        "清酒",
+        "直饮"
+      ],
+      "price_min": 400,
+      "price_max": 500,
+      "places": [
+        "妖怪之山"
+      ],
+      "endurance_limit": 1.2,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "偏爱高级/传说",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 18,
+      "mystia_id": 1001,
+      "name": "犬走椛",
+      "char_id": "char_015gjv",
+      "game_source": "犬走椛MOD.pck",
+      "game_name": "犬走椛 (Inubashiri Momiji)",
+      "dlc": 1,
+      "dlc_label": "DLC1 魔法森林&妖怪之山",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "大份",
+        "肉",
+        "重油",
+        "下酒",
+        "山珍"
+      ],
+      "dislikes_food": [
+        "素",
+        "清淡",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "中酒精",
+        "高酒精",
+        "直饮"
+      ],
+      "price_min": 300,
+      "price_max": 400,
+      "places": [
+        "妖怪之山"
+      ],
+      "endurance_limit": 1.2,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "吃货(饱腹/大份)"
+      ]
+    },
+    {
+      "seq": 19,
+      "mystia_id": 1005,
+      "name": "东风谷早苗",
+      "char_id": "char_sanae_x1",
+      "game_source": "东方沙盒_东方风神录DLC.pck",
+      "game_name": "东风谷早苗 (Sanae Kochiya)",
+      "dlc": 1,
+      "dlc_label": "DLC1 魔法森林&妖怪之山",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "家常",
+        "和风",
+        "甜",
+        "适合拍照",
+        "梦幻"
+      ],
+      "dislikes_food": [
+        "重油",
+        "生",
+        "灼热",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "低酒精",
+        "清酒",
+        "直饮",
+        "水果",
+        "甘",
+        "苦",
+        "气泡",
+        "现代"
+      ],
+      "price_min": 400,
+      "price_max": 600,
+      "places": [
+        "妖怪之山",
+        "魔法森林",
+        "命莲寺",
+        "神灵庙"
+      ],
+      "endurance_limit": 1.2,
+      "derived_director_hints": []
+    },
+    {
+      "seq": 20,
+      "mystia_id": 1002,
+      "name": "爱丽丝",
+      "char_id": "char_alice_th07",
+      "game_source": "原版",
+      "game_name": "爱丽丝·玛格特洛依德 (Alice Margatroid)",
+      "dlc": 1,
+      "dlc_label": "DLC1 魔法森林&妖怪之山",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "家常",
+        "高级",
+        "西式",
+        "甜",
+        "文化底蕴"
+      ],
+      "dislikes_food": [
+        "肉",
+        "重油",
+        "饱腹",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "西洋酒",
+        "现代"
+      ],
+      "price_min": 500,
+      "price_max": 800,
+      "places": [
+        "魔法森林",
+        "太阳花田"
+      ],
+      "endurance_limit": 1.3,
+      "derived_director_hints": [
+        "偏爱高级/传说",
+        "文艺雅趣"
+      ]
+    },
+    {
+      "seq": 21,
+      "mystia_id": 1004,
+      "name": "矢田寺成美",
+      "char_id": "char_th16_narumi",
+      "game_source": "东方天空璋.pck",
+      "game_name": "矢田寺成美 (Narumi Yatadera)",
+      "dlc": 1,
+      "dlc_label": "DLC1 魔法森林&妖怪之山",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "清淡",
+        "山珍",
+        "和风",
+        "文化底蕴",
+        "特产"
+      ],
+      "dislikes_food": [
+        "重油",
+        "饱腹"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "中酒精",
+        "可加冰",
+        "直饮",
+        "古典"
+      ],
+      "price_min": 300,
+      "price_max": 600,
+      "places": [
+        "魔法森林",
+        "命莲寺"
+      ],
+      "endurance_limit": 1.1,
+      "derived_director_hints": [
+        "小酌(中酒精)",
+        "文艺雅趣"
+      ]
+    },
+    {
+      "seq": 22,
+      "mystia_id": 2000,
+      "name": "黑谷山女",
+      "char_id": "char_yamame_th11",
+      "game_source": "地灵殿dlc入口与地图丢失修复.pck",
+      "game_name": "黑谷山女 (Yamame Kurodani)",
+      "dlc": 2,
+      "dlc_label": "DLC2 旧地狱&地灵殿",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "鲜",
+        "甜",
+        "生",
+        "适合拍照",
+        "猎奇"
+      ],
+      "dislikes_food": [
+        "重油",
+        "咸",
+        "灼热"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "中酒精",
+        "啤酒",
+        "甘"
+      ],
+      "price_min": 250,
+      "price_max": 400,
+      "places": [
+        "旧地狱",
+        "妖怪兽道",
+        "红魔馆",
+        "魔法森林",
+        "妖怪之山"
+      ],
+      "endurance_limit": 1.2,
+      "derived_director_hints": [
+        "小酌(中酒精)",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 23,
+      "mystia_id": 2001,
+      "name": "水桥帕露西",
+      "char_id": "char_parsee_th11",
+      "game_source": "地灵殿dlc入口与地图丢失修复.pck",
+      "game_name": "水桥帕露西 (Parsee Mizuhashi)",
+      "dlc": 2,
+      "dlc_label": "DLC2 旧地狱&地灵殿",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行厌恶",
+        "肉",
+        "咸",
+        "鲜",
+        "果味",
+        "辣",
+        "酸"
+      ],
+      "dislikes_food": [
+        "流行喜爱",
+        "甜"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "可加热",
+        "直饮",
+        "辛",
+        "苦"
+      ],
+      "price_min": 300,
+      "price_max": 400,
+      "places": [
+        "旧地狱"
+      ],
+      "endurance_limit": 1.2,
+      "derived_director_hints": []
+    },
+    {
+      "seq": 24,
+      "mystia_id": 2002,
+      "name": "星熊勇仪",
+      "char_id": "char_yuugi_th11",
+      "game_source": "地灵殿dlc入口与地图丢失修复.pck",
+      "game_name": "星熊勇仪 (Yuugi Hoshiguma)",
+      "dlc": 2,
+      "dlc_label": "DLC2 旧地狱&地灵殿",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "大份",
+        "传说",
+        "下酒",
+        "和风",
+        "招牌",
+        "力量涌现",
+        "燃起来了"
+      ],
+      "dislikes_food": [
+        "素",
+        "猎奇",
+        "小巧"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "清酒",
+        "啤酒",
+        "古典"
+      ],
+      "price_min": 600,
+      "price_max": 1000,
+      "places": [
+        "旧地狱",
+        "博丽神社",
+        "妖怪之山",
+        "地灵殿"
+      ],
+      "endurance_limit": 1.5,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "吃货(饱腹/大份)",
+        "偏爱高级/传说"
+      ]
+    },
+    {
+      "seq": 25,
+      "mystia_id": 2003,
+      "name": "古明地觉",
+      "char_id": "char_satori_th11",
+      "game_source": "地灵殿dlc入口与地图丢失修复.pck",
+      "game_name": "古明地觉 (Satori Komeiji)",
+      "dlc": 2,
+      "dlc_label": "DLC2 旧地狱&地灵殿",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "家常",
+        "甜",
+        "力量涌现",
+        "小巧",
+        "梦幻",
+        "特产"
+      ],
+      "dislikes_food": [
+        "大份",
+        "肉",
+        "山珍",
+        "灼热",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "苦",
+        "气泡",
+        "提神"
+      ],
+      "price_min": 500,
+      "price_max": 600,
+      "places": [
+        "地灵殿",
+        "人间之里",
+        "博丽神社",
+        "红魔馆",
+        "迷途竹林",
+        "魔法森林"
+      ],
+      "endurance_limit": 1.5,
+      "derived_director_hints": []
+    },
+    {
+      "seq": 26,
+      "mystia_id": 2004,
+      "name": "火焰猫燐",
+      "char_id": "char_rin_th11",
+      "game_source": "地灵殿dlc入口与地图丢失修复.pck",
+      "game_name": "火焰猫燐 (Rin Kaenbyou)",
+      "dlc": 2,
+      "dlc_label": "DLC2 旧地狱&地灵殿",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "水产",
+        "海味",
+        "鲜",
+        "甜",
+        "猎奇",
+        "梦幻"
+      ],
+      "dislikes_food": [
+        "生",
+        "灼热"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "清酒",
+        "水果"
+      ],
+      "price_min": 500,
+      "price_max": 700,
+      "places": [
+        "地灵殿",
+        "人间之里",
+        "博丽神社",
+        "妖怪之山",
+        "旧地狱",
+        "命莲寺",
+        "神灵庙"
+      ],
+      "endurance_limit": 1.3,
+      "derived_director_hints": [
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 27,
+      "mystia_id": 2005,
+      "name": "灵乌路空",
+      "char_id": "char_utsuho_th11",
+      "game_source": "地灵殿dlc入口与地图丢失修复.pck",
+      "game_name": "灵乌路空 (Utsuho Reiuji)",
+      "dlc": 2,
+      "dlc_label": "DLC2 旧地狱&地灵殿",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "肉",
+        "重油",
+        "咸",
+        "灼热",
+        "力量涌现",
+        "辣"
+      ],
+      "dislikes_food": [
+        "清淡",
+        "菌类"
+      ],
+      "likes_drinks": [
+        "中酒精",
+        "可加热",
+        "鸡尾酒"
+      ],
+      "price_min": 500,
+      "price_max": 800,
+      "places": [
+        "地灵殿",
+        "妖怪之山"
+      ],
+      "endurance_limit": 1.3,
+      "derived_director_hints": [
+        "小酌(中酒精)"
+      ]
+    },
+    {
+      "seq": 28,
+      "mystia_id": 3000,
+      "name": "多多良小伞",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 3,
+      "dlc_label": "DLC3 命莲寺&神灵庙",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "家常",
+        "饱腹",
+        "甜",
+        "适合拍照",
+        "力量涌现",
+        "猎奇",
+        "不可思议"
+      ],
+      "dislikes_food": [
+        "灼热",
+        "汤羹",
+        "辣"
+      ],
+      "likes_drinks": [
+        "中酒精",
+        "可加冰",
+        "水果",
+        "古典"
+      ],
+      "price_min": 150,
+      "price_max": 300,
+      "places": [
+        "命莲寺",
+        "辉针城"
+      ],
+      "endurance_limit": 1.2,
+      "derived_director_hints": [
+        "小酌(中酒精)",
+        "吃货(饱腹/大份)",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 29,
+      "mystia_id": 3001,
+      "name": "村纱水蜜",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 3,
+      "dlc_label": "DLC3 命莲寺&神灵庙",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "肉",
+        "高级",
+        "饱腹",
+        "咸",
+        "鲜",
+        "力量涌现",
+        "特产"
+      ],
+      "dislikes_food": [
+        "素",
+        "猎奇",
+        "小巧",
+        "酸"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "可加冰",
+        "西洋酒",
+        "辛"
+      ],
+      "price_min": 400,
+      "price_max": 600,
+      "places": [
+        "命莲寺"
+      ],
+      "endurance_limit": 1.5,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "吃货(饱腹/大份)",
+        "偏爱高级/传说"
+      ]
+    },
+    {
+      "seq": 30,
+      "mystia_id": 3002,
+      "name": "封兽鵺",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 3,
+      "dlc_label": "DLC3 命莲寺&神灵庙",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行厌恶",
+        "肉",
+        "鲜",
+        "生",
+        "招牌",
+        "适合拍照",
+        "猎奇",
+        "不可思议",
+        "特产"
+      ],
+      "dislikes_food": [
+        "流行喜爱",
+        "西式",
+        "酸"
+      ],
+      "likes_drinks": [
+        "可加热",
+        "烧酒",
+        "直饮",
+        "古典"
+      ],
+      "price_min": 300,
+      "price_max": 500,
+      "places": [
+        "命莲寺",
+        "辉针城"
+      ],
+      "endurance_limit": 1.3,
+      "derived_director_hints": [
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 31,
+      "mystia_id": 3003,
+      "name": "物部布都",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 3,
+      "dlc_label": "DLC3 命莲寺&神灵庙",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "高级",
+        "传说",
+        "清淡",
+        "山珍",
+        "和风",
+        "燃起来了"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "西式",
+        "生"
+      ],
+      "likes_drinks": [
+        "中酒精",
+        "可加热",
+        "直饮",
+        "气泡"
+      ],
+      "price_min": 600,
+      "price_max": 900,
+      "places": [
+        "神灵庙"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "小酌(中酒精)",
+        "偏爱高级/传说"
+      ]
+    },
+    {
+      "seq": 32,
+      "mystia_id": 3004,
+      "name": "霍青娥",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 3,
+      "dlc_label": "DLC3 命莲寺&神灵庙",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "素",
+        "传说",
+        "中华",
+        "甜",
+        "不可思议",
+        "小巧",
+        "特产"
+      ],
+      "dislikes_food": [
+        "重油",
+        "饱腹"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "清酒",
+        "水果",
+        "现代"
+      ],
+      "price_min": 400,
+      "price_max": 900,
+      "places": [
+        "神灵庙"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "偏爱高级/传说",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 33,
+      "mystia_id": 3005,
+      "name": "苏我屠自古",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 3,
+      "dlc_label": "DLC3 命莲寺&神灵庙",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "家常",
+        "重油",
+        "饱腹",
+        "和风",
+        "招牌",
+        "力量涌现",
+        "烧烤"
+      ],
+      "dislikes_food": [
+        "甜",
+        "凉爽"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "烧酒",
+        "啤酒",
+        "苦"
+      ],
+      "price_min": 500,
+      "price_max": 600,
+      "places": [
+        "神灵庙"
+      ],
+      "endurance_limit": 1.5,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "吃货(饱腹/大份)"
+      ]
+    },
+    {
+      "seq": 34,
+      "mystia_id": 4000,
+      "name": "射命丸文",
+      "char_id": "char_aya_th09",
+      "game_source": "原版",
+      "game_name": "射命丸文 (Aya Shameimaru)",
+      "dlc": 4,
+      "dlc_label": "DLC4 太阳花田&辉针城",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "肉",
+        "家常",
+        "下酒",
+        "和风",
+        "招牌",
+        "适合拍照"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "西式"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "可加冰",
+        "烧酒",
+        "提神"
+      ],
+      "price_min": 500,
+      "price_max": 600,
+      "places": [
+        "太阳花田",
+        "妖怪兽道",
+        "人间之里",
+        "博丽神社",
+        "红魔馆",
+        "迷途竹林",
+        "魔法森林",
+        "妖怪之山",
+        "旧地狱",
+        "地灵殿",
+        "命莲寺",
+        "神灵庙",
+        "辉针城",
+        "月之都",
+        "魔界"
+      ],
+      "endurance_limit": 1.3,
+      "derived_director_hints": [
+        "嗜酒(高酒精)"
+      ]
+    },
+    {
+      "seq": 35,
+      "mystia_id": 4001,
+      "name": "梅蒂欣",
+      "char_id": "char_medicine_th09",
+      "game_source": "原版",
+      "game_name": "梅蒂欣·梅兰可莉 (Medicine Melancholy)",
+      "dlc": 4,
+      "dlc_label": "DLC4 太阳花田&辉针城",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "甜",
+        "招牌",
+        "适合拍照",
+        "凉爽",
+        "菌类",
+        "小巧",
+        "梦幻",
+        "毒"
+      ],
+      "dislikes_food": [
+        "文化底蕴"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "水果",
+        "甘",
+        "苦"
+      ],
+      "price_min": 200,
+      "price_max": 400,
+      "places": [
+        "太阳花田"
+      ],
+      "endurance_limit": 1.1,
+      "derived_director_hints": []
+    },
+    {
+      "seq": 36,
+      "mystia_id": 4002,
+      "name": "风见幽香",
+      "char_id": "char_yuuka_th06",
+      "game_source": "原版",
+      "game_name": "风见幽香 (Yuuka Kazami)",
+      "dlc": 4,
+      "dlc_label": "DLC4 太阳花田&辉针城",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "高级",
+        "传说",
+        "清淡",
+        "西式",
+        "不可思议",
+        "梦幻",
+        "特产"
+      ],
+      "dislikes_food": [
+        "饱腹",
+        "和风",
+        "咸",
+        "灼热"
+      ],
+      "likes_drinks": [
+        "鸡尾酒",
+        "西洋酒",
+        "利口酒",
+        "现代"
+      ],
+      "price_min": 1200,
+      "price_max": 1800,
+      "places": [
+        "太阳花田"
+      ],
+      "endurance_limit": 1.3,
+      "derived_director_hints": [
+        "偏爱高级/传说",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 37,
+      "mystia_id": 4003,
+      "name": "鬼人正邪",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 4,
+      "dlc_label": "DLC4 太阳花田&辉针城",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行厌恶",
+        "重油",
+        "下酒",
+        "灼热",
+        "力量涌现",
+        "猎奇",
+        "不可思议",
+        "燃起来了"
+      ],
+      "dislikes_food": [
+        "流行喜爱",
+        "高级"
+      ],
+      "likes_drinks": [
+        "中酒精",
+        "烧酒",
+        "直饮",
+        "辛"
+      ],
+      "price_min": 300,
+      "price_max": 600,
+      "places": [
+        "辉针城"
+      ],
+      "endurance_limit": 1.1,
+      "derived_director_hints": [
+        "小酌(中酒精)",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 38,
+      "mystia_id": 4004,
+      "name": "少名针妙丸",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 4,
+      "dlc_label": "DLC4 太阳花田&辉针城",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "传说",
+        "和风",
+        "甜",
+        "适合拍照",
+        "文化底蕴",
+        "小巧",
+        "燃起来了"
+      ],
+      "dislikes_food": [
+        "大份",
+        "西式"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "可加热",
+        "气泡",
+        "古典"
+      ],
+      "price_min": 600,
+      "price_max": 1200,
+      "places": [
+        "辉针城"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "偏爱高级/传说",
+        "文艺雅趣"
+      ]
+    },
+    {
+      "seq": 39,
+      "mystia_id": 4005,
+      "name": "今泉影狼",
+      "char_id": "char_kagerou_th14",
+      "game_source": "东方沙盒_今泉影狼MOD.pck",
+      "game_name": "今泉影狼 (Kagerou Imaizumi)",
+      "dlc": 4,
+      "dlc_label": "DLC4 太阳花田&辉针城",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "肉",
+        "家常",
+        "山珍",
+        "和风",
+        "适合拍照",
+        "凉爽"
+      ],
+      "dislikes_food": [
+        "灼热"
+      ],
+      "likes_drinks": [
+        "中酒精",
+        "可加冰",
+        "清酒",
+        "直饮"
+      ],
+      "price_min": 300,
+      "price_max": 600,
+      "places": [
+        "迷途竹林",
+        "辉针城"
+      ],
+      "endurance_limit": 1.2,
+      "derived_director_hints": [
+        "小酌(中酒精)"
+      ]
+    },
+    {
+      "seq": 40,
+      "mystia_id": 5000,
+      "name": "铃仙",
+      "char_id": "char_reisen_th08",
+      "game_source": "原版",
+      "game_name": "铃仙·优昙华院·因幡 (Reisen Udongein Inaba)",
+      "dlc": 5,
+      "dlc_label": "DLC5 月之都&魔界",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "家常",
+        "山珍",
+        "海味",
+        "中华",
+        "甜",
+        "小巧",
+        "特产"
+      ],
+      "dislikes_food": [
+        "昂贵",
+        "不可思议"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "可加热",
+        "烧酒",
+        "啤酒",
+        "苦"
+      ],
+      "price_min": 200,
+      "price_max": 350,
+      "places": [
+        "月之都"
+      ],
+      "endurance_limit": 1,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "精打细算"
+      ]
+    },
+    {
+      "seq": 41,
+      "mystia_id": 5001,
+      "name": "绵月丰姬",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 5,
+      "dlc_label": "DLC5 月之都&魔界",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "素",
+        "高级",
+        "和风",
+        "甜",
+        "凉爽",
+        "文化底蕴",
+        "果味"
+      ],
+      "dislikes_food": [
+        "山珍",
+        "咸",
+        "力量涌现"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "可加冰",
+        "清酒",
+        "水果",
+        "古典"
+      ],
+      "price_min": 1200,
+      "price_max": 1500,
+      "places": [
+        "月之都"
+      ],
+      "endurance_limit": 1,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "偏爱高级/传说",
+        "文艺雅趣"
+      ]
+    },
+    {
+      "seq": 42,
+      "mystia_id": 5002,
+      "name": "绵月依姬",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 5,
+      "dlc_label": "DLC5 月之都&魔界",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "高级",
+        "传说",
+        "清淡",
+        "中华",
+        "灼热",
+        "力量涌现",
+        "文化底蕴",
+        "小巧"
+      ],
+      "dislikes_food": [
+        "山珍",
+        "菌类"
+      ],
+      "likes_drinks": [
+        "可加热",
+        "烧酒",
+        "直饮",
+        "辛",
+        "提神"
+      ],
+      "price_min": 1000,
+      "price_max": 1200,
+      "places": [
+        "月之都"
+      ],
+      "endurance_limit": 1,
+      "derived_director_hints": [
+        "偏爱高级/传说",
+        "文艺雅趣"
+      ]
+    },
+    {
+      "seq": 43,
+      "mystia_id": 5003,
+      "name": "爱莲",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 5,
+      "dlc_label": "DLC5 月之都&魔界",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "家常",
+        "饱腹",
+        "西式",
+        "甜",
+        "凉爽",
+        "梦幻"
+      ],
+      "dislikes_food": [
+        "水产",
+        "重油",
+        "生"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "可加热",
+        "啤酒",
+        "甘",
+        "古典"
+      ],
+      "price_min": 300,
+      "price_max": 500,
+      "places": [
+        "魔界"
+      ],
+      "endurance_limit": 1,
+      "derived_director_hints": [
+        "吃货(饱腹/大份)"
+      ]
+    },
+    {
+      "seq": 44,
+      "mystia_id": 5004,
+      "name": "魅魔",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 5,
+      "dlc_label": "DLC5 月之都&魔界",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "水产",
+        "山珍",
+        "鲜",
+        "生",
+        "力量涌现",
+        "猎奇",
+        "菌类"
+      ],
+      "dislikes_food": [
+        "高级",
+        "清淡"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "可加冰",
+        "烧酒",
+        "西洋酒",
+        "辛"
+      ],
+      "price_min": 2000,
+      "price_max": 3000,
+      "places": [
+        "魔界"
+      ],
+      "endurance_limit": 1,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 45,
+      "mystia_id": 5005,
+      "name": "露易兹",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 5,
+      "dlc_label": "DLC5 月之都&魔界",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "水产",
+        "西式",
+        "甜",
+        "适合拍照",
+        "小巧",
+        "特产"
+      ],
+      "dislikes_food": [
+        "重油",
+        "饱腹"
+      ],
+      "likes_drinks": [
+        "中酒精",
+        "可加冰",
+        "鸡尾酒",
+        "啤酒",
+        "现代"
+      ],
+      "price_min": 800,
+      "price_max": 1000,
+      "places": [
+        "魔界",
+        "妖怪兽道",
+        "人间之里",
+        "博丽神社",
+        "红魔馆",
+        "迷途竹林",
+        "魔法森林",
+        "妖怪之山",
+        "旧地狱",
+        "地灵殿",
+        "命莲寺",
+        "神灵庙",
+        "太阳花田",
+        "辉针城"
+      ],
+      "endurance_limit": 1,
+      "derived_director_hints": [
+        "小酌(中酒精)"
+      ]
+    },
+    {
+      "seq": 46,
+      "mystia_id": 6,
+      "name": "森近霖之助",
+      "char_id": "char_rinnosuke_th06",
+      "game_source": "原版",
+      "game_name": "森近霖之助 (Rinnosuke Morichika)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "家常",
+        "饱腹",
+        "鲜"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "重油",
+        "下酒",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "烧酒",
+        "啤酒"
+      ],
+      "price_min": 250,
+      "price_max": 400,
+      "places": [
+        "人间之里",
+        "魔法森林",
+        "太阳花田"
+      ],
+      "endurance_limit": 1.2,
+      "derived_director_hints": [
+        "吃货(饱腹/大份)"
+      ]
+    },
+    {
+      "seq": 47,
+      "mystia_id": 4008,
+      "name": "蕾米莉亚",
+      "char_id": "char_remilia_th06",
+      "game_source": "原版",
+      "game_name": "蕾米莉亚·斯卡蕾特 (Remilia Scarlet)",
+      "dlc": 4,
+      "dlc_label": "DLC4 太阳花田&辉针城",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "高级",
+        "传说",
+        "西式",
+        "甜",
+        "生"
+      ],
+      "dislikes_food": [
+        "实惠",
+        "咸",
+        "辣",
+        "酸"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "西洋酒",
+        "水果",
+        "甘",
+        "古典"
+      ],
+      "price_min": 4950,
+      "price_max": 5000,
+      "places": [
+        "博丽神社",
+        "红魔馆"
+      ],
+      "endurance_limit": 1.05,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "讲究排场(喜高级厌实惠)"
+      ]
+    },
+    {
+      "seq": 48,
+      "mystia_id": 39,
+      "name": "魂魄妖梦",
+      "char_id": "char_youmu_th07",
+      "game_source": "原版",
+      "game_name": "魂魄妖梦 (Youmu Konpaku)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "家常",
+        "清淡",
+        "鲜",
+        "力量涌现"
+      ],
+      "dislikes_food": [
+        "重油",
+        "咸",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "可加热",
+        "水果"
+      ],
+      "price_min": 300,
+      "price_max": 400,
+      "places": [
+        "妖怪兽道",
+        "人间之里",
+        "博丽神社",
+        "迷途竹林"
+      ],
+      "endurance_limit": 1.3,
+      "derived_director_hints": []
+    },
+    {
+      "seq": 49,
+      "mystia_id": 40,
+      "name": "西行寺幽幽子",
+      "char_id": "char_yuyuko_th07",
+      "game_source": "原版",
+      "game_name": "西行寺幽幽子 (Yuyuko Saigyouji)",
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "大份",
+        "肉",
+        "水产",
+        "高级",
+        "传说",
+        "饱腹",
+        "和风",
+        "中华"
+      ],
+      "dislikes_food": [
+        "素",
+        "清淡",
+        "小巧"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "可加冰",
+        "鸡尾酒"
+      ],
+      "price_min": 1500,
+      "price_max": 2000,
+      "places": [
+        "博丽神社",
+        "红魔馆",
+        "迷途竹林",
+        "神灵庙"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "吃货(饱腹/大份)",
+        "偏爱高级/传说"
+      ]
+    },
+    {
+      "seq": 50,
+      "mystia_id": 30,
+      "name": "萌澄果",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方联动稀客",
+      "collaboration": "MC幻想乡",
+      "likes_food": [
+        "流行喜爱",
+        "肉",
+        "水产",
+        "甜",
+        "梦幻"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "灼热",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "可加冰",
+        "水果",
+        "甘",
+        "辛"
+      ],
+      "price_min": 1200,
+      "price_max": 1600,
+      "places": [
+        "妖怪兽道",
+        "人间之里",
+        "博丽神社",
+        "红魔馆",
+        "迷途竹林",
+        "魔法森林",
+        "妖怪之山",
+        "命莲寺",
+        "神灵庙",
+        "太阳花田",
+        "辉针城",
+        "月之都",
+        "魔界"
+      ],
+      "endurance_limit": 1,
+      "derived_director_hints": []
+    },
+    {
+      "seq": 51,
+      "mystia_id": 31,
+      "name": "蹦蹦跳跳的三妖精",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方联动稀客",
+      "collaboration": "三妖精的蹦蹦跳跳讨伐大作战",
+      "likes_food": [
+        "流行喜爱",
+        "家常",
+        "甜",
+        "凉爽",
+        "菌类",
+        "小巧",
+        "梦幻"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "生",
+        "灼热",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "水果",
+        "甘",
+        "苦"
+      ],
+      "price_min": 300,
+      "price_max": 400,
+      "places": [
+        "妖怪兽道",
+        "人间之里",
+        "博丽神社",
+        "红魔馆",
+        "迷途竹林",
+        "妖怪之山"
+      ],
+      "endurance_limit": 1,
+      "derived_director_hints": []
+    },
+    {
+      "seq": 52,
+      "mystia_id": 36,
+      "name": "冴月麟",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方联动稀客",
+      "collaboration": "东方华彩乱战2",
+      "likes_food": [
+        "流行喜爱",
+        "水产",
+        "家常",
+        "中华",
+        "辣"
+      ],
+      "dislikes_food": [
+        "重油",
+        "下酒",
+        "生"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "甘",
+        "气泡"
+      ],
+      "price_min": 400,
+      "price_max": 600,
+      "places": [
+        "妖怪兽道",
+        "人间之里",
+        "博丽神社",
+        "红魔馆",
+        "迷途竹林"
+      ],
+      "endurance_limit": 1.2,
+      "derived_director_hints": []
+    },
+    {
+      "seq": 53,
+      "mystia_id": 37,
+      "name": "立空汐",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方联动稀客",
+      "collaboration": "东方华彩乱战2",
+      "likes_food": [
+        "流行厌恶",
+        "昂贵",
+        "肉",
+        "下酒",
+        "山珍",
+        "和风",
+        "力量涌现"
+      ],
+      "dislikes_food": [
+        "流行喜爱",
+        "素",
+        "清淡"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "可加冰",
+        "可加热"
+      ],
+      "price_min": 500,
+      "price_max": 800,
+      "places": [
+        "妖怪兽道",
+        "博丽神社",
+        "红魔馆",
+        "迷途竹林",
+        "妖怪之山"
+      ],
+      "endurance_limit": 1.2,
+      "derived_director_hints": [
+        "嗜酒(高酒精)"
+      ]
+    },
+    {
+      "seq": 54,
+      "mystia_id": 38,
+      "name": "时焉侑",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方联动稀客",
+      "collaboration": "东方华彩乱战2",
+      "likes_food": [
+        "传说",
+        "下酒",
+        "西式",
+        "中华",
+        "文化底蕴",
+        "特产"
+      ],
+      "dislikes_food": [
+        "水产",
+        "重油",
+        "饱腹"
+      ],
+      "likes_drinks": [
+        "中酒精",
+        "可加冰",
+        "鸡尾酒",
+        "西洋酒"
+      ],
+      "price_min": 1300,
+      "price_max": 1800,
+      "places": [
+        "人间之里",
+        "博丽神社"
+      ],
+      "endurance_limit": 1.3,
+      "derived_director_hints": [
+        "小酌(中酒精)",
+        "偏爱高级/传说",
+        "文艺雅趣"
+      ]
+    },
+    {
+      "seq": 55,
+      "mystia_id": 41,
+      "name": "秦心",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 0,
+      "dlc_label": "本体 (Base)",
+      "category": "官方联动稀客",
+      "collaboration": "东方华心传",
+      "likes_food": [
+        "流行喜爱",
+        "传说",
+        "和风",
+        "招牌",
+        "适合拍照",
+        "凉爽",
+        "梦幻"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "重油",
+        "咸",
+        "灼热"
+      ],
+      "likes_drinks": [
+        "中酒精",
+        "烧酒",
+        "甘",
+        "古典"
+      ],
+      "price_min": 514,
+      "price_max": 805,
+      "places": [
+        "人间之里",
+        "博丽神社",
+        "妖怪之山",
+        "命莲寺",
+        "神灵庙"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "小酌(中酒精)",
+        "偏爱高级/传说"
+      ]
+    },
+    {
+      "seq": 56,
+      "mystia_id": 1003,
+      "name": "饕餮尤魔",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 1,
+      "dlc_label": "DLC1 魔法森林&妖怪之山",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "大份",
+        "肉",
+        "高级",
+        "传说",
+        "饱腹",
+        "鲜",
+        "生",
+        "力量涌现",
+        "不可思议"
+      ],
+      "dislikes_food": [],
+      "likes_drinks": [
+        "高酒精",
+        "烧酒",
+        "直饮",
+        "辛"
+      ],
+      "price_min": 9999,
+      "price_max": 9999,
+      "places": [
+        "妖怪之山",
+        "妖怪兽道",
+        "博丽神社",
+        "红魔馆",
+        "魔法森林",
+        "迷途竹林",
+        "旧地狱",
+        "地灵殿",
+        "命莲寺",
+        "神灵庙",
+        "太阳花田",
+        "辉针城",
+        "月之都",
+        "魔界"
+      ],
+      "endurance_limit": 1,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "吃货(饱腹/大份)",
+        "偏爱高级/传说",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 57,
+      "mystia_id": 2006,
+      "name": "古明地恋",
+      "char_id": "char_koishi_th11",
+      "game_source": "地灵殿dlc入口与地图丢失修复.pck",
+      "game_name": "古明地恋 (Komeiji Koishi)",
+      "dlc": 2,
+      "dlc_label": "DLC2 旧地狱&地灵殿",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行厌恶",
+        "咸",
+        "甜",
+        "生",
+        "猎奇",
+        "不可思议",
+        "梦幻"
+      ],
+      "dislikes_food": [],
+      "likes_drinks": [
+        "高酒精",
+        "烧酒",
+        "苦",
+        "气泡"
+      ],
+      "price_min": 800,
+      "price_max": 1200,
+      "places": [
+        "地灵殿",
+        "妖怪兽道",
+        "人间之里",
+        "博丽神社",
+        "红魔馆",
+        "迷途竹林",
+        "魔法森林",
+        "妖怪之山",
+        "旧地狱",
+        "命莲寺",
+        "神灵庙",
+        "太阳花田",
+        "辉针城",
+        "月之都",
+        "魔界"
+      ],
+      "endurance_limit": 1.5,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 58,
+      "mystia_id": 3009,
+      "name": "二岩猯藏",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 3,
+      "dlc_label": "DLC3 命莲寺&神灵庙",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "肉",
+        "水产",
+        "家常",
+        "传说",
+        "下酒",
+        "和风",
+        "果味"
+      ],
+      "dislikes_food": [
+        "灼热",
+        "辣"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "可加热",
+        "烧酒",
+        "古典"
+      ],
+      "price_min": 1000,
+      "price_max": 1200,
+      "places": [
+        "妖怪兽道",
+        "人间之里",
+        "博丽神社",
+        "命莲寺",
+        "神灵庙"
+      ],
+      "endurance_limit": 2,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "偏爱高级/传说"
+      ]
+    },
+    {
+      "seq": 59,
+      "mystia_id": 5012,
+      "name": "八云紫",
+      "char_id": "char_yukari_th07",
+      "game_source": "原版",
+      "game_name": "八云紫 (Yukari Yakumo)",
+      "dlc": 5,
+      "dlc_label": "DLC5 月之都&魔界",
+      "category": "官方稀客",
+      "collaboration": "",
+      "likes_food": [
+        "家常",
+        "高级",
+        "传说",
+        "适合拍照",
+        "凉爽",
+        "猎奇",
+        "汤羹"
+      ],
+      "dislikes_food": [
+        "饱腹",
+        "菌类"
+      ],
+      "likes_drinks": [
+        "中酒精",
+        "高酒精",
+        "烧酒",
+        "古典"
+      ],
+      "price_min": 4000,
+      "price_max": 6000,
+      "places": [
+        "妖怪兽道",
+        "人间之里",
+        "博丽神社",
+        "红魔馆",
+        "迷途竹林",
+        "魔法森林",
+        "妖怪之山",
+        "旧地狱",
+        "地灵殿",
+        "命莲寺",
+        "神灵庙",
+        "太阳花田",
+        "辉针城",
+        "月之都",
+        "魔界"
+      ],
+      "endurance_limit": 1,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "偏爱高级/传说",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 60,
+      "mystia_id": 9000,
+      "name": "大妖精",
+      "char_id": "char_daiyousei_th06",
+      "game_source": "原版",
+      "game_name": "大妖精 (Daiyousei)",
+      "dlc": 9,
+      "dlc_label": "MetaMystia MOD",
+      "category": "社区MOD稀客",
+      "collaboration": "",
+      "likes_food": [
+        "清淡",
+        "甜",
+        "凉爽",
+        "小巧",
+        "果味"
+      ],
+      "dislikes_food": [
+        "灼热",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "低酒精",
+        "可加冰",
+        "直饮",
+        "甘",
+        "气泡"
+      ],
+      "price_min": 300,
+      "price_max": 500,
+      "places": [
+        "红魔馆",
+        "太阳花田"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": []
+    },
+    {
+      "seq": 61,
+      "mystia_id": 9001,
+      "name": "小恶魔",
+      "char_id": "char_koakuma_th06",
+      "game_source": "原版",
+      "game_name": "小恶魔 (Koakuma)",
+      "dlc": 9,
+      "dlc_label": "MetaMystia MOD",
+      "category": "社区MOD稀客",
+      "collaboration": "",
+      "likes_food": [
+        "肉",
+        "传说",
+        "下酒",
+        "西式",
+        "甜",
+        "烧烤",
+        "辣"
+      ],
+      "dislikes_food": [
+        "清淡"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "可加热",
+        "辛",
+        "提神"
+      ],
+      "price_min": 300,
+      "price_max": 500,
+      "places": [
+        "红魔馆",
+        "魔法森林",
+        "地灵殿"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "偏爱高级/传说"
+      ]
+    },
+    {
+      "seq": 62,
+      "mystia_id": 9002,
+      "name": "芙兰朵露",
+      "char_id": "char_flandre_th06",
+      "game_source": "原版",
+      "game_name": "芙兰朵露·斯卡蕾特 (Flandre Scarlet)",
+      "dlc": 9,
+      "dlc_label": "MetaMystia MOD",
+      "category": "社区MOD稀客",
+      "collaboration": "",
+      "likes_food": [
+        "生",
+        "招牌",
+        "适合拍照",
+        "灼热",
+        "猎奇",
+        "不可思议",
+        "辣"
+      ],
+      "dislikes_food": [],
+      "likes_drinks": [
+        "中酒精",
+        "高酒精",
+        "可加热",
+        "水果",
+        "辛"
+      ],
+      "price_min": 2500,
+      "price_max": 3200,
+      "places": [
+        "博丽神社",
+        "妖怪兽道",
+        "人间之里",
+        "红魔馆",
+        "迷途竹林",
+        "魔法森林",
+        "妖怪之山",
+        "太阳花田"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 63,
+      "mystia_id": 9003,
+      "name": "八意永琳",
+      "char_id": "char_eirin_th08",
+      "game_source": "原版",
+      "game_name": "八意永琳 (Eirin Yagokoro)",
+      "dlc": 9,
+      "dlc_label": "MetaMystia MOD",
+      "category": "社区MOD稀客",
+      "collaboration": "",
+      "likes_food": [
+        "流行喜爱",
+        "家常",
+        "传说",
+        "文化底蕴",
+        "梦幻",
+        "特产",
+        "毒"
+      ],
+      "dislikes_food": [
+        "重油",
+        "生"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "中酒精",
+        "可加冰",
+        "清酒",
+        "直饮",
+        "甘",
+        "古典"
+      ],
+      "price_min": 2000,
+      "price_max": 2400,
+      "places": [
+        "迷途竹林"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "小酌(中酒精)",
+        "偏爱高级/传说",
+        "文艺雅趣"
+      ]
+    },
+    {
+      "seq": 64,
+      "mystia_id": 9004,
+      "name": "神绮",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 9,
+      "dlc_label": "MetaMystia MOD",
+      "category": "社区MOD稀客",
+      "collaboration": "",
+      "likes_food": [
+        "家常",
+        "高级",
+        "传说",
+        "西式",
+        "甜",
+        "不可思议",
+        "梦幻"
+      ],
+      "dislikes_food": [
+        "流行厌恶",
+        "重油",
+        "生",
+        "猎奇",
+        "酸"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "直饮",
+        "水果",
+        "甘",
+        "古典"
+      ],
+      "price_min": 3000,
+      "price_max": 3500,
+      "places": [
+        "魔界",
+        "魔法森林",
+        "命莲寺"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "偏爱高级/传说",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 65,
+      "mystia_id": 10000,
+      "name": "秋静叶",
+      "char_id": "char_shizuha_th10",
+      "game_source": "东方沙盒_东方风神录DLC.pck",
+      "game_name": "秋静叶 (Aki Shizuha)",
+      "dlc": 9,
+      "dlc_label": "MetaMystia MOD",
+      "category": "社区MOD稀客",
+      "collaboration": "",
+      "likes_food": [
+        "实惠",
+        "甜",
+        "凉爽",
+        "力量涌现",
+        "文化底蕴"
+      ],
+      "dislikes_food": [
+        "肉",
+        "重油",
+        "辣",
+        "酸"
+      ],
+      "likes_drinks": [
+        "可加热",
+        "清酒",
+        "辛",
+        "苦"
+      ],
+      "price_min": 100,
+      "price_max": 400,
+      "places": [
+        "妖怪之山",
+        "魔法森林"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "精打细算",
+        "文艺雅趣"
+      ]
+    },
+    {
+      "seq": 66,
+      "mystia_id": 10001,
+      "name": "秋穰子",
+      "char_id": "char_minoriko_th10",
+      "game_source": "东方沙盒_东方风神录DLC.pck",
+      "game_name": "秋穰子 (Aki Minoriko)",
+      "dlc": 9,
+      "dlc_label": "MetaMystia MOD",
+      "category": "社区MOD稀客",
+      "collaboration": "",
+      "likes_food": [
+        "实惠",
+        "家常",
+        "饱腹",
+        "甜",
+        "烧烤"
+      ],
+      "dislikes_food": [
+        "重油",
+        "山珍",
+        "海味",
+        "酸"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "水果",
+        "甘"
+      ],
+      "price_min": 200,
+      "price_max": 500,
+      "places": [
+        "妖怪之山"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "吃货(饱腹/大份)",
+        "精打细算"
+      ]
+    },
+    {
+      "seq": 67,
+      "mystia_id": 10002,
+      "name": "八云蓝",
+      "char_id": "char_ran_th07",
+      "game_source": "原版",
+      "game_name": "八云蓝 (Ran Yakumo)",
+      "dlc": 9,
+      "dlc_label": "MetaMystia MOD",
+      "category": "社区MOD稀客",
+      "collaboration": "",
+      "likes_food": [
+        "大份",
+        "高级",
+        "传说",
+        "重油",
+        "山珍",
+        "和风",
+        "力量涌现",
+        "不可思议"
+      ],
+      "dislikes_food": [
+        "水产",
+        "清淡",
+        "灼热",
+        "小巧"
+      ],
+      "likes_drinks": [
+        "中酒精",
+        "高酒精",
+        "可加热",
+        "清酒",
+        "辛",
+        "气泡",
+        "提神"
+      ],
+      "price_min": 600,
+      "price_max": 1200,
+      "places": [
+        "博丽神社",
+        "人间之里",
+        "旧地狱"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "嗜酒(高酒精)",
+        "吃货(饱腹/大份)",
+        "偏爱高级/传说",
+        "猎奇"
+      ]
+    },
+    {
+      "seq": 68,
+      "mystia_id": 11000,
+      "name": "雪",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 9,
+      "dlc_label": "MetaMystia MOD",
+      "category": "社区MOD稀客",
+      "collaboration": "",
+      "likes_food": [
+        "大份",
+        "肉",
+        "饱腹",
+        "鲜",
+        "甜",
+        "灼热",
+        "果味",
+        "辣"
+      ],
+      "dislikes_food": [
+        "素",
+        "清淡",
+        "凉爽",
+        "小巧"
+      ],
+      "likes_drinks": [
+        "可加热",
+        "直饮",
+        "水果",
+        "甘",
+        "气泡",
+        "现代"
+      ],
+      "price_min": 100,
+      "price_max": 900,
+      "places": [
+        "人间之里",
+        "魔界"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": [
+        "吃货(饱腹/大份)"
+      ]
+    },
+    {
+      "seq": 69,
+      "mystia_id": 11001,
+      "name": "舞",
+      "char_id": null,
+      "game_source": null,
+      "game_name": null,
+      "dlc": 9,
+      "dlc_label": "MetaMystia MOD",
+      "category": "社区MOD稀客",
+      "collaboration": "",
+      "likes_food": [
+        "素",
+        "清淡",
+        "西式",
+        "凉爽",
+        "小巧",
+        "汤羹"
+      ],
+      "dislikes_food": [
+        "大份",
+        "肉",
+        "重油",
+        "饱腹",
+        "灼热",
+        "辣"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "可加冰",
+        "直饮",
+        "水果",
+        "气泡",
+        "古典"
+      ],
+      "price_min": 500,
+      "price_max": 600,
+      "places": [
+        "人间之里",
+        "魔界"
+      ],
+      "endurance_limit": 1.4,
+      "derived_director_hints": []
+    }
+  ],
+  "story_only_npcs": [
+    {
+      "name": "四季映姬",
+      "dlc": 5,
+      "char_id": "char_eiki_th09",
+      "note": "仅在原 tastes 表列为剧情顾客，夜雀食堂中无常规点单口味数据"
+    },
+    {
+      "name": "摩多罗隐岐奈",
+      "dlc": 2,
+      "char_id": "char_th16_okina",
+      "note": "仅在原 tastes 表列为剧情顾客，夜雀食堂中无常规点单口味数据"
+    },
+    {
+      "name": "若鹭姬",
+      "dlc": 4,
+      "char_id": null,
+      "note": "仅在原 tastes 表列为剧情顾客，夜雀食堂中无常规点单口味数据"
+    },
+    {
+      "name": "宫出口瑞灵",
+      "dlc": 5,
+      "char_id": null,
+      "note": "仅在原 tastes 表列为剧情顾客，夜雀食堂中无常规点单口味数据"
+    },
+    {
+      "name": "稀神探女",
+      "dlc": 5,
+      "char_id": null,
+      "note": "仅在原 tastes 表列为剧情顾客，夜雀食堂中无常规点单口味数据"
+    }
+  ],
+  "game_char_id_mapping": [
+    {
+      "seq": 1,
+      "char_id": "char_alice_th07",
+      "game_name": "爱丽丝·玛格特洛依德 (Alice Margatroid)",
+      "source": "原版",
+      "mystia_name": "爱丽丝",
+      "status": "已匹配",
+      "likes_drinks": "低酒精、西洋酒、现代",
+      "note": "DLC1 魔法森林&妖怪之山（官方稀客）"
+    },
+    {
+      "seq": 2,
+      "char_id": "char_aya_th09",
+      "game_name": "射命丸文 (Aya Shameimaru)",
+      "source": "原版",
+      "mystia_name": "射命丸文",
+      "status": "已匹配",
+      "likes_drinks": "高酒精、可加冰、烧酒、提神",
+      "note": "DLC4 太阳花田&辉针城（官方稀客）"
+    },
+    {
+      "seq": 3,
+      "char_id": "char_chen_th07",
+      "game_name": "橙 (Chen)",
+      "source": "原版",
+      "mystia_name": "橙",
+      "status": "已匹配",
+      "likes_drinks": "水果、辛",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 4,
+      "char_id": "char_cirno_th06",
+      "game_name": "琪露诺 (Cirno)",
+      "source": "原版",
+      "mystia_name": "琪露诺",
+      "status": "已匹配",
+      "likes_drinks": "可加冰、水果、甘",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 5,
+      "char_id": "char_daiyousei_th06",
+      "game_name": "大妖精 (Daiyousei)",
+      "source": "原版",
+      "mystia_name": "大妖精",
+      "status": "已匹配",
+      "likes_drinks": "无酒精、低酒精、可加冰、直饮、甘、气泡",
+      "note": "MetaMystia MOD（社区MOD稀客）"
+    },
+    {
+      "seq": 6,
+      "char_id": "char_eiki_th09",
+      "game_name": "四季映姬 (Shikieiki Yamaxanadu)",
+      "source": "原版",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、可加热、古典、苦",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 7,
+      "char_id": "char_eirin_th08",
+      "game_name": "八意永琳 (Eirin Yagokoro)",
+      "source": "原版",
+      "mystia_name": "八意永琳",
+      "status": "已匹配",
+      "likes_drinks": "低酒精、中酒精、可加冰、清酒、直饮、甘、古典",
+      "note": "MetaMystia MOD（社区MOD稀客）"
+    },
+    {
+      "seq": 8,
+      "char_id": "char_flandre_th06",
+      "game_name": "芙兰朵露·斯卡蕾特 (Flandre Scarlet)",
+      "source": "原版",
+      "mystia_name": "芙兰朵露",
+      "status": "已匹配",
+      "likes_drinks": "中酒精、高酒精、可加热、水果、辛",
+      "note": "MetaMystia MOD（社区MOD稀客）"
+    },
+    {
+      "seq": 9,
+      "char_id": "char_kaguya_th08",
+      "game_name": "蓬莱山辉夜 (Kaguya Houraisan)",
+      "source": "原版",
+      "mystia_name": "蓬莱山辉夜",
+      "status": "已匹配",
+      "likes_drinks": "清酒、古典、现代",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 10,
+      "char_id": "char_keine_th06",
+      "game_name": "上白泽慧音 (Keine Kamishirasawa)",
+      "source": "原版",
+      "mystia_name": "上白泽慧音",
+      "status": "已匹配",
+      "likes_drinks": "烧酒、清酒、利口酒",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 11,
+      "char_id": "char_koakuma_th06",
+      "game_name": "小恶魔 (Koakuma)",
+      "source": "原版",
+      "mystia_name": "小恶魔",
+      "status": "已匹配",
+      "likes_drinks": "高酒精、可加热、辛、提神",
+      "note": "MetaMystia MOD（社区MOD稀客）"
+    },
+    {
+      "seq": 12,
+      "char_id": "char_komachi_th09",
+      "game_name": "小野塚小町 (Komachi Onozuka)",
+      "source": "原版",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "高酒精、烧酒、啤酒、直饮",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 13,
+      "char_id": "char_letty_th07",
+      "game_name": "蕾蒂·霍瓦特洛克 (Letty Whiterock)",
+      "source": "原版",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、低酒精、可加冰、甘",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 14,
+      "char_id": "char_lily_th07",
+      "game_name": "莉莉霍瓦特 (Lily White)",
+      "source": "原版",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、水果、甘、气泡",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 15,
+      "char_id": "char_lunasa_th07",
+      "game_name": "露娜萨·普莉兹姆利巴 (Lunasa Prismriver)",
+      "source": "原版",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、低酒精、可加热、苦、古典",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 16,
+      "char_id": "char_lyrica_th07",
+      "game_name": "莉莉卡·普莉兹姆利巴 (Lyrica Prismriver)",
+      "source": "原版",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "低酒精、鸡尾酒、气泡、现代、甘",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 17,
+      "char_id": "char_marisa_th06",
+      "game_name": "雾雨魔理沙 (Marisa Kirisame)",
+      "source": "原版",
+      "mystia_name": "雾雨魔理沙",
+      "status": "已匹配",
+      "likes_drinks": "低酒精、可加冰",
+      "note": "DLC1 魔法森林&妖怪之山（官方稀客）"
+    },
+    {
+      "seq": 18,
+      "char_id": "char_medicine_th09",
+      "game_name": "梅蒂欣·梅兰可莉 (Medicine Melancholy)",
+      "source": "原版",
+      "mystia_name": "梅蒂欣",
+      "status": "已匹配",
+      "likes_drinks": "无酒精、水果、甘、苦",
+      "note": "DLC4 太阳花田&辉针城（官方稀客）"
+    },
+    {
+      "seq": 19,
+      "char_id": "char_meiling_th06",
+      "game_name": "红美铃 (Hong Meiling)",
+      "source": "原版",
+      "mystia_name": "红美铃",
+      "status": "已匹配",
+      "likes_drinks": "可加热、古典、提神",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 20,
+      "char_id": "char_merlin_th07",
+      "game_name": "梅露兰·普莉兹姆利巴 (Merlin Prismriver)",
+      "source": "原版",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "低酒精、中酒精、气泡、水果、甘、提神",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 21,
+      "char_id": "char_mokou_th06",
+      "game_name": "藤原妹红 (Fujiwara no Mokou)",
+      "source": "原版",
+      "mystia_name": "藤原妹红",
+      "status": "已匹配",
+      "likes_drinks": "烧酒、辛、苦",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 22,
+      "char_id": "char_mystia_th08",
+      "game_name": "米斯蒂娅·萝蕾拉 (Mystia Lorelei)",
+      "source": "原版",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "低酒精、中酒精、可加热、水果、甘",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 23,
+      "char_id": "char_patchouli_th06",
+      "game_name": "帕秋莉·诺蕾姬 (Patchouli Knowledge)",
+      "source": "原版",
+      "mystia_name": "帕秋莉",
+      "status": "已匹配",
+      "likes_drinks": "鸡尾酒、利口酒、气泡",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 24,
+      "char_id": "char_ran_th07",
+      "game_name": "八云蓝 (Ran Yakumo)",
+      "source": "原版",
+      "mystia_name": "八云蓝",
+      "status": "已匹配",
+      "likes_drinks": "中酒精、高酒精、可加热、清酒、辛、气泡、提神",
+      "note": "MetaMystia MOD（社区MOD稀客）"
+    },
+    {
+      "seq": 25,
+      "char_id": "char_reimu_th06",
+      "game_name": "博丽灵梦 (Reimu Hakurei)",
+      "source": "原版",
+      "mystia_name": "博丽灵梦",
+      "status": "已匹配",
+      "likes_drinks": "无酒精、低酒精、可加热",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 26,
+      "char_id": "char_reisen_th08",
+      "game_name": "铃仙·优昙华院·因幡 (Reisen Udongein Inaba)",
+      "source": "原版",
+      "mystia_name": "铃仙",
+      "status": "已匹配",
+      "likes_drinks": "高酒精、可加热、烧酒、啤酒、苦",
+      "note": "DLC5 月之都&魔界（官方稀客）"
+    },
+    {
+      "seq": 27,
+      "char_id": "char_remilia_th06",
+      "game_name": "蕾米莉亚·斯卡蕾特 (Remilia Scarlet)",
+      "source": "原版",
+      "mystia_name": "蕾米莉亚",
+      "status": "已匹配",
+      "likes_drinks": "高酒精、西洋酒、水果、甘、古典",
+      "note": "DLC4 太阳花田&辉针城（官方稀客）"
+    },
+    {
+      "seq": 28,
+      "char_id": "char_rinnosuke_th06",
+      "game_name": "森近霖之助 (Rinnosuke Morichika)",
+      "source": "原版",
+      "mystia_name": "森近霖之助",
+      "status": "已匹配",
+      "likes_drinks": "烧酒、啤酒",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 29,
+      "char_id": "char_rumia_th06",
+      "game_name": "露米娅 (Rumia)",
+      "source": "原版",
+      "mystia_name": "露米娅",
+      "status": "已匹配",
+      "likes_drinks": "苦、气泡",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 30,
+      "char_id": "char_sakuya_th06",
+      "game_name": "十六夜咲夜 (Izayoi Sakuya)",
+      "source": "原版",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、西洋酒、古典、提神",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 31,
+      "char_id": "char_suika_th075",
+      "game_name": "伊吹萃香 (Suika Ibuki)",
+      "source": "原版",
+      "mystia_name": "伊吹萃香",
+      "status": "已匹配",
+      "likes_drinks": "高酒精、直饮",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 32,
+      "char_id": "char_tewi_th08",
+      "game_name": "因幡帝 (Tewi Inaba)",
+      "source": "原版",
+      "mystia_name": "因幡帝",
+      "status": "已匹配",
+      "likes_drinks": "无酒精、水果、甘",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 33,
+      "char_id": "char_wriggle_th08",
+      "game_name": "莉格露·奈特巴格 (Wriggle Nightbug)",
+      "source": "原版",
+      "mystia_name": "莉格露",
+      "status": "已匹配",
+      "likes_drinks": "低酒精、可加冰",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 34,
+      "char_id": "char_youmu_th07",
+      "game_name": "魂魄妖梦 (Youmu Konpaku)",
+      "source": "原版",
+      "mystia_name": "魂魄妖梦",
+      "status": "已匹配",
+      "likes_drinks": "无酒精、可加热、水果",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 35,
+      "char_id": "char_yukari_th07",
+      "game_name": "八云紫 (Yukari Yakumo)",
+      "source": "原版",
+      "mystia_name": "八云紫",
+      "status": "已匹配",
+      "likes_drinks": "中酒精、高酒精、烧酒、古典",
+      "note": "DLC5 月之都&魔界（官方稀客）"
+    },
+    {
+      "seq": 36,
+      "char_id": "char_yuuka_th06",
+      "game_name": "风见幽香 (Yuuka Kazami)",
+      "source": "原版",
+      "mystia_name": "风见幽香",
+      "status": "已匹配",
+      "likes_drinks": "鸡尾酒、西洋酒、利口酒、现代",
+      "note": "DLC4 太阳花田&辉针城（官方稀客）"
+    },
+    {
+      "seq": 37,
+      "char_id": "char_yuyuko_th07",
+      "game_name": "西行寺幽幽子 (Yuyuko Saigyouji)",
+      "source": "原版",
+      "mystia_name": "西行寺幽幽子",
+      "status": "已匹配",
+      "likes_drinks": "高酒精、可加冰、鸡尾酒",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 38,
+      "char_id": "char_015gjv",
+      "game_name": "犬走椛 (Inubashiri Momiji)",
+      "source": "犬走椛MOD.pck",
+      "mystia_name": "犬走椛",
+      "status": "已匹配",
+      "likes_drinks": "中酒精、高酒精、直饮",
+      "note": "DLC1 魔法森林&妖怪之山（官方稀客）"
+    },
+    {
+      "seq": 39,
+      "char_id": "char_8ais86",
+      "game_name": "雾雨魔理沙 (Marisa Kirisame)",
+      "source": "朱鹭子MOD.pck",
+      "mystia_name": "",
+      "status": "空壳占位卡(屏蔽)",
+      "likes_drinks": "",
+      "note": "朱鹭子MOD.pck 夹带的未填写性格空壳卡，与原版角色冲突，导演端已屏蔽"
+    },
+    {
+      "seq": 40,
+      "char_id": "char_akyuu",
+      "game_name": "稗田阿求 (Hieda no Akyuu)",
+      "source": "东方沙盒_铃奈庵_小铃与阿求MOD.pck",
+      "mystia_name": "稗田阿求",
+      "status": "已匹配",
+      "likes_drinks": "可加热、清酒",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 41,
+      "char_id": "char_hina_th10",
+      "game_name": "键山雏 (Kagiyama Hina)",
+      "source": "东方沙盒_东方风神录DLC.pck",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、可加热、甘、古典",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 42,
+      "char_id": "char_kagerou_th14",
+      "game_name": "今泉影狼 (Kagerou Imaizumi)",
+      "source": "东方沙盒_今泉影狼MOD.pck",
+      "mystia_name": "今泉影狼",
+      "status": "已匹配",
+      "likes_drinks": "中酒精、可加冰、清酒、直饮",
+      "note": "DLC4 太阳花田&辉针城（官方稀客）"
+    },
+    {
+      "seq": 43,
+      "char_id": "char_kanako_x1",
+      "game_name": "八坂神奈子 (Kanako Yasaka)",
+      "source": "东方沙盒_东方风神录DLC.pck",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "高酒精、清酒、烧酒、直饮、辛、古典",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 44,
+      "char_id": "char_kasen",
+      "game_name": "茨木华扇 (Kasen Ibaraki)",
+      "source": "茨木华扇.pck",
+      "mystia_name": "茨木华扇",
+      "status": "已匹配",
+      "likes_drinks": "中酒精、直饮、古典",
+      "note": "本体 (Base)（官方稀客）"
+    },
+    {
+      "seq": 45,
+      "char_id": "char_kisume_th11",
+      "game_name": "琪斯美 (Kisume)",
+      "source": "地灵殿dlc入口与地图丢失修复.pck",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、可加冰、直饮",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 46,
+      "char_id": "char_koishi_th11",
+      "game_name": "古明地恋 (Komeiji Koishi)",
+      "source": "地灵殿dlc入口与地图丢失修复.pck",
+      "mystia_name": "古明地恋",
+      "status": "已匹配",
+      "likes_drinks": "高酒精、烧酒、苦、气泡",
+      "note": "DLC2 旧地狱&地灵殿（官方稀客）"
+    },
+    {
+      "seq": 47,
+      "char_id": "char_kosuzu",
+      "game_name": "本居小铃 (Motoori Kosuzu)",
+      "source": "东方沙盒_铃奈庵_小铃与阿求MOD.pck",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、低酒精、可加热、甘、水果",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 48,
+      "char_id": "char_merry",
+      "game_name": "玛艾露贝莉·赫恩（梅莉） (Maribel Hearn)",
+      "source": "东方沙盒_秘封俱乐部_莲子与梅莉MOD.pck",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、低酒精、可加热、水果、甘、现代",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 49,
+      "char_id": "char_minoriko_th10",
+      "game_name": "秋穰子 (Aki Minoriko)",
+      "source": "东方沙盒_东方风神录DLC.pck",
+      "mystia_name": "秋穰子",
+      "status": "已匹配",
+      "likes_drinks": "低酒精、水果、甘",
+      "note": "MetaMystia MOD（社区MOD稀客）"
+    },
+    {
+      "seq": 50,
+      "char_id": "char_n7k3uj",
+      "game_name": "朱鹭子",
+      "source": "朱鹭子MOD.pck",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、可加热、直饮、苦",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 51,
+      "char_id": "char_nitori_th09",
+      "game_name": "河城荷取 (Nitori Kawashiro)",
+      "source": "东方沙盒_河城荷取MOD.pck",
+      "mystia_name": "河城荷取",
+      "status": "已匹配",
+      "likes_drinks": "中酒精、高酒精、清酒、直饮",
+      "note": "DLC1 魔法森林&妖怪之山（官方稀客）"
+    },
+    {
+      "seq": 52,
+      "char_id": "char_parsee_th11",
+      "game_name": "水桥帕露西 (Parsee Mizuhashi)",
+      "source": "地灵殿dlc入口与地图丢失修复.pck",
+      "mystia_name": "水桥帕露西",
+      "status": "已匹配",
+      "likes_drinks": "无酒精、可加热、直饮、辛、苦",
+      "note": "DLC2 旧地狱&地灵殿（官方稀客）"
+    },
+    {
+      "seq": 53,
+      "char_id": "char_renko",
+      "game_name": "宇佐见莲子 (Renko Usami)",
+      "source": "东方沙盒_秘封俱乐部_莲子与梅莉MOD.pck",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、低酒精、苦、提神、现代",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 54,
+      "char_id": "char_rin_th11",
+      "game_name": "火焰猫燐 (Rin Kaenbyou)",
+      "source": "地灵殿dlc入口与地图丢失修复.pck",
+      "mystia_name": "火焰猫燐",
+      "status": "已匹配",
+      "likes_drinks": "低酒精、清酒、水果",
+      "note": "DLC2 旧地狱&地灵殿（官方稀客）"
+    },
+    {
+      "seq": 55,
+      "char_id": "char_sanae_x1",
+      "game_name": "东风谷早苗 (Sanae Kochiya)",
+      "source": "东方沙盒_东方风神录DLC.pck",
+      "mystia_name": "东风谷早苗",
+      "status": "已匹配",
+      "likes_drinks": "无酒精、低酒精、清酒、直饮、水果、甘、苦、气泡、现代",
+      "note": "DLC1 魔法森林&妖怪之山（官方稀客）"
+    },
+    {
+      "seq": 56,
+      "char_id": "char_satori_th11",
+      "game_name": "古明地觉 (Satori Komeiji)",
+      "source": "地灵殿dlc入口与地图丢失修复.pck",
+      "mystia_name": "古明地觉",
+      "status": "已匹配",
+      "likes_drinks": "无酒精、苦、气泡、提神",
+      "note": "DLC2 旧地狱&地灵殿（官方稀客）"
+    },
+    {
+      "seq": 57,
+      "char_id": "char_shizuha_th10",
+      "game_name": "秋静叶 (Aki Shizuha)",
+      "source": "东方沙盒_东方风神录DLC.pck",
+      "mystia_name": "秋静叶",
+      "status": "已匹配",
+      "likes_drinks": "可加热、清酒、辛、苦",
+      "note": "MetaMystia MOD（社区MOD稀客）"
+    },
+    {
+      "seq": 58,
+      "char_id": "char_suwako_th10",
+      "game_name": "泄矢诹访子 (Moriya Suwako)",
+      "source": "东方沙盒_东方风神录DLC.pck",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "低酒精、清酒、甘、古典",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 59,
+      "char_id": "char_th16_aunn",
+      "game_name": "高丽野阿吽 (Aunn Komano)",
+      "source": "东方天空璋.pck",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、可加热、甘",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 60,
+      "char_id": "char_th16_eternity",
+      "game_name": "爱塔妮缇·拉尔瓦 (Eternity Larva)",
+      "source": "东方天空璋.pck",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、水果、甘、气泡",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 61,
+      "char_id": "char_th16_mai",
+      "game_name": "丁礼田舞 (Mai Teireida)",
+      "source": "东方天空璋.pck",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、低酒精、气泡、甘、提神",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 62,
+      "char_id": "char_th16_narumi",
+      "game_name": "矢田寺成美 (Narumi Yatadera)",
+      "source": "东方天空璋.pck",
+      "mystia_name": "矢田寺成美",
+      "status": "已匹配",
+      "likes_drinks": "低酒精、中酒精、可加冰、直饮、古典",
+      "note": "DLC1 魔法森林&妖怪之山（官方稀客）"
+    },
+    {
+      "seq": 63,
+      "char_id": "char_th16_nemuno",
+      "game_name": "坂田合欢 (Nemuno Sakata)",
+      "source": "东方天空璋.pck",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "中酒精、高酒精、烧酒、直饮、辛",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 64,
+      "char_id": "char_th16_okina",
+      "game_name": "摩多罗隐岐奈 (Okina Matara)",
+      "source": "东方天空璋.pck",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "高酒精、清酒、古典、直饮、甘",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 65,
+      "char_id": "char_th16_satono",
+      "game_name": "尔子田里乃 (Satono Nishida)",
+      "source": "东方天空璋.pck",
+      "mystia_name": "",
+      "status": "已补全(按夜雀词表)",
+      "likes_drinks": "无酒精、低酒精、可加热、提神、苦",
+      "note": "夜雀食堂未收录；已按游戏角色卡与夜雀标准词表补全口味与饮品"
+    },
+    {
+      "seq": 66,
+      "char_id": "char_u4xul0",
+      "game_name": "森近霖之助 (Rinnosuke Morichika)",
+      "source": "朱鹭子MOD.pck",
+      "mystia_name": "",
+      "status": "空壳占位卡(屏蔽)",
+      "likes_drinks": "",
+      "note": "朱鹭子MOD.pck 夹带的未填写性格空壳卡，与原版角色冲突，导演端已屏蔽"
+    },
+    {
+      "seq": 67,
+      "char_id": "char_utsuho_th11",
+      "game_name": "灵乌路空 (Utsuho Reiuji)",
+      "source": "地灵殿dlc入口与地图丢失修复.pck",
+      "mystia_name": "灵乌路空",
+      "status": "已匹配",
+      "likes_drinks": "中酒精、可加热、鸡尾酒",
+      "note": "DLC2 旧地狱&地灵殿（官方稀客）"
+    },
+    {
+      "seq": 68,
+      "char_id": "char_yamame_th11",
+      "game_name": "黑谷山女 (Yamame Kurodani)",
+      "source": "地灵殿dlc入口与地图丢失修复.pck",
+      "mystia_name": "黑谷山女",
+      "status": "已匹配",
+      "likes_drinks": "低酒精、中酒精、啤酒、甘",
+      "note": "DLC2 旧地狱&地灵殿（官方稀客）"
+    },
+    {
+      "seq": 69,
+      "char_id": "char_yuugi_th11",
+      "game_name": "星熊勇仪 (Yuugi Hoshiguma)",
+      "source": "地灵殿dlc入口与地图丢失修复.pck",
+      "mystia_name": "星熊勇仪",
+      "status": "已匹配",
+      "likes_drinks": "高酒精、清酒、啤酒、古典",
+      "note": "DLC2 旧地狱&地灵殿（官方稀客）"
+    }
+  ],
+  "custom_supplemented_guests": [
+    {
+      "char_id": "char_eiki_th09",
+      "name": "四季映姬",
+      "source": "原版",
+      "likes_food": [
+        "素",
+        "清淡",
+        "和风",
+        "文化底蕴",
+        "小巧",
+        "家常"
+      ],
+      "dislikes_food": [
+        "重油",
+        "猎奇",
+        "昂贵"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "可加热",
+        "古典",
+        "苦"
+      ],
+      "price_min": 300,
+      "price_max": 500
+    },
+    {
+      "char_id": "char_komachi_th09",
+      "name": "小野塚小町",
+      "source": "原版",
+      "likes_food": [
+        "烧烤",
+        "肉",
+        "下酒",
+        "饱腹",
+        "家常",
+        "实惠"
+      ],
+      "dislikes_food": [
+        "小巧",
+        "清淡"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "烧酒",
+        "啤酒",
+        "直饮"
+      ],
+      "price_min": 200,
+      "price_max": 400
+    },
+    {
+      "char_id": "char_letty_th07",
+      "name": "蕾蒂·霍瓦特洛克",
+      "source": "原版",
+      "likes_food": [
+        "凉爽",
+        "甜",
+        "小巧",
+        "梦幻",
+        "清淡"
+      ],
+      "dislikes_food": [
+        "灼热",
+        "辣",
+        "烧烤"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "低酒精",
+        "可加冰",
+        "甘"
+      ],
+      "price_min": 300,
+      "price_max": 500
+    },
+    {
+      "char_id": "char_lily_th07",
+      "name": "莉莉霍瓦特",
+      "source": "原版",
+      "likes_food": [
+        "甜",
+        "果味",
+        "小巧",
+        "适合拍照",
+        "梦幻",
+        "素"
+      ],
+      "dislikes_food": [
+        "凉爽",
+        "猎奇",
+        "重油"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "水果",
+        "甘",
+        "气泡"
+      ],
+      "price_min": 400,
+      "price_max": 800
+    },
+    {
+      "char_id": "char_lunasa_th07",
+      "name": "露娜萨·普莉兹姆利巴",
+      "source": "原版",
+      "likes_food": [
+        "西式",
+        "清淡",
+        "文化底蕴",
+        "小巧",
+        "家常"
+      ],
+      "dislikes_food": [
+        "猎奇",
+        "辣",
+        "燃起来了"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "低酒精",
+        "可加热",
+        "苦",
+        "古典"
+      ],
+      "price_min": 300,
+      "price_max": 600
+    },
+    {
+      "char_id": "char_lyrica_th07",
+      "name": "莉莉卡·普莉兹姆利巴",
+      "source": "原版",
+      "likes_food": [
+        "西式",
+        "甜",
+        "实惠",
+        "小巧",
+        "适合拍照",
+        "不可思议"
+      ],
+      "dislikes_food": [
+        "昂贵",
+        "重油"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "鸡尾酒",
+        "气泡",
+        "现代",
+        "甘"
+      ],
+      "price_min": 200,
+      "price_max": 500
+    },
+    {
+      "char_id": "char_merlin_th07",
+      "name": "梅露兰·普莉兹姆利巴",
+      "source": "原版",
+      "likes_food": [
+        "西式",
+        "甜",
+        "燃起来了",
+        "大份",
+        "适合拍照",
+        "梦幻"
+      ],
+      "dislikes_food": [
+        "清淡",
+        "小巧"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "中酒精",
+        "气泡",
+        "水果",
+        "甘",
+        "提神"
+      ],
+      "price_min": 300,
+      "price_max": 600
+    },
+    {
+      "char_id": "char_mystia_th08",
+      "name": "米斯蒂娅·萝蕾拉",
+      "source": "原版",
+      "likes_food": [
+        "烧烤",
+        "水产",
+        "家常",
+        "实惠",
+        "下酒",
+        "招牌"
+      ],
+      "dislikes_food": [
+        "肉",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "中酒精",
+        "可加热",
+        "水果",
+        "甘"
+      ],
+      "price_min": 200,
+      "price_max": 400
+    },
+    {
+      "char_id": "char_sakuya_th06",
+      "name": "十六夜咲夜",
+      "source": "原版",
+      "likes_food": [
+        "西式",
+        "肉",
+        "高级",
+        "水产",
+        "中华",
+        "小巧"
+      ],
+      "dislikes_food": [
+        "灼热",
+        "重油"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "西洋酒",
+        "古典",
+        "提神"
+      ],
+      "price_min": 600,
+      "price_max": 1200
+    },
+    {
+      "char_id": "char_hina_th10",
+      "name": "键山雏",
+      "source": "东方沙盒_东方风神录DLC.pck",
+      "likes_food": [
+        "和风",
+        "家常",
+        "清淡",
+        "汤羹",
+        "素",
+        "实惠"
+      ],
+      "dislikes_food": [
+        "猎奇",
+        "灼热"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "可加热",
+        "甘",
+        "古典"
+      ],
+      "price_min": 150,
+      "price_max": 350
+    },
+    {
+      "char_id": "char_kanako_x1",
+      "name": "八坂神奈子",
+      "source": "东方沙盒_东方风神录DLC.pck",
+      "likes_food": [
+        "高级",
+        "传说",
+        "山珍",
+        "肉",
+        "下酒",
+        "和风",
+        "力量涌现"
+      ],
+      "dislikes_food": [
+        "实惠",
+        "小巧"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "清酒",
+        "烧酒",
+        "直饮",
+        "辛",
+        "古典"
+      ],
+      "price_min": 800,
+      "price_max": 1500
+    },
+    {
+      "char_id": "char_suwako_th10",
+      "name": "泄矢诹访子",
+      "source": "东方沙盒_东方风神录DLC.pck",
+      "likes_food": [
+        "家常",
+        "和风",
+        "实惠",
+        "特产",
+        "重油",
+        "甜"
+      ],
+      "dislikes_food": [
+        "昂贵",
+        "高级",
+        "水产"
+      ],
+      "likes_drinks": [
+        "低酒精",
+        "清酒",
+        "甘",
+        "古典"
+      ],
+      "price_min": 200,
+      "price_max": 400
+    },
+    {
+      "char_id": "char_kisume_th11",
+      "name": "琪斯美",
+      "source": "地灵殿dlc入口与地图丢失修复.pck",
+      "likes_food": [
+        "小巧",
+        "凉爽",
+        "清淡",
+        "素",
+        "菌类"
+      ],
+      "dislikes_food": [
+        "大份",
+        "灼热",
+        "燃起来了"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "可加冰",
+        "直饮"
+      ],
+      "price_min": 100,
+      "price_max": 250
+    },
+    {
+      "char_id": "char_kosuzu",
+      "name": "本居小铃",
+      "source": "东方沙盒_铃奈庵_小铃与阿求MOD.pck",
+      "likes_food": [
+        "甜",
+        "和风",
+        "小巧",
+        "文化底蕴",
+        "家常",
+        "不可思议"
+      ],
+      "dislikes_food": [
+        "重油",
+        "汤羹"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "低酒精",
+        "可加热",
+        "甘",
+        "水果"
+      ],
+      "price_min": 200,
+      "price_max": 400
+    },
+    {
+      "char_id": "char_renko",
+      "name": "宇佐见莲子",
+      "source": "东方沙盒_秘封俱乐部_莲子与梅莉MOD.pck",
+      "likes_food": [
+        "西式",
+        "家常",
+        "实惠",
+        "饱腹",
+        "不可思议"
+      ],
+      "dislikes_food": [
+        "昂贵",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "低酒精",
+        "苦",
+        "提神",
+        "现代"
+      ],
+      "price_min": 200,
+      "price_max": 400
+    },
+    {
+      "char_id": "char_merry",
+      "name": "玛艾露贝莉·赫恩（梅莉）",
+      "source": "东方沙盒_秘封俱乐部_莲子与梅莉MOD.pck",
+      "likes_food": [
+        "甜",
+        "西式",
+        "梦幻",
+        "汤羹",
+        "家常",
+        "适合拍照"
+      ],
+      "dislikes_food": [
+        "猎奇",
+        "辣",
+        "生"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "低酒精",
+        "可加热",
+        "水果",
+        "甘",
+        "现代"
+      ],
+      "price_min": 200,
+      "price_max": 400
+    },
+    {
+      "char_id": "char_n7k3uj",
+      "name": "朱鹭子",
+      "source": "朱鹭子MOD.pck",
+      "likes_food": [
+        "实惠",
+        "小巧",
+        "清淡",
+        "家常",
+        "文化底蕴"
+      ],
+      "dislikes_food": [
+        "昂贵",
+        "重油",
+        "烧烤"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "可加热",
+        "直饮",
+        "苦"
+      ],
+      "price_min": 100,
+      "price_max": 250
+    },
+    {
+      "char_id": "char_th16_aunn",
+      "name": "高丽野阿吽",
+      "source": "东方天空璋.pck",
+      "likes_food": [
+        "和风",
+        "家常",
+        "饱腹",
+        "肉",
+        "实惠"
+      ],
+      "dislikes_food": [
+        "猎奇",
+        "辣"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "可加热",
+        "甘"
+      ],
+      "price_min": 150,
+      "price_max": 300
+    },
+    {
+      "char_id": "char_th16_eternity",
+      "name": "爱塔妮缇·拉尔瓦",
+      "source": "东方天空璋.pck",
+      "likes_food": [
+        "甜",
+        "果味",
+        "小巧",
+        "梦幻",
+        "素",
+        "适合拍照"
+      ],
+      "dislikes_food": [
+        "凉爽",
+        "猎奇",
+        "辣"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "水果",
+        "甘",
+        "气泡"
+      ],
+      "price_min": 100,
+      "price_max": 250
+    },
+    {
+      "char_id": "char_th16_nemuno",
+      "name": "坂田合欢",
+      "source": "东方天空璋.pck",
+      "likes_food": [
+        "山珍",
+        "菌类",
+        "家常",
+        "饱腹",
+        "实惠",
+        "咸",
+        "烧烤"
+      ],
+      "dislikes_food": [
+        "西式",
+        "昂贵",
+        "小巧"
+      ],
+      "likes_drinks": [
+        "中酒精",
+        "高酒精",
+        "烧酒",
+        "直饮",
+        "辛"
+      ],
+      "price_min": 200,
+      "price_max": 400
+    },
+    {
+      "char_id": "char_th16_okina",
+      "name": "摩多罗隐岐奈",
+      "source": "东方天空璋.pck",
+      "likes_food": [
+        "传说",
+        "高级",
+        "和风",
+        "文化底蕴",
+        "不可思议",
+        "力量涌现"
+      ],
+      "dislikes_food": [
+        "实惠",
+        "家常"
+      ],
+      "likes_drinks": [
+        "高酒精",
+        "清酒",
+        "古典",
+        "直饮",
+        "甘"
+      ],
+      "price_min": 1000,
+      "price_max": 2000
+    },
+    {
+      "char_id": "char_th16_mai",
+      "name": "丁礼田舞",
+      "source": "东方天空璋.pck",
+      "likes_food": [
+        "肉",
+        "大份",
+        "甜",
+        "燃起来了",
+        "力量涌现"
+      ],
+      "dislikes_food": [
+        "清淡",
+        "素"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "低酒精",
+        "气泡",
+        "甘",
+        "提神"
+      ],
+      "price_min": 200,
+      "price_max": 450
+    },
+    {
+      "char_id": "char_th16_satono",
+      "name": "尔子田里乃",
+      "source": "东方天空璋.pck",
+      "likes_food": [
+        "和风",
+        "清淡",
+        "小巧",
+        "素",
+        "文化底蕴",
+        "甜"
+      ],
+      "dislikes_food": [
+        "重油",
+        "大份",
+        "猎奇"
+      ],
+      "likes_drinks": [
+        "无酒精",
+        "低酒精",
+        "可加热",
+        "提神",
+        "苦"
+      ],
+      "price_min": 200,
+      "price_max": 450
+    }
+  ]
+}

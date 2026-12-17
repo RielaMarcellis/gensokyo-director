@@ -1,0 +1,38 @@
+=== python tools/pack_pck.py --variant all ===
+dist/gensokyo_director.pck [full]: PCK v4, Godot 4.7.2, flags=2, file_base=112
+  mods/autoloads/GensokyoDirector.gd (43219 bytes)
+  mods/gensokyo_director/director_content.gd (11821 bytes)
+  mods/gensokyo_director/director_engine.gd (42416 bytes)
+  mods/gensokyo_director/director_ui.gd (41314 bytes)
+  mods/gensokyo_director/indoor_spots_v1_1.gd (3656 bytes)
+  mods/gensokyo_director/notes.gd (12722 bytes)
+  mods/gensokyo_director/store.gd (43886 bytes)
+  mods/gensokyo_director/taste_bridge.gd (9433 bytes)
+  mods/gensokyo_director/taste_fallback_db.gd (26038 bytes)
+  mods/gensokyo_director/world.gd (24539 bytes)
+  modmeta/mod.json (646 bytes)
+  mods/gensokyo_director/defaults/gensokyo_director_characters.json (19087 bytes)
+  mods/gensokyo_director/defaults/gensokyo_director_events.json (17077 bytes)
+Verified [full]: 13 entries, 297030 bytes, privacy_hits=0, extra_entries=0
+SHA256 [full] 8ea0ff9188e1ff29dbeb641e59682a24873a9ef4a2e6e3331d6b6353e3f0c8c5
+dist/gensokyo_director_lite.pck [lite]: PCK v4, Godot 4.7.2, flags=2, file_base=112
+  mods/autoloads/GensokyoDirector.gd (43219 bytes)
+  mods/gensokyo_director/director_content.gd (11821 bytes)
+  mods/gensokyo_director/director_engine.gd (42416 bytes)
+  mods/gensokyo_director/director_ui.gd (41314 bytes)
+  mods/gensokyo_director/indoor_spots_v1_1.gd (3656 bytes)
+  mods/gensokyo_director/notes.gd (12722 bytes)
+  mods/gensokyo_director/store.gd (43886 bytes)
+  mods/gensokyo_director/taste_bridge.gd (9433 bytes)
+  mods/gensokyo_director/taste_fallback_db.gd (26038 bytes)
+  mods/gensokyo_director/world.gd (24539 bytes)
+  modmeta/mod.json (642 bytes)
+Verified [lite]: 11 entries, 260650 bytes, privacy_hits=0, extra_entries=0
+SHA256 [lite] c020afac8e64a188261131f43e808f912bc7a3a3344fd72223f41576cd28fd8e
+EXIT=0
+
+=== public_vanilla_pack.zip（pack_pck.py 不生成 zip；由当前公开双表按 v1.2.2 同法确定性生成） ===
+entry=gensokyo_director_characters.json bytes=19087 sha256=966c20f5ba413911992468a529be65843cd671509f005d7de4a37d3ebcf41335 date_time=(2026, 12, 15, 0, 0, 0)
+entry=gensokyo_director_events.json bytes=17077 sha256=3cce695117f0ebfb29bb1587d9bce2c9ec0de869b2020c2021a9ead3aa683f39 date_time=(2026, 12, 15, 0, 0, 0)
+target=dist/public_vanilla_pack.zip bytes=9015 sha256=770b7f0518a2b544d02c2e4c28d3f85fb4704e89c73243ee84fdd7b700a5ad83
+EXIT=0

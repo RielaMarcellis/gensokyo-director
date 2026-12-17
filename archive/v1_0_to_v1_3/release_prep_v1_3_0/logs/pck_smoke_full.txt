@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+【幻想乡动势】已接入绘卷总线 2.0
+PCK smoke [full]: pack-only UI mount, bus, GS arrival, PB note, move cleanup, JSON and unload; 26 checks, 0 failures
+EXIT=0

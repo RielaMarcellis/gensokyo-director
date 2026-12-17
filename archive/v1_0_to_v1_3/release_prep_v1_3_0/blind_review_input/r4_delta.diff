@@ -1,0 +1,994 @@
+diff --git a/LOG.md b/LOG.md
+index 2214d77..b06c0d9 100644
+--- a/LOG.md
++++ b/LOG.md
+@@ -2,6 +2,7 @@
+ 
+ | 日期 | 里程碑 | 状态 |
+ | :--- | :--- | :--- |
++| 2026-12-14 | v1.3-unified-r4 Step 2–4：闭塞节点倍率/分桶封顶、原著白名单、`exempt_nodes` 与全量离线验收（L3） | 待本人核验 |
+ | 2026-12-14 | v1.3-unified-r3 盲审返工：immersion 总开关、pending 档位、歇息误判、cluster 覆盖与留证补齐（L3） | 待本人核验 |
+ | 2026-12-14 | v1.3-unified-r3 Step 2–4 核心重构、全量离线验证与统计底线（L3） | 待本人核验 |
+ | 2026-12-13 | v1.2.2 单 `.pck` 一键满血版 / 纯净轻量版双版本构建、首次启动自释放与边界修复（L2） | 本地验收通过；待推送确认 |
+@@ -20,6 +21,27 @@
+ | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
+ | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+ 
++## 2026-12-14 | v1.3-unified-r4 Step 2–4：闭塞节点倍率/分桶封顶、原著白名单、`exempt_nodes` 与全量离线验收（L3）
++
++**本人批准：待本人核验。**
++
++- 规格基线：`SPEC_v1_3.md`（`v1.3-unified-r4`，唯一真源）；对照参考镜像 `tools/gensokyo_director_card_tester_v13.py` 逐项核实并同步本地 `tools/gensokyo_director_card_tester.py`。
++- 核心实现：
++  1. `store.gd`：48 节点表补齐 7 处锁定配置（`thwiki_aqshouse` / `hieda_residence` 的 `local_mult: 2.6`、`traveler_cap: 0.30`；`bamboo_forest_of_the_lost` `traveler_cap: 0.25`；`eientei` / `hakugyokurou` `traveler_cap: 0.15`；`kasen_palace` / `chireiden` / `scarlet_devil_mansion_interior` 的 `visitor_mode: "whitelist"` 与 SPEC 原著白名单）；`immersion` 新增 `secluded_local_mult: 2.3`、`secluded_invited_cap: 0.30`、`secluded_traveler_cap: 0.20`、`local_exempt_penalty_tags: ["宅居"]`；`_coerce_nodes` / `_coerce_immersion` 按范围逐键校验并回退非法值。
++  2. `director_engine.gd`：`node_profile()` 读取/钳位新字段；`presence_of()` 在 `traveler` 通道执行 `whitelist` 白名单拦截；`modified_weight()` 支持按 `local_exempt_penalty_tags` 跳过扣分型修正；`build_pool()` 对 `local` 绕过偏远区衰减、按 `local_mult` 加权、对 `exempt_nodes` 命中者视同 `local` 豁免惩罚标签，并在闭塞节点汇总阶段执行 `invited_cap` / `traveler_cap` 分桶封顶。
++  3. 与参考镜像的基线兼容修正：参考镜像将 `scene_mult` 提前到生面孔封顶之前且对全部节点豁免 `local` 的生面孔封顶，会打破锁定的 v1.2 117/119 基线（极端空池、自家主卧与 2 条内置自测新增 FAIL）。按 SPEC §4「零新增 FAIL」与底层权重口径，保留 v1.2 生面孔封顶顺序（`pre_scene` 口径不变），并仅在 `node.access == "secluded"` 下将 `local` 排除出生面孔封顶，使 `tools/v1_3_stats.py` 六处秘境触发率降幅全部 < 5 个百分点；`tools/gensokyo_director_card_tester.py` 与引擎保持同一实现。
++  4. `director_content.gd` / `world.gd`：角色白名单新增可选 `exempt_nodes`（节点 ID 字符串数组，非法整条剔除）；`world.social()` 向候选角色透传 `exempt_nodes`。
++  5. 数据文件：`mods/gensokyo_director/defaults/gensokyo_director_characters.json` 与 `research/gensokyo_director_characters_v1.1_public.json` 为 `char_yukari_th07` 增加 `"exempt_nodes": ["hakugyokurou"]`；本地个人角色表同步（`research/_local_v1_1/` 按约定忽略不入库）。事件卡 `defaults/gensokyo_director_events.json` 与公开/个人卡表已具备 r4 要求的 `encounter` / `outdoor_only` / 场外地点与文案，本轮无需再改。
++  6. `tools/gensokyo_director_card_tester.py`：同步 r4 节点默认值、`immersion` 新键、`modified_weight` 惩罚豁免、`node_profile` 新字段、`presence_of` 白名单、`local` 远程衰减绕过与 `local_mult`、`exempt_nodes` 惩罚豁免、闭塞分桶封顶；`CHAR_KEYS` / `validate_characters` / `build_people` 支持 `exempt_nodes`。
++  7. `tests/v1_3_r1_r9.gd`：新增 R11（r4 节点表锁定值、`immersion` 默认键、配置校验回退、`exempt_nodes` 白名单与透传、白名单拦截、`local_mult`、`exempt_nodes` 惩罚豁免、分桶封顶、本地绕过远程衰减、开放/闭塞节点生面孔封顶口径）；先落测试实测 `11 groups, 113 checks, 26 failures` 红灯，落地后 `11 groups, 115 checks, 0 failures`。
++- 全量验证（最终代码字节，日志见 `research/_local_refs/v1_3_r4_step2_4_20261214/`）：
++  - Godot 4.7.2 `--headless` 14 套共 `13,556` 项断言 `0` 失败：batch_a_content 60、batch_a_world 106、phase1 406、phase2 196、phase3_backend 376、phase3_ui 83、sim_1000 10,515、v1_2_ux_fix 155、v1_2_phase3 63、v1_2_2_oneclick 28、module7 1,190、batch_b_notes 42、batch_b_state 221、v1_3_r1_r9 115；另 `batch_a_content -- --personal` 90/90、`pytest tests/test_sim_turns.py tests/test_pack_pck.py` 6/6。
++  - `gensokyo_director_card_tester.py --engine --store --taste-db --selftest --days 1000`：引擎常量与 `store.gd` 同步均 `[通过]`，37/37 角色与 22/22 公开卡有效，内置自测 `32/32` 全过，硬指标 `117/119`；仅既有 2 条探索型 high 档 `1.781` / `1.725`（期望 2~2.8，旧验收线未改）FAIL，无新增 FAIL，退出码 `2`；`defaults/` 双表快速校验同为 32/32 自测通过。
++  - `python tools/v1_3_stats.py`：`STATS_FAILED=[]`（退出码 0）；6 处秘境触发率降幅 `3.85 / 0.63 / 4.22 / 3.18 / 2.95 / 3.22` 个百分点（均 < 5），本地 + 熟人占比 `96.7% / 97.9% / 92.1% / 90.3% / 94.9% / 92.3%`（均 ≥ 55%），三处单居民点屋主 `owner_first=true`，全图昼夜可达 `66/66`，带冷却连续同人最大 `1`。
++- 改动范围（`git diff --name-only` 相对 `82eaab5`，单一提交含本 `LOG.md`）：`mods/gensokyo_director/defaults/gensokyo_director_characters.json`、`mods/gensokyo_director/director_content.gd`、`mods/gensokyo_director/director_engine.gd`、`mods/gensokyo_director/store.gd`、`mods/gensokyo_director/world.gd`、`research/gensokyo_director_characters_v1.1_public.json`、`tests/v1_3_r1_r9.gd`、`tools/gensokyo_director_card_tester.py`、`LOG.md`。
++- 交付边界：未打包 `.pck`、未手动上传云盘、未改动 `director_ui.gd`、`README.md` 与工作区原有未跟踪 `research/` 文件。
++- 原始日志：`research/_local_refs/v1_3_r4_step2_4_20261214/`（`step2_r11_red.log`、`r11_after.log`、`godot_suite_r4.log`、`card_tester_selftest_1000.log`、`card_tester_defaults_quick.log`、`stats_3seeds_2000.log`；本地忽略目录，仅留档不入库）。
++
+ ## 2026-12-14 | v1.3-unified-r3 盲审返工：immersion 总开关、pending 档位、歇息误判、cluster 覆盖与留证补齐（L3）
+ 
+ **本人批准：待本人核验。**
+diff --git a/mods/gensokyo_director/defaults/gensokyo_director_characters.json b/mods/gensokyo_director/defaults/gensokyo_director_characters.json
+index 55436a5..f13a556 100644
+--- a/mods/gensokyo_director/defaults/gensokyo_director_characters.json
++++ b/mods/gensokyo_director/defaults/gensokyo_director_characters.json
+@@ -443,6 +443,9 @@
+         "猎奇"
+       ],
+       "trait_stay_mult": 1.0,
++      "exempt_nodes": [
++        "hakugyokurou"
++      ],
+       "close_to": [
+         "char_ran_th07",
+         "char_yuyuko_th07",
+diff --git a/mods/gensokyo_director/director_content.gd b/mods/gensokyo_director/director_content.gd
+index 1b60b80..7637611 100644
+--- a/mods/gensokyo_director/director_content.gd
++++ b/mods/gensokyo_director/director_content.gd
+@@ -234,10 +234,12 @@ static func characters(doc: Variant) -> Dictionary:
+ 	var valid := {}
+ 	for cid: Variant in doc.characters:
+ 		var ex: Variant = doc.characters[cid]
+-		if not identifier(cid) or not ex is Dictionary or not _only(ex, ["tags", "trait_stay_mult", "enabled", "gender", "close_to", "agenda", "power_tier"]) or not _strings(ex.get("tags", [])):
++		if not identifier(cid) or not ex is Dictionary or not _only(ex, ["tags", "trait_stay_mult", "enabled", "gender", "close_to", "agenda", "power_tier", "exempt_nodes"]) or not _strings(ex.get("tags", [])):
+ 			continue
+ 		if not ex.get("enabled", true) is bool or ex.get("gender", "female") not in ["male", "female"] or not _strings(ex.get("close_to", []), true) or not _strings(ex.get("agenda", [])):
+ 			continue
++		if not _strings(ex.get("exempt_nodes", []), true):
++			continue
+ 		if ex.has("power_tier") and not _valid_power_tier(ex.power_tier):
+ 			continue
+ 		if ex.get("agenda", []).any(func(item: String) -> bool: return item.length() > 30):
+diff --git a/mods/gensokyo_director/director_engine.gd b/mods/gensokyo_director/director_engine.gd
+index 6e7ff6c..d2fa9ff 100644
+--- a/mods/gensokyo_director/director_engine.gd
++++ b/mods/gensokyo_director/director_engine.gd
+@@ -187,11 +187,17 @@ static func hook_bonuses(hooks: Variant, people: Dictionary) -> Dictionary:
+ 			scores[cid] = mini(8, int(scores.get(cid, 0)) + 4)
+ 	return scores
+ 
+-static func modified_weight(base_value: float, modifiers: Array, tags: Array) -> float:
++static func modified_weight(base_value: float, modifiers: Array, tags: Array, exempt_penalty_tags: Array = []) -> float:
+ 	var w := base_value
+ 	for m: Dictionary in modifiers:
+-		if m.has("if_tag") and m.if_tag not in tags:
++		var tag: Variant = m.get("if_tag")
++		if tag is String and not tag.is_empty() and tag not in tags:
+ 			continue
++		if tag is String and not tag.is_empty() and tag in exempt_penalty_tags:
++			var op := _s(m.get("op"))
++			var val := float(m.val) if _num(m.get("val")) else 0.0
++			if (op == "add" and val < 0.0) or (op != "add" and val < 1.0):
++				continue
+ 		if m.op == "add":
+ 			w += m.val
+ 		elif m.val == 0:
+@@ -285,6 +291,16 @@ static func node_profile(s: Dictionary, node_id: String) -> Dictionary:
+ 		out.home_group = raw.get("home_group")
+ 	if raw.get("residents") is Array:
+ 		out.residents = raw.get("residents")
++	if _s(raw.get("visitor_mode")) in ["prob", "whitelist"]:
++		out.visitor_mode = _s(raw.get("visitor_mode"))
++	if raw.get("allowed_visitors") is Array:
++		out.allowed_visitors = raw.get("allowed_visitors")
++	if _num(raw.get("local_mult")):
++		out.local_mult = clampf(float(raw.get("local_mult")), 1.0, 5.0)
++	if _num(raw.get("invited_cap")):
++		out.invited_cap = clampf(float(raw.get("invited_cap")), 0.0, 0.95)
++	if _num(raw.get("traveler_cap")):
++		out.traveler_cap = clampf(float(raw.get("traveler_cap")), 0.0, 0.95)
+ 	return out
+ 
+ ## 原生/覆写 power_tier 归一：整数或 `T{0..5}` 文本；缺失或非法返回 pending。
+@@ -408,6 +424,8 @@ static func presence_of(cid: String, p: Dictionary, s: Dictionary) -> String:
+ 	var lore: Variant = _dict(_dict(s.get("remote")).get("lore_mobility_floor")).get(cid, 0)
+ 	if (tier > int(node.get("max_tier", 5)) and not (_num(lore) and float(lore) >= 1.0)) or night:
+ 		return "inaccessible"
++	if _s(node.get("visitor_mode")) == "whitelist" and cid not in _list(node.get("allowed_visitors")):
++		return "inaccessible"
+ 	return "traveler"
+ 
+ ## 他人私室的房主社交圈：仅房主与角色的双向 close_to（不含单向、不含同 bind_node）。
+@@ -701,6 +719,8 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
+ 			var tier := char_tier_of(p, s)
+ 			var night := night_blocked(s, p, tier)
+ 			var far := remote_info(cid, p, remote)
++			if immersive and presence == "local":
++				far = {"remote": false, "mult": 1.0, "cluster": ""}
+ 			if far.remote and s.total < remote_until:
+ 				_skip(skipped, "remote_cooldown")
+ 				continue
+@@ -717,11 +737,20 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
+ 			var w: float = card.base_weight
+ 			if not cid.is_empty():
+ 				w *= lerpf(options.familiarity_floor, 1.0, f) * (1.0 + 0.5 * clampf(a / 100.0, -1.0, 1.0))
+-			w = modified_weight(w + hooks.get(cid, 0), card.weight_modifiers, p.get("tags", [])) * decay
++			var in_char_exempt: bool = _s(s.get("location")) in _list(p.get("exempt_nodes"))
++			var exempt_tags: Array = []
++			if immersive and (presence == "local" or in_char_exempt):
++				var raw_exempt: Variant = immersion.get("local_exempt_penalty_tags", ["宅居"])
++				exempt_tags = _list(raw_exempt) if raw_exempt is Array and not raw_exempt.is_empty() else ["宅居"]
++			w = modified_weight(w + hooks.get(cid, 0), card.weight_modifiers, p.get("tags", []), exempt_tags) * decay
+ 			var roaming: bool = not cid.is_empty() and roam.get(cid, false) == true
+ 			if roaming:
+ 				w *= ROAM_MULT
+-			w *= float(far.mult) * traveler_mult
++			var lm_v: Variant = node.get("local_mult", immersion.get("secluded_local_mult", 2.3))
++			var local_mult := 1.0
++			if immersive and _s(node.get("access")) == "secluded" and presence == "local" and _num(lm_v):
++				local_mult = clampf(float(lm_v), 1.0, 5.0)
++			w *= float(far.mult) * traveler_mult * local_mult
+ 			var wm := world_mult(card, cid, world)
+ 			w *= wm * taste_suppress(card, a, world)
+ 			if w <= 0.0:
+@@ -738,6 +767,7 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
+ 	var known := 0.0
+ 	var strangers := 0.0
+ 	var rows: Array[Dictionary] = []
++	var secluded_on: bool = immersive and _s(node.get("access")) == "secluded"
+ 	for row: Dictionary in candidates:
+ 		if row.card.salience < highest - DELTA:
+ 			_skip(skipped, "salience")
+@@ -746,7 +776,8 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
+ 		if row.group == "known":
+ 			known += row.weight
+ 		elif row.group == "stranger":
+-			strangers += row.weight
++			if not (secluded_on and _s(row.get("presence")) == "local"):
++				strangers += row.weight
+ 	var floor_w := floor_weight(options)
+ 	var bonus := early_bonus(people, scene)
+ 	var cap := maxf(options.stranger_cap, 0.0) + bonus
+@@ -755,10 +786,10 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
+ 	var active := 0.0
+ 	var offstage := 0.0
+ 	for row: Dictionary in rows:
+-		if row.group == "stranger":
++		if row.group == "stranger" and not (secluded_on and _s(row.get("presence")) == "local"):
+ 			row.weight *= scale
+ 		row["pre_scene"] = row.weight
+-		row.weight *= row.scene_mult
++		row.weight *= float(row.scene_mult)
+ 		active += row.weight
+ 		if row.group == "offstage":
+ 			offstage += row.weight
+@@ -776,6 +807,48 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
+ 			for row: Dictionary in rows:
+ 				if row.remote:
+ 					row.weight *= remote_scale
++	# v1.3-r4 闭塞节点分桶封顶：invited / traveler 相对 local 与空签封顶，防止人数稀释本地与熟人。
++	if secluded_on:
++		var ic_v: Variant = node.get("invited_cap", immersion.get("secluded_invited_cap", 0.30))
++		var icap: float = clampf(float(ic_v), 0.0, 0.95) if _num(ic_v) else 0.30
++		var local_w := 0.0
++		var inv_w := 0.0
++		for row: Dictionary in rows:
++			if _s(row.get("cid")) == "":
++				continue
++			var pres := _s(row.get("presence"))
++			if pres == "local":
++				local_w += row.weight
++			elif pres == "invited":
++				inv_w += row.weight
++		if local_w > 0.0 and inv_w > 0.0 and icap < 1.0:
++			var max_inv_w: float = (icap / (1.0 - icap)) * local_w
++			if inv_w > max_inv_w:
++				var iscale: float = max_inv_w / inv_w
++				active -= inv_w * (1.0 - iscale)
++				for row: Dictionary in rows:
++					if _s(row.get("cid")) != "" and _s(row.get("presence")) == "invited":
++						row.weight *= iscale
++		var tc_v: Variant = node.get("traveler_cap", immersion.get("secluded_traveler_cap", 0.20))
++		var tcap: float = clampf(float(tc_v), 0.0, 0.95) if _num(tc_v) else 0.20
++		var trav_w := 0.0
++		var non_trav_w := 0.0
++		for row: Dictionary in rows:
++			if _s(row.get("cid")) == "":
++				continue
++			if _s(row.get("presence")) == "traveler":
++				trav_w += row.weight
++			else:
++				non_trav_w += row.weight
++		if trav_w > 0.0:
++			var ref := maxf(non_trav_w, floor_w)
++			var max_trav_w: float = ((tcap / (1.0 - tcap)) * ref) if tcap < 1.0 else trav_w
++			if trav_w > max_trav_w:
++				var tscale: float = max_trav_w / trav_w
++				active -= trav_w * (1.0 - tscale)
++				for row: Dictionary in rows:
++					if _s(row.get("cid")) != "" and _s(row.get("presence")) == "traveler":
++						row.weight *= tscale
+ 	var gate: float = gate_mult(_s(s.get("frequency")))
+ 	var p_roll: float = roll_chance(options.idle_share, mults.quiet, gate)
+ 	# idle / idle_only 保留 v1.0 键名供日志与旧调用方读取；idle 现在等于固定空签 W_floor。
+diff --git a/mods/gensokyo_director/store.gd b/mods/gensokyo_director/store.gd
+index c226b22..67b596a 100644
+--- a/mods/gensokyo_director/store.gd
++++ b/mods/gensokyo_director/store.gd
+@@ -28,8 +28,8 @@ const OPTION_DEFAULTS := {
+ 		"thwiki_suzunaan": {"access": "open", "max_tier": 5, "home_group": "village"},
+ 		"thwiki_nitunting": {"access": "open", "max_tier": 5, "home_group": "village"},
+ 		"thwiki_ryuujin": {"access": "open", "max_tier": 5, "home_group": "village"},
+-		"thwiki_aqshouse": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"]},
+-		"hieda_residence": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"]},
++		"thwiki_aqshouse": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"], "local_mult": 2.6, "traveler_cap": 0.30},
++		"hieda_residence": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"], "local_mult": 2.6, "traveler_cap": 0.30},
+ 		"hakurei_shrine": {"access": "open", "max_tier": 5},
+ 		"kourindou": {"access": "open", "max_tier": 5},
+ 		"misty_lake": {"access": "open", "max_tier": 5},
+@@ -42,7 +42,7 @@ const OPTION_DEFAULTS := {
+ 		"thwiki_setdownpool": {"access": "open", "max_tier": 3},
+ 		"old_hell_street": {"access": "open", "max_tier": 2, "cluster": "underworld"},
+ 		"thwiki_oldhell": {"access": "open", "max_tier": 2, "cluster": "underworld"},
+-		"bamboo_forest_of_the_lost": {"access": "secluded", "max_tier": 3},
++		"bamboo_forest_of_the_lost": {"access": "secluded", "max_tier": 3, "traveler_cap": 0.25},
+ 		"magic_forest": {"access": "secluded", "max_tier": 3},
+ 		"scarlet_devil_mansion_gate": {"access": "secluded", "max_tier": 3},
+ 		"youkai_mountain": {"access": "secluded", "max_tier": 3},
+@@ -53,18 +53,18 @@ const OPTION_DEFAULTS := {
+ 		"thwiki_valley": {"access": "secluded", "max_tier": 3},
+ 		"thwiki_temple_graveyard": {"access": "secluded", "max_tier": 3},
+ 		"underground_cave": {"access": "secluded", "max_tier": 3, "cluster": "underworld"},
+-		"eientei": {"access": "secluded", "max_tier": 2},
+-		"kasen_palace": {"access": "secluded", "max_tier": 2},
++		"eientei": {"access": "secluded", "max_tier": 2, "traveler_cap": 0.15},
++		"kasen_palace": {"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist", "allowed_visitors": ["char_komachi_th09", "char_reimu_th06"]},
+ 		"moriya_ex": {"access": "secluded", "max_tier": 2},
+-		"scarlet_devil_mansion_interior": {"access": "secluded", "max_tier": 2},
++		"scarlet_devil_mansion_interior": {"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist", "allowed_visitors": ["char_reimu_th06", "char_marisa_th06", "char_aya_th09", "char_alice_th07", "char_youmu_th07", "char_yuyuko_th07", "char_yukari_th07", "char_komachi_th09", "char_sanae_x1", "char_cirno_th06", "char_reisen_th08"]},
+ 		"sunflower_field": {"access": "secluded", "max_tier": 2},
+ 		"road_of_reconsideration": {"access": "secluded", "max_tier": 2},
+ 		"sanzu_river": {"access": "secluded", "max_tier": 2},
+-		"hakugyokurou": {"access": "secluded", "max_tier": 2},
++		"hakugyokurou": {"access": "secluded", "max_tier": 2, "traveler_cap": 0.15},
+ 		"mayohiga": {"access": "secluded", "max_tier": 2},
+ 		"thwiki_scripturehall": {"access": "secluded", "max_tier": 2},
+ 		"thwiki_user_9edd3ea7c129a41e": {"access": "secluded", "max_tier": 2},
+-		"chireiden": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
++		"chireiden": {"access": "secluded", "max_tier": 2, "cluster": "underworld", "visitor_mode": "whitelist", "allowed_visitors": ["char_reimu_th06", "char_marisa_th06"]},
+ 		"thwiki_chireipalace": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+ 		"thwiki_blowhole": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+ 		"thwiki_deep_road": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+@@ -78,6 +78,10 @@ const OPTION_DEFAULTS := {
+ 		"curfew_min_tier": 5,
+ 		"nocturnal_tag": "夜行",
+ 		"secluded_traveler_mult": 0.25,
++		"secluded_local_mult": 2.3,
++		"secluded_invited_cap": 0.30,
++		"secluded_traveler_cap": 0.20,
++		"local_exempt_penalty_tags": ["宅居"],
+ 		"hide_nonlocal_agenda": true,
+ 		"rest_spot_keywords": ["客房", "卧室", "私室", "寝殿"],
+ 		"rest_reason_keywords": ["歇息", "休息", "睡觉", "就寝"]
+@@ -548,6 +552,20 @@ static func _coerce_nodes(raw: Variant) -> Dictionary:
+ 			var residents: Variant = value.residents
+ 			if residents is Array and not residents.is_empty() and residents.all(func(x: Variant) -> bool: return x is String and Content.identifier(x)):
+ 				base.residents = residents.duplicate()
++		var mode: Variant = value.get("visitor_mode")
++		if mode is String and mode in ["prob", "whitelist"]:
++			base.visitor_mode = mode
++		if value.has("allowed_visitors"):
++			var visitors: Variant = value.allowed_visitors
++			if visitors is Array and visitors.all(func(x: Variant) -> bool: return x is String and Content.identifier(x)):
++				base.allowed_visitors = visitors.duplicate()
++		var local_mult: Variant = value.get("local_mult")
++		if Content.finite(local_mult) and float(local_mult) >= 1.0 and float(local_mult) <= 5.0:
++			base.local_mult = float(local_mult)
++		for cap_key: String in ["invited_cap", "traveler_cap"]:
++			var cap: Variant = value.get(cap_key)
++			if Content.finite(cap) and float(cap) >= 0.0 and float(cap) <= 0.95:
++				base[cap_key] = float(cap)
+ 		d[node] = base
+ 	return d
+ 
+@@ -579,6 +597,16 @@ static func _coerce_immersion(raw: Variant) -> Dictionary:
+ 	var mult: Variant = raw.get("secluded_traveler_mult")
+ 	if _in(mult, 0.0, 1.0):
+ 		d.secluded_traveler_mult = float(mult)
++	var local_mult: Variant = raw.get("secluded_local_mult")
++	if _in(local_mult, 1.0, 4.0):
++		d.secluded_local_mult = float(local_mult)
++	for cap_key: String in ["secluded_invited_cap", "secluded_traveler_cap"]:
++		var cap: Variant = raw.get(cap_key)
++		if _in(cap, 0.0, 0.6):
++			d[cap_key] = float(cap)
++	var exempt: Array = _keywords(raw.get("local_exempt_penalty_tags"))
++	if not exempt.is_empty():
++		d.local_exempt_penalty_tags = exempt
+ 	for key: String in ["rest_spot_keywords", "rest_reason_keywords"]:
+ 		var words: Array = _keywords(raw.get(key))
+ 		if not words.is_empty():
+diff --git a/mods/gensokyo_director/world.gd b/mods/gensokyo_director/world.gd
+index 2869ad9..7bc6500 100644
+--- a/mods/gensokyo_director/world.gd
++++ b/mods/gensokyo_director/world.gd
+@@ -295,6 +295,7 @@ static func social(gs: Node, db: Node, rules: Dictionary, immersion: Dictionary
+ 		people[cid] = {"name": display_name(cards[cid], cid), "known": cid in met or first.has(cid),
+ 			"enabled": ex.get("enabled", true), "gender": ex.get("gender", "female"), "close_to": ex.get("close_to", []).duplicate(),
+ 			"bind_node": bind_node if bind_node is String else "", "is_lover": partners.has(cid), "agenda": ex.get("agenda", []).duplicate(),
++			"exempt_nodes": ex.get("exempt_nodes", []).duplicate() if ex.get("exempt_nodes", []) is Array else [],
+ 			"affection": a, "memos": memories.size(), "deep": interactions.size() if interactions is Array else int(interactions > 0),
+ 			"tags": tags, "trait_mult": ex.get("trait_stay_mult", trait_mult), "power_tier": tier}
+ 	var sm := gs.get_node_or_null("/root/ScheduleManager") if gs.is_inside_tree() else null
+diff --git a/research/gensokyo_director_characters_v1.1_public.json b/research/gensokyo_director_characters_v1.1_public.json
+index 55436a5..f13a556 100644
+--- a/research/gensokyo_director_characters_v1.1_public.json
++++ b/research/gensokyo_director_characters_v1.1_public.json
+@@ -443,6 +443,9 @@
+         "猎奇"
+       ],
+       "trait_stay_mult": 1.0,
++      "exempt_nodes": [
++        "hakugyokurou"
++      ],
+       "close_to": [
+         "char_ran_th07",
+         "char_yuyuko_th07",
+diff --git a/tests/v1_3_r1_r9.gd b/tests/v1_3_r1_r9.gd
+index 17cfcad..99bdc66 100644
+--- a/tests/v1_3_r1_r9.gd
++++ b/tests/v1_3_r1_r9.gd
+@@ -1,5 +1,5 @@
+ extends SceneTree
+-## v1.3-unified-r3 Step 2：R1–R9 离线边界回归。先于实现落盘，R1/R2 必红。
++## v1.3-unified-r4 Step 2：R1–R11 离线边界回归。R11 先于 r4 实现落盘并复现失败。
+ ## 只使用合成快照与纯函数，不读写真实存档。
+ 
+ const Rules = preload("res://mods/gensokyo_director/director_engine.gd")
+@@ -57,11 +57,11 @@ func group(label: String) -> void:
+ 	groups += 1
+ 
+ func person(bind_node: String, tier: int, close_to: Array = [], known: bool = true,
+-		enabled: bool = true, lover: bool = false, tags: Array = []) -> Dictionary:
++		enabled: bool = true, lover: bool = false, tags: Array = [], exempt_nodes: Array = []) -> Dictionary:
+ 	return {"name": "测试角色", "known": known, "enabled": enabled, "gender": "female",
+ 		"close_to": close_to, "bind_node": bind_node, "is_lover": lover, "agenda": [],
+ 		"affection": 0, "memos": 0, "deep": 0, "tags": tags, "trait_mult": 1.0,
+-		"power_tier": tier}
++		"power_tier": tier, "exempt_nodes": exempt_nodes}
+ 
+ func card(id: String, encounter: String = "purposeful", when: Dictionary = {},
+ 		type: String = "visitor_arrival") -> Dictionary:
+@@ -70,22 +70,24 @@ func card(id: String, encounter: String = "purposeful", when: Dictionary = {},
+ 		"weight_modifiers": [], "appointment": false, "encounter": encounter,
+ 		"director_note": "{char_name}带着一件具体的东西找来。"}
+ 
+-func events(cards: Array) -> Dictionary:
++func events(cards: Array, floor_w: float = 40.0) -> Dictionary:
+ 	var pool: Dictionary = Content.POOL.duplicate(true)
+ 	pool["stranger_cap"] = 0.30
+-	pool["w_floor"] = 40.0
++	pool["w_floor"] = floor_w
+ 	pool["idle_share"] = 0.67
+ 	pool["familiarity_half"] = 5.0
+ 	pool["familiarity_floor"] = 0.30
+ 	return {"pool": pool, "cards": cards}
+ 
+ func node_profile(access: String = "open", max_tier: int = 5, home_group: String = "",
+-		residents: Array = []) -> Dictionary:
++		residents: Array = [], extra: Dictionary = {}) -> Dictionary:
+ 	var row := {"access": access, "max_tier": max_tier}
+ 	if not home_group.is_empty():
+ 		row["home_group"] = home_group
+ 	if not residents.is_empty():
+ 		row["residents"] = residents
++	for key: String in extra:
++		row[key] = extra[key]
+ 	return row
+ 
+ func snap(location: String, spot: String, indoor: String, scene: String, owner: String,
+@@ -110,7 +112,8 @@ func snap(location: String, spot: String, indoor: String, scene: String, owner:
+ func _immersion() -> Dictionary:
+ 	return {"enabled": true, "pending_power_tier": 5, "curfew_min_tier": 5,
+ 		"nocturnal_tag": "夜行", "secluded_traveler_mult": 0.25,
+-		"hide_nonlocal_agenda": true,
++		"secluded_local_mult": 2.3, "secluded_invited_cap": 0.30, "secluded_traveler_cap": 0.20,
++		"local_exempt_penalty_tags": ["宅居"], "hide_nonlocal_agenda": true,
+ 		"rest_spot_keywords": ["客房", "卧室", "私室", "寝殿"],
+ 		"rest_reason_keywords": ["歇息", "休息", "睡觉", "就寝"]}
+ 
+@@ -154,7 +157,8 @@ func run() -> void:
+ 	_r8()
+ 	_r9()
+ 	_r10()
+-	print("v1.3 R1-R10: %d groups, %d checks, %d failures" % [groups, checks, failures])
++	_r11()
++	print("v1.3 R1-R11: %d groups, %d checks, %d failures" % [groups, checks, failures])
+ 	quit(0 if failures == 0 else 1)
+ 
+ func _r1() -> void:
+@@ -505,3 +509,251 @@ func _r10() -> void:
+ 	check(str(opts2["nodes"]["eientei"].get("cluster", "")) == "underworld",
+ 		"R10 未给 cluster 时仍兼容旧 remote.regions")
+ 	group("R10 浸入感总开关、pending 档位、歇息误判与 cluster 兼容")
++
++func _r11() -> void:
++	var nodes: Dictionary = Store.OPTION_DEFAULTS.nodes
++	check(nodes.size() == 48, "R11 节点表仍为 48 个")
++	check(is_equal_approx(float(nodes.get("bamboo_forest_of_the_lost", {}).get("traveler_cap", -1.0)), 0.25),
++		"R11 迷途竹林 traveler_cap=0.25")
++	check(is_equal_approx(float(nodes.get("eientei", {}).get("traveler_cap", -1.0)), 0.15),
++		"R11 永远亭 traveler_cap=0.15")
++	check(is_equal_approx(float(nodes.get("hakugyokurou", {}).get("traveler_cap", -1.0)), 0.15),
++		"R11 白玉楼 traveler_cap=0.15")
++	for id: String in ["thwiki_aqshouse", "hieda_residence"]:
++		var row: Dictionary = nodes.get(id, {})
++		check(is_equal_approx(float(row.get("local_mult", -1.0)), 2.6)
++			and is_equal_approx(float(row.get("traveler_cap", -1.0)), 0.30),
++			"R11 " + id + " local_mult=2.6 且 traveler_cap=0.30")
++	check(nodes.get("kasen_palace", {}).get("visitor_mode", "") == "whitelist"
++		and nodes.get("kasen_palace", {}).get("allowed_visitors", []) == ["char_komachi_th09", "char_reimu_th06"],
++		"R11 华扇宫 whitelist 原著白名单")
++	check(nodes.get("chireiden", {}).get("visitor_mode", "") == "whitelist"
++		and nodes.get("chireiden", {}).get("allowed_visitors", []) == ["char_reimu_th06", "char_marisa_th06"],
++		"R11 地灵殿 whitelist 原著白名单")
++	check(nodes.get("scarlet_devil_mansion_interior", {}).get("visitor_mode", "") == "whitelist"
++		and nodes.get("scarlet_devil_mansion_interior", {}).get("allowed_visitors", []) == [
++			"char_reimu_th06", "char_marisa_th06", "char_aya_th09", "char_alice_th07", "char_youmu_th07",
++			"char_yuyuko_th07", "char_yukari_th07", "char_komachi_th09", "char_sanae_x1", "char_cirno_th06", "char_reisen_th08"],
++		"R11 红魔馆内部 whitelist 原著白名单")
++	var imm: Dictionary = Store.OPTION_DEFAULTS.immersion
++	check(is_equal_approx(float(imm.get("secluded_local_mult", -1.0)), 2.3)
++		and is_equal_approx(float(imm.get("secluded_invited_cap", -1.0)), 0.30)
++		and is_equal_approx(float(imm.get("secluded_traveler_cap", -1.0)), 0.20)
++		and imm.get("local_exempt_penalty_tags", []) == ["宅居"],
++		"R11 immersion 新增 r4 默认键")
++	var coerced: Dictionary = Store._coerce_nodes({"hieda_residence": {
++		"local_mult": 9.0, "traveler_cap": 0.2, "visitor_mode": "bogus", "allowed_visitors": ["char_reimu_th06"]}})
++	var ch: Dictionary = coerced.get("hieda_residence", {})
++	check(is_equal_approx(float(ch.get("local_mult", -1.0)), 2.6)
++		and is_equal_approx(float(ch.get("traveler_cap", -1.0)), 0.2)
++		and not ch.has("visitor_mode") and ch.get("allowed_visitors", []) == ["char_reimu_th06"],
++		"R11 _coerce_nodes 逐键校验新字段并回退非法值")
++	var custom: Dictionary = Store._coerce_nodes({"custom_node": {
++		"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist",
++		"allowed_visitors": ["char_reimu_th06"], "local_mult": 3.0, "invited_cap": 0.1, "traveler_cap": 0.2}})
++	var cu: Dictionary = custom.get("custom_node", {})
++	check(cu.get("visitor_mode", "") == "whitelist" and cu.get("allowed_visitors", []) == ["char_reimu_th06"]
++		and is_equal_approx(float(cu.get("local_mult", -1.0)), 3.0)
++		and is_equal_approx(float(cu.get("invited_cap", -1.0)), 0.1)
++		and is_equal_approx(float(cu.get("traveler_cap", -1.0)), 0.2),
++		"R11 _coerce_nodes 接受合法自定义 whitelist 与倍率/封顶")
++	var bad_custom: Dictionary = Store._coerce_nodes({"custom_bad": {
++		"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist",
++		"allowed_visitors": ["bad id"], "local_mult": 0.5, "invited_cap": 1.5, "traveler_cap": -1.0}})
++	var cb: Dictionary = bad_custom.get("custom_bad", {})
++	check(not cb.has("allowed_visitors") and not cb.has("local_mult")
++		and not cb.has("invited_cap") and not cb.has("traveler_cap"),
++		"R11 _coerce_nodes 丢弃非法白名单与越界倍率")
++	var imm_co: Dictionary = Store._coerce_immersion({
++		"secluded_local_mult": 4.5, "secluded_invited_cap": 0.2,
++		"secluded_traveler_cap": 0.7, "local_exempt_penalty_tags": ["宅居", "懒散"]})
++	check(is_equal_approx(float(imm_co.get("secluded_local_mult", -1.0)), 2.3)
++		and is_equal_approx(float(imm_co.get("secluded_invited_cap", -1.0)), 0.2)
++		and is_equal_approx(float(imm_co.get("secluded_traveler_cap", -1.0)), 0.20)
++		and imm_co.get("local_exempt_penalty_tags", []) == ["宅居", "懒散"],
++		"R11 _coerce_immersion 校验新键范围并回退")
++	check(is_equal_approx(float(Store._coerce_immersion({"secluded_local_mult": 3.5}).get("secluded_local_mult", -1.0)), 3.5),
++		"R11 _coerce_immersion 接受范围内 secluded_local_mult")
++
++	var parsed: Dictionary = Content.characters({"characters": {
++		"char_ok": {"exempt_nodes": ["hakugyokurou"]},
++		"char_bad_id": {"exempt_nodes": ["坏 id"]},
++		"char_bad_type": {"exempt_nodes": "hakugyokurou"},
++		"char_after": {"gender": "male"}}})
++	check(parsed.get("characters", {}).has("char_ok") and parsed.get("characters", {}).has("char_after")
++		and not parsed.get("characters", {}).has("char_bad_id")
++		and not parsed.get("characters", {}).has("char_bad_type"),
++		"R11 characters 白名单接收合法 exempt_nodes 并只剔除坏条目")
++
++	var wl_nodes := {
++		"kasen_palace": node_profile("secluded", 2, "", [], {"visitor_mode": "whitelist",
++			"allowed_visitors": ["char_komachi_th09", "char_reimu_th06"]}),
++		"chireiden": node_profile("secluded", 2, "", [], {"cluster": "underworld", "visitor_mode": "whitelist",
++			"allowed_visitors": ["char_reimu_th06", "char_marisa_th06"]}),
++		"hakurei_shrine": node_profile("open", 5),
++		"human_village": node_profile("open", 5, "village"),
++	}
++	var wl_people := {
++		"char_kasen": person("kasen_palace", 1),
++		"char_reimu_th06": person("hakurei_shrine", 0),
++		"char_outsider": person("human_village", 0),
++	}
++	var s_wl := snap("kasen_palace", "", "outdoor", "public", "", wl_people, wl_nodes, {}, {}, {}, 5, 600)
++	check(Rules.presence_of("char_outsider", wl_people.char_outsider, s_wl) == "inaccessible",
++		"R11 华扇宫白名单拦截非白名单 T0 外地人")
++	check(Rules.presence_of("char_reimu_th06", wl_people.char_reimu_th06, s_wl) == "traveler",
++		"R11 华扇宫放行原著白名单访客")
++	var p_wl: Dictionary = Rules.build_pool(s_wl, bucket(), events([card("motive_ask_help", "purposeful")]))
++	has_row(p_wl, "motive_ask_help", "char_kasen", "R11 华扇宫本地人放行")
++	has_row(p_wl, "motive_ask_help", "char_reimu_th06", "R11 华扇宫白名单访客进池")
++	no_row(p_wl, "motive_ask_help", "char_outsider", "R11 华扇宫非白名单拦截")
++	var p_wl2: Dictionary = Rules.build_pool(snap("chireiden", "", "outdoor", "public", "",
++		wl_people, wl_nodes, {}, {}, {}, 5, 600), bucket(), events([card("motive_ask_help", "purposeful")]))
++	no_row(p_wl2, "motive_ask_help", "char_outsider", "R11 地灵殿白名单拦截非白名单 T0 外地人")
++
++	var hm_nodes := {
++		"hieda_residence": node_profile("secluded", 5, "village", ["char_akyuu"],
++			{"local_mult": 2.6, "traveler_cap": 0.30}),
++		"bamboo_forest_of_the_lost": node_profile("secluded", 3, "", [], {"traveler_cap": 0.25}),
++	}
++	var s_hm := snap("hieda_residence", "", "outdoor", "public", "",
++		{"char_akyuu": person("suzunaan", 5)}, hm_nodes, {}, {}, {}, 5, 600)
++	var p_hm: Dictionary = Rules.build_pool(s_hm, bucket(), events([card("motive_ask_help", "purposeful")]))
++	var row_hm: Dictionary = has_row(p_hm, "motive_ask_help", "char_akyuu", "R11 稗田邸 residents 判 local 进池")
++	if not row_hm.is_empty():
++		check(row_hm.get("presence", "") == "local", "R11 稗田邸 residents 标 local")
++		check(is_equal_approx(float(row_hm.get("weight", 0.0)), 7.8),
++			"R11 稗田邸 local_mult=2.6 加权（10×0.3×2.6）")
++	var p_bam: Dictionary = Rules.build_pool(snap("bamboo_forest_of_the_lost", "", "outdoor", "public", "",
++		{"char_mokou_th06": person("bamboo_forest_of_the_lost", 2)}, hm_nodes, {}, {}, {}, 5, 600),
++		bucket(), events([card("motive_ask_help", "purposeful")]))
++	var row_bam: Dictionary = has_row(p_bam, "motive_ask_help", "char_mokou_th06", "R11 竹林本地人进池")
++	if not row_bam.is_empty():
++		check(is_equal_approx(float(row_bam.get("weight", 0.0)), 6.9),
++			"R11 竹林默认 secluded_local_mult=2.3 加权（10×0.3×2.3）")
++
++	var many_people := {"char_akyuu": person("suzunaan", 5)}
++	for i: int in 10:
++		many_people["char_trav_%d" % i] = person("human_village", 5)
++	var p_cap: Dictionary = Rules.build_pool(snap("hieda_residence", "", "outdoor", "public", "",
++		many_people, hm_nodes, {}, {}, {}, 5, 600), bucket(),
++		events([card("motive_ask_help", "purposeful")], 0.0))
++	var trav_total := 0.0
++	var local_total := 0.0
++	for row: Dictionary in p_cap.get("rows", []):
++		if row.get("card", {}).get("id", "") != "motive_ask_help":
++			continue
++		if row.get("presence", "") == "traveler":
++			trav_total += float(row.get("weight", 0.0))
++		elif row.get("presence", "") == "local":
++			local_total += float(row.get("weight", 0.0))
++	var trav_limit: float = (0.30 / 0.70) * local_total
++	check(trav_total > 0.0 and trav_total <= trav_limit + 0.0001,
++		"R11 稗田邸 traveler_cap=0.30 分桶封顶（%.4f ≤ %.4f）" % [trav_total, trav_limit])
++
++	var inv_people := {"char_akyuu": person("suzunaan", 5)}
++	var close_ids: Array = []
++	for i: int in 5:
++		var cid := "char_inv_%d" % i
++		close_ids.append(cid)
++		inv_people[cid] = person("human_village", 5, ["char_akyuu"])
++	inv_people["char_akyuu"] = person("suzunaan", 5, close_ids)
++	var p_inv: Dictionary = Rules.build_pool(snap("hieda_residence", "", "outdoor", "public", "",
++		inv_people, hm_nodes, {}, {}, {}, 5, 600), bucket(),
++		events([card("motive_ask_help", "purposeful")], 0.0))
++	var inv_total := 0.0
++	local_total = 0.0
++	for row: Dictionary in p_inv.get("rows", []):
++		if row.get("card", {}).get("id", "") != "motive_ask_help":
++			continue
++		if row.get("presence", "") == "invited":
++			inv_total += float(row.get("weight", 0.0))
++		elif row.get("presence", "") == "local":
++			local_total += float(row.get("weight", 0.0))
++	var inv_limit: float = (0.30 / 0.70) * local_total
++	check(inv_total > 0.0 and inv_total <= inv_limit + 0.0001,
++		"R11 稗田邸 invited_cap=0.30 分桶封顶（%.4f ≤ %.4f）" % [inv_total, inv_limit])
++
++	var ex_nodes := {
++		"hieda_residence": node_profile("secluded", 5, "village", ["char_akyuu"],
++			{"local_mult": 2.6, "traveler_cap": 0.30}),
++		"hakugyokurou": node_profile("secluded", 2, "", [], {"traveler_cap": 0.15}),
++		"eientei": node_profile("secluded", 2, "", [], {"traveler_cap": 0.15}),
++		"mayohiga": node_profile("secluded", 2),
++	}
++	var ex_people := {
++		"char_house_local": person("hieda_residence", 5, [], true, true, false, ["宅居"]),
++		"char_house_trav": person("human_village", 5, [], true, true, false, ["宅居"]),
++		"char_yukari_th07": person("mayohiga", 0, [], true, true, false, ["宅居"], ["hakugyokurou"]),
++		"char_akyuu": person("suzunaan", 5),
++	}
++	var ex_card := card("motive_ask_help", "purposeful")
++	ex_card.weight_modifiers = [{"if_tag": "宅居", "op": "factor", "val": 0.4}]
++	var p_ex: Dictionary = Rules.build_pool(snap("hieda_residence", "", "outdoor", "public", "",
++		ex_people, ex_nodes, {}, {}, {}, 5, 600), bucket(), events([ex_card]))
++	var row_hl: Dictionary = has_row(p_ex, "motive_ask_help", "char_house_local", "R11 宅居本地人进池")
++	if not row_hl.is_empty():
++		check(is_equal_approx(float(row_hl.get("weight", 0.0)), 7.8),
++			"R11 local 豁免宅居惩罚并吃 local_mult（10×0.3×2.6）")
++	var row_ht: Dictionary = has_row(p_ex, "motive_ask_help", "char_house_trav", "R11 宅居外地人进池")
++	if not row_ht.is_empty():
++		check(is_equal_approx(float(row_ht.get("weight", 0.0)), 0.3),
++			"R11 非 local 无 exempt_nodes 仍吃宅居惩罚（10×0.3×0.4×0.25）")
++	var p_ex2: Dictionary = Rules.build_pool(snap("hakugyokurou", "", "outdoor", "public", "",
++		ex_people, ex_nodes, {}, {}, {}, 5, 600), bucket(), events([ex_card]))
++	var row_yk: Dictionary = has_row(p_ex2, "motive_ask_help", "char_yukari_th07", "R11 紫在白玉楼进池")
++	if not row_yk.is_empty():
++		check(is_equal_approx(float(row_yk.get("weight", 0.0)), 0.75),
++			"R11 exempt_nodes 使外地人在指定节点视同 local 豁免宅居惩罚（10×0.3×0.25）")
++	var p_ex3: Dictionary = Rules.build_pool(snap("eientei", "", "outdoor", "public", "",
++		ex_people, ex_nodes, {}, {}, {}, 5, 600), bucket(), events([ex_card]))
++	var row_yk2: Dictionary = has_row(p_ex3, "motive_ask_help", "char_yukari_th07", "R11 紫在永远亭进池")
++	if not row_yk2.is_empty():
++		check(is_equal_approx(float(row_yk2.get("weight", 0.0)), 0.3),
++			"R11 非 exempt_nodes 节点仍吃宅居惩罚")
++
++	var remote_cfg := {"regions": {"eientei": "underworld"}, "visited_clusters": {},
++		"lore_mobility_floor": {}, "b_base": 0.35, "m_floor": 0.1, "tag_factors": {},
++		"f_tags_min": 0.5, "f_tags_max": 1.6, "cap_normal": 0.06, "cap_incident": 0.15, "related_mult": 1.5}
++	var p_rem: Dictionary = Rules.build_pool(snap("eientei", "", "outdoor", "public", "",
++		{"char_tewi_th08": person("eientei", 3, [], false, true, false, ["宅居"])},
++		{"eientei": node_profile("secluded", 2)}, {}, {}, {}, 5, 600, {"remote": remote_cfg}),
++		bucket(), events([card("motive_ask_help", "purposeful")]))
++	var row_rem: Dictionary = has_row(p_rem, "motive_ask_help", "char_tewi_th08", "R11 本地人绕过偏远区压权进池")
++	if not row_rem.is_empty():
++		check(row_rem.get("presence", "") == "local" and row_rem.get("remote", true) == false
++			and is_equal_approx(float(row_rem.get("explore", 0.0)), 1.0),
++			"R11 local 不受 remote 探索衰减")
++	var sc_ev := events([card("motive_ask_help", "purposeful")], 0.0)
++	sc_ev.pool["stranger_cap"] = 0.0
++	var p_sc: Dictionary = Rules.build_pool(snap("human_village", "", "outdoor", "public", "",
++		{"char_renko": person("human_village", 5, [], false)},
++		{"human_village": node_profile("open", 5, "village")}, {}, {}, {}, 5, 600),
++		bucket(), sc_ev)
++	var row_sc: Dictionary = has_row(p_sc, "motive_ask_help", "char_renko", "R11 开放节点本地生面孔仍进池")
++	if not row_sc.is_empty():
++		check(is_equal_approx(float(row_sc.get("weight", -1.0)), 0.0)
++			and is_equal_approx(float(p_sc.get("scale", -1.0)), 0.0),
++			"R11 开放节点 local 仍计入生面孔封顶（保持 v1.2 底层权重口径）")
++	var p_sc2: Dictionary = Rules.build_pool(snap("chireiden", "", "outdoor", "public", "",
++		{"char_satori_th11": person("chireiden", 2, [], false)},
++		{"chireiden": node_profile("secluded", 2, "", [], {"cluster": "underworld"})}, {}, {}, {}, 5, 600),
++		bucket(), sc_ev)
++	var row_sc2: Dictionary = has_row(p_sc2, "motive_ask_help", "char_satori_th11", "R11 闭塞节点本地生面孔进池")
++	if not row_sc2.is_empty():
++		check(is_equal_approx(float(row_sc2.get("weight", 0.0)), 6.9)
++			and is_equal_approx(float(p_sc2.get("scale", -1.0)), 1.0),
++			"R11 闭塞节点 local 不计入生面孔封顶并吃 local_mult（10×0.3×2.3）")
++
++	var gs := FakeGame.new()
++	var db := FakeCards.new()
++	db.characters = {"char_yukari_th07": {"name": "八云紫", "bind_node": "mayohiga"}}
++	root.add_child(gs)
++	root.add_child(db)
++	var rules: Dictionary = Content.characters({"characters": {"char_yukari_th07": {"exempt_nodes": ["hakugyokurou"]}}})
++	var social: Dictionary = World.social(gs, db, rules)
++	check(social.get("people", {}).get("char_yukari_th07", {}).get("exempt_nodes", []) == ["hakugyokurou"],
++		"R11 world.social 透传 exempt_nodes")
++	gs.queue_free()
++	db.queue_free()
++	group("R11 r4 节点倍率/封顶/白名单、exempt_nodes 与 local 豁免")
+diff --git a/tools/gensokyo_director_card_tester.py b/tools/gensokyo_director_card_tester.py
+index 38c5ca4..93f3a91 100644
+--- a/tools/gensokyo_director_card_tester.py
++++ b/tools/gensokyo_director_card_tester.py
+@@ -85,8 +85,8 @@ STORE_DEFAULTS = json.loads(r'''{
+ 		"thwiki_suzunaan": {"access": "open", "max_tier": 5, "home_group": "village"},
+ 		"thwiki_nitunting": {"access": "open", "max_tier": 5, "home_group": "village"},
+ 		"thwiki_ryuujin": {"access": "open", "max_tier": 5, "home_group": "village"},
+-		"thwiki_aqshouse": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"]},
+-		"hieda_residence": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"]},
++		"thwiki_aqshouse": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"], "local_mult": 2.6, "traveler_cap": 0.30},
++		"hieda_residence": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"], "local_mult": 2.6, "traveler_cap": 0.30},
+ 		"hakurei_shrine": {"access": "open", "max_tier": 5},
+ 		"kourindou": {"access": "open", "max_tier": 5},
+ 		"misty_lake": {"access": "open", "max_tier": 5},
+@@ -99,7 +99,7 @@ STORE_DEFAULTS = json.loads(r'''{
+ 		"thwiki_setdownpool": {"access": "open", "max_tier": 3},
+ 		"old_hell_street": {"access": "open", "max_tier": 2, "cluster": "underworld"},
+ 		"thwiki_oldhell": {"access": "open", "max_tier": 2, "cluster": "underworld"},
+-		"bamboo_forest_of_the_lost": {"access": "secluded", "max_tier": 3},
++		"bamboo_forest_of_the_lost": {"access": "secluded", "max_tier": 3, "traveler_cap": 0.25},
+ 		"magic_forest": {"access": "secluded", "max_tier": 3},
+ 		"scarlet_devil_mansion_gate": {"access": "secluded", "max_tier": 3},
+ 		"youkai_mountain": {"access": "secluded", "max_tier": 3},
+@@ -110,18 +110,18 @@ STORE_DEFAULTS = json.loads(r'''{
+ 		"thwiki_valley": {"access": "secluded", "max_tier": 3},
+ 		"thwiki_temple_graveyard": {"access": "secluded", "max_tier": 3},
+ 		"underground_cave": {"access": "secluded", "max_tier": 3, "cluster": "underworld"},
+-		"eientei": {"access": "secluded", "max_tier": 2},
+-		"kasen_palace": {"access": "secluded", "max_tier": 2},
++		"eientei": {"access": "secluded", "max_tier": 2, "traveler_cap": 0.15},
++		"kasen_palace": {"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist", "allowed_visitors": ["char_komachi_th09", "char_reimu_th06"]},
+ 		"moriya_ex": {"access": "secluded", "max_tier": 2},
+-		"scarlet_devil_mansion_interior": {"access": "secluded", "max_tier": 2},
++		"scarlet_devil_mansion_interior": {"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist", "allowed_visitors": ["char_reimu_th06", "char_marisa_th06", "char_aya_th09", "char_alice_th07", "char_youmu_th07", "char_yuyuko_th07", "char_yukari_th07", "char_komachi_th09", "char_sanae_x1", "char_cirno_th06", "char_reisen_th08"]},
+ 		"sunflower_field": {"access": "secluded", "max_tier": 2},
+ 		"road_of_reconsideration": {"access": "secluded", "max_tier": 2},
+ 		"sanzu_river": {"access": "secluded", "max_tier": 2},
+-		"hakugyokurou": {"access": "secluded", "max_tier": 2},
++		"hakugyokurou": {"access": "secluded", "max_tier": 2, "traveler_cap": 0.15},
+ 		"mayohiga": {"access": "secluded", "max_tier": 2},
+ 		"thwiki_scripturehall": {"access": "secluded", "max_tier": 2},
+ 		"thwiki_user_9edd3ea7c129a41e": {"access": "secluded", "max_tier": 2},
+-		"chireiden": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
++		"chireiden": {"access": "secluded", "max_tier": 2, "cluster": "underworld", "visitor_mode": "whitelist", "allowed_visitors": ["char_reimu_th06", "char_marisa_th06"]},
+ 		"thwiki_chireipalace": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+ 		"thwiki_blowhole": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+ 		"thwiki_deep_road": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+@@ -135,6 +135,10 @@ STORE_DEFAULTS = json.loads(r'''{
+ 		"curfew_min_tier": 5,
+ 		"nocturnal_tag": "夜行",
+ 		"secluded_traveler_mult": 0.25,
++		"secluded_local_mult": 2.3,
++		"secluded_invited_cap": 0.30,
++		"secluded_traveler_cap": 0.20,
++		"local_exempt_penalty_tags": ["宅居"],
+ 		"hide_nonlocal_agenda": true,
+ 		"rest_spot_keywords": ["客房", "卧室", "私室", "寝殿"],
+ 		"rest_reason_keywords": ["歇息", "休息", "睡觉", "就寝"]
+@@ -406,7 +410,7 @@ WHEN_KEYS = {"need_met", "ids", "any_tags", "exclude_tags", "locations", "time_s
+ SEASONS = ["盛夏", "深秋", "寒冬", "早春"]  # 镜像 director_content.gd SEASONS
+ VARIANT_KEYS = {"when", "director_note", "title", "base_turns", "appointment"}
+ VARIANT_WHEN_KEYS = {"time_slots", "has_agenda", "has_memo", "indoor"}
+-CHAR_KEYS = {"enabled", "gender", "tags", "trait_stay_mult", "close_to", "agenda", "power_tier"}
++CHAR_KEYS = {"enabled", "gender", "tags", "trait_stay_mult", "close_to", "agenda", "power_tier", "exempt_nodes"}
+ PLACEHOLDERS = {"char_name", "agenda", "last_memo", "pending_promise", "arrival_reason"}
+ OPTIONAL_PH = ["agenda", "last_memo", "pending_promise", "arrival_reason"]
+ DEFAULT_POOL = {"stranger_cap": 0.30, "idle_share": 0.15, "familiarity_half": 5.0, "familiarity_floor": 0.30}
+@@ -480,6 +484,8 @@ def validate_characters(char_doc):
+             missing = [x for x in ct if x not in roster]
+             if missing:
+                 warnings.append(f"[角色 {cid}] close_to 引用了本角色表未收录的 ID（运行时按未在册处理）: {missing}")
++        if "exempt_nodes" in ex and not check_strings(ex["exempt_nodes"], check_id=True):
++            bad.append("exempt_nodes 必须是节点 ID 数组")
+         if "power_tier" in ex:
+             pt = ex["power_tier"]
+             ok_tier = (isinstance(pt, int) and not isinstance(pt, bool) and 0 <= pt <= 5) or (
+@@ -777,11 +783,15 @@ def leave_probability(turns, budget):
+     return 1.0 if budget <= 2.0 else max(0.0, min(1.0, (turns - 2.0) / (budget - 2.0)))
+ 
+ 
+-def modified_weight(base_v, mods, tags):
++def modified_weight(base_v, mods, tags, exempt_penalty_tags=()):
+     w = base_v
+     for m in mods:
+-        if "if_tag" in m and m["if_tag"] not in tags:
++        tag = m.get("if_tag")
++        if tag and tag not in tags:
+             continue
++        if tag and tag in exempt_penalty_tags:
++            if (m["op"] == "add" and m["val"] < 0) or (m["op"] != "add" and m["val"] < 1.0):
++                continue
+         if m["op"] == "add":
+             w += m["val"]
+         elif m["val"] == 0:
+@@ -935,6 +945,16 @@ def node_profile(s, node_id):
+             out[key] = raw[key]
+     if isinstance(raw.get("residents"), list):
+         out["residents"] = list(raw["residents"])
++    if raw.get("visitor_mode") in ("prob", "whitelist"):
++        out["visitor_mode"] = raw["visitor_mode"]
++    if isinstance(raw.get("allowed_visitors"), list):
++        out["allowed_visitors"] = list(raw["allowed_visitors"])
++    if is_finite(raw.get("local_mult")):
++        out["local_mult"] = max(1.0, min(5.0, float(raw["local_mult"])))
++    if is_finite(raw.get("invited_cap")):
++        out["invited_cap"] = max(0.0, min(0.95, float(raw["invited_cap"])))
++    if is_finite(raw.get("traveler_cap")):
++        out["traveler_cap"] = max(0.0, min(0.95, float(raw["traveler_cap"])))
+     return out
+ 
+ 
+@@ -1047,6 +1067,8 @@ def presence_of(cid, p, s):
+     lore = (s.get("remote") or {}).get("lore_mobility_floor", {}).get(cid, 0)
+     if (tier > int(node.get("max_tier", 5)) and not (is_finite(lore) and float(lore) >= 1.0)) or night:
+         return "inaccessible"
++    if node.get("visitor_mode") == "whitelist" and cid not in (node.get("allowed_visitors") or []):
++        return "inaccessible"
+     return "traveler"
+ 
+ 
+@@ -1314,7 +1336,8 @@ def build_pool(s, b, events):
+             if gate:
+                 skipped[gate] = skipped.get(gate, 0) + 1
+                 continue
+-            far = remote_info(cid, p, remote)
++            immersive = ((s.get("immersion") or {}).get("enabled", True) is True)
++            far = {"remote": False, "mult": 1.0, "cluster": ""} if (immersive and presence == "local") else remote_info(cid, p, remote)
+             if far["remote"] and s["total"] < remote_until:
+                 skipped["remote_cooldown"] = skipped.get("remote_cooldown", 0) + 1
+                 continue
+@@ -1328,11 +1351,17 @@ def build_pool(s, b, events):
+             w = float(card["base_weight"])
+             if cid:
+                 w *= lerp(options["familiarity_floor"], 1.0, f) * (1.0 + 0.5 * max(-1.0, min(1.0, a / 100.0)))
+-            w = modified_weight(w + hooks.get(cid, 0), card["weight_modifiers"], p.get("tags", [])) * decay
++            imm = s.get("immersion") if isinstance(s.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
++            in_char_exempt = (s.get("location") or "") in (p.get("exempt_nodes") or [])
++            exempt_tags = tuple(imm.get("local_exempt_penalty_tags") or ["宅居"]) if (immersive and (presence == "local" or in_char_exempt)) else ()
++            w = modified_weight(w + hooks.get(cid, 0), card["weight_modifiers"], p.get("tags", []), exempt_tags) * decay
+             roaming = bool(cid) and roam.get(cid, False) is True
+             if roaming:
+                 w *= ENGINE["ROAM_MULT"]
+-            w *= far["mult"] * traveler_mult
++            imm = s.get("immersion") if isinstance(s.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
++            lm_v = node.get("local_mult", imm.get("secluded_local_mult", 2.3))
++            local_mult = max(1.0, min(5.0, float(lm_v))) if (immersive and node.get("access") == "secluded" and presence == "local" and is_finite(lm_v)) else 1.0
++            w *= far["mult"] * traveler_mult * local_mult
+             wm = world_mult(card, cid, world)
+             w *= wm * taste_suppress(card, a, world)
+             if w <= 0.0:
+@@ -1349,10 +1378,12 @@ def build_pool(s, b, events):
+                                "remote": far["remote"], "explore": far["mult"], "cluster": far["cluster"], "world_mult": wm,
+                                "budget": stay_budget(card["base_turns"], p.get("trait_mult", 1.0), relation)})
+     return _finish_pool(candidates, skipped, highest, options, scene, mults, early_bonus(people, scene), remote,
+-                        gate_mult(s.get("frequency", "")))
++                        gate_mult(s.get("frequency", "")),
++                        secluded_imm=(((s.get("immersion") or {}).get("enabled", True) is True) and node.get("access") == "secluded"),
++                        imm=s.get("immersion"), node=node)
+ 
+ 
+-def _finish_pool(candidates, skipped, highest, options, scene, mults, bonus=0.0, remote=None, gate=1.0):
++def _finish_pool(candidates, skipped, highest, options, scene, mults, bonus=0.0, remote=None, gate=1.0, secluded_imm=False, imm=None, node=None):
+     known = strangers = 0.0
+     rows = []
+     for row in candidates:
+@@ -1363,14 +1394,15 @@ def _finish_pool(candidates, skipped, highest, options, scene, mults, bonus=0.0,
+         if row["group"] == "known":
+             known += row["weight"]
+         elif row["group"] == "stranger":
+-            strangers += row["weight"]
++            if not (secluded_imm and row.get("presence") == "local"):
++                strangers += row["weight"]
+     floor_w = floor_weight(options)
+     cap = max(options["stranger_cap"], 0.0) + bonus
+     reference = max(known, floor_w)
+     scale = min(1.0, cap * reference / strangers) if strangers > 0.0 else 1.0
+     active = offstage = 0.0
+     for row in rows:
+-        if row["group"] == "stranger":
++        if row["group"] == "stranger" and not (secluded_imm and row.get("presence") == "local"):
+             row["weight"] *= scale
+         row["pre_scene"] = row["weight"]
+         row["weight"] *= row["scene_mult"]
+@@ -1387,6 +1419,34 @@ def _finish_pool(candidates, skipped, highest, options, scene, mults, bonus=0.0,
+             for r in rows:
+                 if r.get("remote"):
+                     r["weight"] *= remote_scale
++    if secluded_imm:
++        imm_d = imm if isinstance(imm, dict) else STORE_DEFAULTS["immersion"]
++        node_d = node if isinstance(node, dict) else {}
++        ic_v = node_d.get("invited_cap", imm_d.get("secluded_invited_cap", 0.30))
++        icap = max(0.0, min(0.95, float(ic_v))) if is_finite(ic_v) else 0.30
++        local_w = sum(r["weight"] for r in rows if r.get("cid") and r.get("presence") == "local")
++        inv_w = sum(r["weight"] for r in rows if r.get("cid") and r.get("presence") == "invited")
++        if local_w > 0.0 and inv_w > 0.0 and icap < 1.0:
++            max_inv_w = (icap / (1.0 - icap)) * local_w
++            if inv_w > max_inv_w:
++                iscale = max_inv_w / inv_w
++                active -= inv_w * (1.0 - iscale)
++                for r in rows:
++                    if r.get("cid") and r.get("presence") == "invited":
++                        r["weight"] *= iscale
++        tc_v = node_d.get("traveler_cap", imm_d.get("secluded_traveler_cap", 0.20))
++        tcap = max(0.0, min(0.95, float(tc_v))) if is_finite(tc_v) else 0.20
++        trav_w = sum(r["weight"] for r in rows if r.get("cid") and r.get("presence") == "traveler")
++        non_trav_w = sum(r["weight"] for r in rows if r.get("cid") and r.get("presence") != "traveler")
++        if trav_w > 0.0:
++            ref = max(non_trav_w, floor_w)
++            max_trav_w = (tcap / (1.0 - tcap)) * ref if tcap < 1.0 else trav_w
++            if trav_w > max_trav_w:
++                tscale = max_trav_w / trav_w
++                active -= trav_w * (1.0 - tscale)
++                for r in rows:
++                    if r.get("cid") and r.get("presence") == "traveler":
++                        r["weight"] *= tscale
+     p_roll = roll_chance(options["idle_share"], mults["quiet"], gate)
+     return {"rows": rows, "known": known, "strangers": strangers, "scale": scale, "active": active,
+             "offstage": offstage, "scene": scene, "quiet": mults["quiet"], "early_bonus": bonus, "gate_mult": gate, "p_roll": p_roll, "floor": floor_w,
+@@ -1455,16 +1515,20 @@ class FastPool:
+                 w = float(card["base_weight"])
+                 if cid:
+                     w *= lerp(o["familiarity_floor"], 1.0, f) * (1.0 + 0.5 * max(-1.0, min(1.0, a / 100.0)))
+-                w = modified_weight(w + hooks.get(cid, 0), card["weight_modifiers"], p.get("tags", []))
++                w_base = modified_weight(w + hooks.get(cid, 0), card["weight_modifiers"], p.get("tags", []))
++                exempt_tags = tuple(self.immersion.get("local_exempt_penalty_tags") or ["宅居"])
++                w_local_base = modified_weight(w + hooks.get(cid, 0), card["weight_modifiers"], p.get("tags", []), exempt_tags)
+                 wm = world_mult(card, cid, s_static.get("world") or {})
+-                w *= wm * taste_suppress(card, a, s_static.get("world") or {})
++                w_base *= wm * taste_suppress(card, a, s_static.get("world") or {})
++                w_local_base *= wm * taste_suppress(card, a, s_static.get("world") or {})
+                 met = p.get("known", False)
+                 rel = relation_of(cid, p, owner, circle)
+                 far = remote_info(cid, p, self.remote)
+                 self.entries.append({
+-                    "card": card, "cid": cid, "p": p, "w0": w, "sal": float(card["salience"]), "far": far,
++                    "card": card, "cid": cid, "p": p, "w0": w_base, "w0_local": w_local_base, "sal": float(card["salience"]), "far": far,
+                     "group": "offstage" if not cid else ("known" if met else "stranger"), "relation": rel,
+                     "scene_mult": float(self.mults[rel]),
++                    "in_char_exempt": (s_static.get("location") or "") in (p.get("exempt_nodes") or []),
+                     "slots": [x for x in TIME_SLOTS if card_slots_ok(card, x)],
+                     "budget": stay_budget(card["base_turns"], p.get("trait_mult", 1.0),
+                                           tone(met, a, p.get("memos", 0), p.get("deep", 0))),
+@@ -1499,6 +1563,7 @@ class FastPool:
+                      char_until=b.get("char_until", {}))
+         s_dyn["_node_cache"] = self.node
+         s_dyn["_local_residents_cache"] = _local_residents(s_dyn, s_dyn.get("people") or {})
++        imm = s_dyn.get("immersion") if isinstance(s_dyn.get("immersion"), dict) else self.immersion
+         cands, highest = [], -math.inf
+         for e in self.entries:
+             cid = e["cid"]
+@@ -1506,13 +1571,14 @@ class FastPool:
+                 continue
+             if cid and (cid in excluded or total < int(b["char_until"].get(cid, -1))):
+                 continue
+-            if e["far"]["remote"] and total < int(b.get("remote_until", -1)):
+-                continue
+             if e["presence"] in ("unavailable", "scheduled_elsewhere"):
+                 continue
+             if cid and (cid in (roam_else or {}) or (self.enabled and cid in (resting or {}))):
+                 continue
+             presence = "local" if cid and cid in roam else e["presence"]
++            far = {"remote": False, "mult": 1.0, "cluster": ""} if (self.enabled and presence == "local") else e["far"]
++            if far["remote"] and total < int(b.get("remote_until", -1)):
++                continue
+             night = slot == "night" or slot not in TIME_SLOTS
+             imm = s_dyn.get("immersion") if isinstance(s_dyn.get("immersion"), dict) else STORE_DEFAULTS["immersion"]
+             curfew = int(imm.get("curfew_min_tier", 5)) if is_finite(imm.get("curfew_min_tier", 5)) else 5
+@@ -1537,11 +1603,13 @@ class FastPool:
+                     continue
+                 traveler_mult = e["traveler_mult"]
+             decay = recovery(total, int(b["char_until"].get(cid, -1))) * ENGINE["STREAK_DECAY"] ** b["recent_cast"].count(cid)
+-            w = e["w0"] * decay
++            w = (e["w0_local"] if (self.enabled and (presence == "local" or e["in_char_exempt"])) else e["w0"]) * decay
+             roaming = bool(cid) and roam.get(cid, False) is True
+             if roaming:
+                 w *= ENGINE["ROAM_MULT"]
+-            w *= e["far"]["mult"] * traveler_mult
++            lm_v = self.node.get("local_mult", imm.get("secluded_local_mult", 2.3))
++            local_mult = max(1.0, min(5.0, float(lm_v))) if (self.enabled and self.node.get("access") == "secluded" and presence == "local" and is_finite(lm_v)) else 1.0
++            w *= far["mult"] * traveler_mult * local_mult
+             if w <= 0.0:
+                 continue
+             highest = max(highest, e["sal"])
+@@ -1550,8 +1618,9 @@ class FastPool:
+                           "presence": presence, "char_tier": e["tier"],
+                           "night_blocked": night_hit,
+                           "traveler_mult": traveler_mult,
+-                          "remote": e["far"]["remote"], "explore": e["far"]["mult"], "cluster": e["far"]["cluster"]})
+-        return _finish_pool(cands, {}, highest, self.options, self.scene, self.mults, self.bonus, self.remote, gate_mult(frequency))
++                          "remote": far["remote"], "explore": far["mult"], "cluster": far["cluster"]})
++        return _finish_pool(cands, {}, highest, self.options, self.scene, self.mults, self.bonus, self.remote, gate_mult(frequency),
++                            secluded_imm=(self.enabled and self.node.get("access") == "secluded"), imm=imm, node=self.node)
+ 
+ 
+ # ==============================================================================
+@@ -1594,6 +1663,7 @@ def build_people(chars, preset_key):
+             "power_tier": tier,
+             "is_lover": cid in preset["lovers"], "known": cid in preset["known"], "affection": aff, "memos": memos,
+             "deep": 0, "tags": list(c.get("tags", [])), "agenda": list(c.get("agenda", [])),
++            "exempt_nodes": list(c.get("exempt_nodes", [])) if isinstance(c.get("exempt_nodes"), list) else [],
+             "trait_mult": c.get("trait_stay_mult", 1.0),
+         }
+     hooks = {k: v for k, v in preset["hooks"].items() if k in people}
+@@ -3394,6 +3464,7 @@ def load_save_people(save_path, chars):
+             "is_lover": cid in lovers, "known": (cid in met_set or cid in first_met),
+             "affection": aff, "memos": memos_n, "deep": deep_n,
+             "tags": list(c.get("tags", [])), "agenda": list(c.get("agenda", [])),
++            "exempt_nodes": list(c.get("exempt_nodes", [])) if isinstance(c.get("exempt_nodes"), list) else [],
+             "trait_mult": c.get("trait_stay_mult", 1.0),
+         }
+     return people, {}, []
