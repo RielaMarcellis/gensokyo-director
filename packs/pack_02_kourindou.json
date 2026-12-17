@@ -1,0 +1,201 @@
+{
+  "schema_version": "1.4-content",
+  "pack_id": "v14_region_02",
+  "region": "香霖堂",
+  "track": "signature",
+  "cards": [
+    {
+      "id": "char_rinnosuke_th06_c018",
+      "track": "signature",
+      "title": "香霖堂的赊账与白嫖日常",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_rinnosuke_th06"
+        ],
+        "locations": [
+          "kourindou"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ]
+      },
+      "director_note": "灵梦拿走修补好的驱魔棒和新发带说“记账上”，魔理沙顺手把柜台上的神秘金属块塞进怀里，霖之助看着空荡荡的钱匣欲哭无泪。若博丽灵梦、雾雨魔理沙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_reimu_th06",
+        "char_marisa_th06"
+      ],
+      "variants": [
+        {
+          "title": "香霖堂的赊账与白嫖日常",
+          "director_note": "灵梦拿走修补好的驱魔棒和新发带说“记账上”，魔理沙顺手把柜台上的神秘金属块塞进怀里，霖之助看着空荡荡的钱匣欲哭无泪。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_rinnosuke_th06_c019",
+      "track": "signature",
+      "title": "雾雨八卦炉的例行大修",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_rinnosuke_th06"
+        ],
+        "locations": [
+          "kourindou"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "魔理沙把烧得焦黑冒烟的迷你八卦炉拍在柜台上求维修，霖之助一边念叨“你又拿它烤蘑菇了吧”，一边让玩家帮忙递绯绯色金零件。若雾雨魔理沙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_marisa_th06"
+      ],
+      "variants": [
+        {
+          "title": "雾雨八卦炉的例行大修",
+          "director_note": "魔理沙把烧得焦黑冒烟的迷你八卦炉拍在柜台上求维修，霖之助一边念叨“你又拿它烤蘑菇了吧”，一边让玩家帮忙递绯绯色金零件。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_renko_c020",
+      "track": "signature",
+      "title": "秘封俱乐部的午夜咖啡厅",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_renko"
+        ],
+        "locations": [
+          "human_village",
+          "kourindou"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "两人在桌边摊开满桌手写笔记和照片，争论眼前这杯茶到底是现实的还是梦里的，邀请玩家当“当地人证人”。若玛艾露贝莉不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_merry"
+      ],
+      "variants": [
+        {
+          "title": "秘封俱乐部的午夜咖啡厅",
+          "director_note": "两人在桌边摊开满桌手写笔记和照片，争论眼前这杯茶到底是现实的还是梦里的，邀请玩家当“当地人证人”。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_n7k3uj_c021",
+      "track": "signature",
+      "title": "香霖堂的免费理书工",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_n7k3uj"
+        ],
+        "locations": [
+          "kourindou"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "朱鹭子一边帮霖之助擦拭书架灰尘，一边偷偷翻看刚收进来的外界旧书，被霖之助抓包后红着脸加快干活。若森近霖之助不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_rinnosuke_th06"
+      ],
+      "variants": [
+        {
+          "title": "香霖堂的免费理书工",
+          "director_note": "朱鹭子一边帮霖之助擦拭书架灰尘，一边偷偷翻看刚收进来的外界旧书，被霖之助抓包后红着脸加快干活。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_n7k3uj_c022",
+      "track": "signature",
+      "title": "红白警报拉响",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_n7k3uj"
+        ],
+        "locations": [
+          "human_village",
+          "kourindou"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "朱鹭子刚挑好一本新书，转角就撞见悠哉逛街的灵梦，瞬间僵成雕像，玩家可选择帮她打掩护转移灵梦注意力。若博丽灵梦不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_reimu_th06"
+      ],
+      "variants": [
+        {
+          "title": "红白警报拉响",
+          "director_note": "朱鹭子刚挑好一本新书，转角就撞见悠哉逛街的灵梦，瞬间僵成雕像，玩家可选择帮她打掩护转移灵梦注意力。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_rinnosuke_th06_c023",
+      "track": "signature",
+      "title": "霖之助的“精准”外界鉴宝",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_rinnosuke_th06"
+        ],
+        "locations": [
+          "kourindou"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "霖之助戴着白手套端详一件刚捡到的外界物品（如吹风机或蓝牙耳机），推推眼镜向玩家发表长达三分钟的离谱民科演讲，玩家可选择顺着他吹牛还是当场揭穿。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_n7k3uj_c024",
+      "track": "signature",
+      "title": "请不要抢我的书！",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_n7k3uj"
+        ],
+        "locations": [
+          "magic_forest",
+          "kourindou"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ]
+      },
+      "director_note": "朱鹭子捧着厚书低头走路差点撞进玩家怀里，抬头一看吓得死死把书护在胸口，紧张地问“你不是神社那个红白派来的吧？”请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    }
+  ]
+}

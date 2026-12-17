@@ -1,0 +1,667 @@
+{
+  "schema_version": "1.4-content",
+  "pack_id": "v14_region_11",
+  "region": "妖怪之山与守矢神社",
+  "track": "signature",
+  "cards": [
+    {
+      "id": "char_chen_th07_c139",
+      "track": "signature",
+      "title": "骤雨寻猫与落汤小式神",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_chen_th07"
+        ],
+        "locations": [
+          "youkai_mountain",
+          "human_village"
+        ],
+        "time_slots": [
+          "evening",
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "溜出去玩的橙淋雨后式神附身解除迷了路，玩家帮她擦干毛发时，正撞上满山贴寻猫启事、找到后一秒破功狂吸猫的八云蓝。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}",
+      "required_co_present": [
+        "char_ran_th07"
+      ]
+    },
+    {
+      "id": "char_ran_th07_c140",
+      "track": "signature",
+      "title": "九尾式神的过载危机",
+      "rarity_tier": "landmark",
+      "cadence_tier": "long",
+      "when": {
+        "ids": [
+          "char_ran_th07"
+        ],
+        "locations": [
+          "mayohiga"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "紫一口气丢了一堆结界账目就钻回被窝，蓝算得头晕眼花，帮忙递杯热茶或分担抄写。若八云紫不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "max_triggers": 2,
+      "optional_co_present": [
+        "char_yukari_th07"
+      ],
+      "variants": [
+        {
+          "title": "九尾式神的过载危机",
+          "director_note": "紫一口气丢了一堆结界账目就钻回被窝，蓝算得头晕眼花，帮忙递杯热茶或分担抄写。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_015gjv_c141",
+      "track": "signature",
+      "title": "瀑布旁的残局",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_015gjv"
+        ],
+        "locations": [
+          "moriya_waterfall"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "换班后的椛正和河城荷取对着大将棋棋盘抓耳挠腮，邀请玩家支招，赢了能拿到天狗的内部通行便利。若河城荷取不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_nitori_th09"
+      ],
+      "variants": [
+        {
+          "title": "瀑布旁的残局",
+          "director_note": "换班后的椛正和同伴对着大将棋棋盘抓耳挠腮，邀请玩家支招，赢了能拿到天狗的内部通行便利。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_nitori_th09_c142",
+      "track": "signature",
+      "title": "甲方又改需求了",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_nitori_th09"
+        ],
+        "locations": [
+          "thwiki_ropeway"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "荷取对着神奈子临时塞过来的离谱基建图纸崩溃抓狂，拉着路过的玩家一起紧急拧螺丝赶工期。若八坂神奈子不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_kanako_x1"
+      ],
+      "variants": [
+        {
+          "title": "甲方又改需求了",
+          "director_note": "荷取对着神奈子临时塞过来的离谱基建图纸崩溃抓狂，拉着路过的玩家一起紧急拧螺丝赶工期。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_kanako_x1_c143",
+      "track": "signature",
+      "title": "神明的清酒与大饼",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_kanako_x1"
+        ],
+        "locations": [
+          "moriya_shrine"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "神奈子拉着诹访子在廊下小酌，豪爽地给玩家倒上一杯好酒，顺口试探玩家愿不愿意帮守矢神社跑一趟秘密差事。若洩矢诹访子不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_suwako_th10"
+      ],
+      "variants": [
+        {
+          "title": "神明的清酒与大饼",
+          "director_note": "神奈子拉着诹访子在廊下小酌，豪爽地给玩家倒上一杯好酒，顺口试探玩家愿不愿意帮守矢神社跑一趟秘密差事。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_kanako_x1_c144",
+      "track": "signature",
+      "title": "索道故障紧急公关",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_kanako_x1"
+        ],
+        "locations": [
+          "thwiki_ropeway"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "天狗风吹停了缆车，游客议论纷纷，神奈子正准备大显神威镇场子，玩家可以帮她安抚人群或顺手修好小故障。若洩矢诹访子不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_suwako_th10"
+      ],
+      "variants": [
+        {
+          "title": "索道故障紧急公关",
+          "director_note": "天狗风吹停了缆车，游客议论纷纷，神奈子正准备大显神威镇场子，玩家可以帮她安抚人群或顺手修好小故障。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_shizuha_th10_c145",
+      "track": "signature",
+      "title": "红叶配红薯才是秋天的标配",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_shizuha_th10"
+        ],
+        "locations": [
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "静叶正闹别扭觉得自己没妹妹受欢迎，穰子塞给她一个热腾腾的烤红薯，邀请玩家评评理——到底是红叶好看还是红薯好吃。若秋穰子不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_minoriko_th10"
+      ],
+      "variants": [
+        {
+          "title": "红叶配红薯才是秋天的标配",
+          "director_note": "静叶正闹别扭觉得自己没妹妹受欢迎，穰子塞给她一个热腾腾的烤红薯，邀请玩家评评理——到底是红叶好看还是红薯好吃。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_minoriko_th10_c146",
+      "track": "signature",
+      "title": "香味引来的大胃王",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_minoriko_th10"
+        ],
+        "locations": [
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "穰子刚烤好一炉红薯，结果闻香而来的幽幽子（或魔理沙）打算全包圆，玩家得帮穰子护住留给姐姐的那一份。若雾雨魔理沙、西行寺幽幽子不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_marisa_th06",
+        "char_yuyuko_th07"
+      ],
+      "variants": [
+        {
+          "title": "香味引来的大胃王",
+          "director_note": "穰子刚烤好一炉红薯，结果闻香而来的幽幽子（或魔理沙）打算全包圆，玩家得帮穰子护住留给姐姐的那一份。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_hina_th10_c147",
+      "track": "signature",
+      "title": "二手人偶的秘密交易",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_hina_th10"
+        ],
+        "locations": [
+          "thwiki_valley",
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "雏抱着一箱修补得漂漂亮亮的雏人偶，正和打着算盘的荷取讨价还价，玩家作为路人可以帮忙估个公道价。若河城荷取不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_nitori_th09"
+      ],
+      "variants": [
+        {
+          "title": "二手人偶的秘密交易",
+          "director_note": "雏抱着一箱修补得漂漂亮亮的雏人偶，正和打着算盘的荷取讨价还价，玩家作为路人可以帮忙估个公道价。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_th16_nemuno_c148",
+      "track": "signature",
+      "title": "黑市摊位前的意外重逢",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_th16_nemuno"
+        ],
+        "locations": [
+          "thwiki_kappasmarket",
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "平时大门不出二门不迈的山姥，正兴致勃勃地在黑市摊位挑奇特食材和布料，还顺手塞给魔理沙一袋山里特产。若雾雨魔理沙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_marisa_th06"
+      ],
+      "variants": [
+        {
+          "title": "黑市摊位前的意外重逢",
+          "director_note": "平时大门不出二门不迈的山姥，正兴致勃勃地在黑市摊位挑奇特食材和布料，还顺手塞给魔理沙一袋山里特产。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_th16_mai_c149",
+      "track": "signature",
+      "title": "狂热伴舞团的街头“星探”突袭",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_th16_mai"
+        ],
+        "locations": [
+          "human_village",
+          "youkai_mountain",
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ]
+      },
+      "director_note": "丁礼田舞和尔子田里乃冷不丁窜到玩家背后一左一右疯狂起舞——舞拉满生命力大喊“适合当师父的新童子”，里乃拉满精神力在旁冷静吐槽。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}",
+      "required_co_present": [
+        "char_th16_satono"
+      ]
+    },
+    {
+      "id": "char_chen_th07_c150",
+      "track": "signature",
+      "title": "屋檐下的毛线球陷阱",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_chen_th07"
+        ],
+        "locations": [
+          "mayohiga",
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "发现趴在屋顶晒太阳的橙，拿出逗猫棒或小鱼干尝试和她互动。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_kasen_c151",
+      "track": "signature",
+      "title": "走失的神兽小虎“彭祖”",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_kasen"
+        ],
+        "locations": [
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "华扇仙界里的宠物跑出来溜达，把路过的妖怪和人类吓了一跳，玩家帮忙安抚动物送回华扇身边，还能顺便偷瞄一眼神秘的茨华仙邸。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_aya_th09_c152",
+      "track": "signature",
+      "title": "报纸销量保卫战",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_aya_th09"
+        ],
+        "locations": [
+          "youkai_mountain",
+          "human_village"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "文在街头疯狂推销新刊《文文。新闻》，甚至开出“买报送签名照/软文位”的条件拉拢玩家捧场。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_015gjv_c153",
+      "track": "signature",
+      "title": "例行盘查，请出示入山许可",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_015gjv"
+        ],
+        "locations": [
+          "moriya_waterfall"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "椛举着盾牌拦住路过的玩家严格盘查随身物品，玩家既可以老实配合，也能试着用肉干或夸她毛色好来软化防线。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_015gjv_c154",
+      "track": "signature",
+      "title": "深夜巡山的狼嚎",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_015gjv"
+        ],
+        "locations": [
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "夜班巡逻的椛察觉到山林里有异常动静，拉着偶遇的玩家一起悄悄摸过去侦查，结果发现只是醉酒妖怪或偷拍的文。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_nitori_th09_c155",
+      "track": "signature",
+      "title": "新品试驾，签个免责协议先",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_nitori_th09"
+        ],
+        "locations": [
+          "thwiki_valley",
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "荷取神秘兮兮地拉住玩家，想找免费小白鼠测试刚装好的“改良型光学迷彩/喷气背包”，成功给奖励，炸了两人一起灰头土脸。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_sanae_x1_c156",
+      "track": "signature",
+      "title": "奇迹的正确打开方式",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_sanae_x1"
+        ],
+        "locations": [
+          "moriya_shrine"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "早苗在院子里练习唤风呼雨，结果一不小心把刚晒好的神明衣物全吹上了树梢，急忙拉玩家一起偷偷善后。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_kanako_x1_c157",
+      "track": "signature",
+      "title": "妖怪之山观光开发听证会",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_kanako_x1"
+        ],
+        "locations": [
+          "moriya_shrine",
+          "thwiki_ropeway"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "神奈子正意气风发地展示最新山顶观光蓝图，拉住路过的玩家做“免费市场调研”，想听听普通人的消费痛点。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_suwako_th10_c158",
+      "track": "signature",
+      "title": "檐廊下的秘密工程图",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_suwako_th10"
+        ],
+        "locations": [
+          "moriya_shrine"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "诹访子晃着两条小腿喝茶，脚边藏着一张奇奇怪怪的“新宣传人偶草图”，叮嘱玩家千万别告诉早苗，还问玩家觉得这个造型酷不酷。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_suwako_th10_c159",
+      "track": "signature",
+      "title": "别惹土著神不开心",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_suwako_th10"
+        ],
+        "locations": [
+          "moriya_shrine"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "有人在神社附近乱扔垃圾或踩坏花草，诹访子笑眯眯地把脚往地上一踩，拉着玩家一起看地面冒出小泥坑给对方一点“小小教训”。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_shizuha_th10_c160",
+      "track": "signature",
+      "title": "这棵树的红叶我包了！",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_shizuha_th10"
+        ],
+        "locations": [
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "静叶正拿着颜料（或直接徒手）费劲地给高处的树叶上色，够不着时干脆一脚踹向树干，拉着玩家帮忙一起给整片树林“补妆”。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_shizuha_th10_c161",
+      "track": "signature",
+      "title": "淡季神明的再就业焦虑",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_shizuha_th10"
+        ],
+        "locations": [
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "不是秋天的日子里，静叶百无聊赖地在门前发呆数落叶，找玩家打听“怎么才能在春夏两季也赚点信仰”。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_minoriko_th10_c162",
+      "track": "signature",
+      "title": "现烤流蜜红薯，刚出炉！",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_minoriko_th10"
+        ],
+        "locations": [
+          "human_village",
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "顺着街尾飘来的烤红薯香找到穰子的炉子，她正忙着翻面，如果玩家帮忙扇扇火，就能免费蹭到一个冒热气的特大号烤红薯。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_hina_th10_c163",
+      "track": "signature",
+      "title": "河边捞娃娃的转圈少女",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_hina_th10"
+        ],
+        "locations": [
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "玩家在河边看到雏一边轻轻转圈一边用长杆打捞顺水漂来的雏人偶，可以帮她把卡在石头缝里的人偶勾上来，换来她悄悄帮你“吸走一点今天的小霉运”。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_hina_th10_c164",
+      "track": "signature",
+      "title": "树海入口的温柔劝返",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_hina_th10"
+        ],
+        "locations": [
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "山里起雾了，雏站在岔路口一脸担忧地劝玩家别再往里走，一边说话一边下意识往后退两步怕厄运沾到玩家身上。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_th16_nemuno_c165",
+      "track": "signature",
+      "title": "磨刀霍霍的圣域警告",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_th16_nemuno"
+        ],
+        "locations": [
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ]
+      },
+      "director_note": "玩家误入人迹罕至的山坳，只听磨刀石沙沙作响，合欢乃举着系红蝴蝶结的大柴刀冷脸下逐客令，但若态度礼貌或带了稀奇小玩意就能破冰。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_th16_nemuno_c166",
+      "track": "signature",
+      "title": "山姥的秘密裁缝课",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_th16_nemuno"
+        ],
+        "locations": [
+          "youkai_mountain"
+        ],
+        "time_slots": [
+          "morning"
+        ]
+      },
+      "director_note": "撞见合欢乃正用那把吓人的大菜刀极其精细地在布料上裁出菱形镂空，被她发现后她会有点不好意思地问“这个花纹还行吧？”请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    }
+  ]
+}

@@ -1,0 +1,608 @@
+{
+  "schema_version": "1.4-content",
+  "pack_id": "v14_ambient_affection_expansion",
+  "track": "ambient",
+  "cards": [
+    {
+      "id": "ev14_aff_001",
+      "title": "隙间半开顺口丢下话头",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": true,
+      "encounter": "special",
+      "when": {
+        "ids": [
+          "char_yukari_th07"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "time_slots": [
+          "evening",
+          "night"
+        ],
+        "min_affection": 55
+      },
+      "weight_modifiers": [],
+      "director_note": "半空中毫无征兆地裂开一道狭长的隙间，{char_name}摇着折扇、慵懒地探出半个身子。她似笑非笑地问玩家这阵子在幻想乡过得可还习惯，又随口丢下一句意味深长的提醒，或懒洋洋地问玩家手头有没有玩家原本所处的世界的新奇小零嘴可以顺手孝敬一口——接不接她的话茬全凭玩家。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_002",
+      "title": "代主采买顺道核对琐事",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": true,
+      "encounter": "purposeful",
+      "when": {
+        "ids": [
+          "char_ran_th07"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ],
+        "min_affection": 30
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}穿着整齐的式神装束、抱着刚买好的油豆腐食盒或账册路过，看见玩家后礼貌而干练地停下脚步。她略带一丝无奈地叹了口气，说主子又不知跑到哪儿偷懒去了、自己正巧赶着去办差，顺势核对一下近况，或者问一句玩家方不方便帮忙捎个信，帮不帮全由玩家决定。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_003",
+      "title": "微服夜游的大小姐",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "purposeful",
+      "when": {
+        "ids": [
+          "char_remilia_th06"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "outdoor_only": true,
+        "time_slots": [
+          "evening",
+          "night"
+        ],
+        "min_affection": 55
+      },
+      "weight_modifiers": [],
+      "director_note": "夜色降临后，{char_name}难得独自在外面微服散步，见着玩家便优雅地停下脚步主动走近。她微微扬起下巴，带着几分贵族式的威严与孩子气开口，称今晚夜风不错却无聊得很，方才顺眼瞧见玩家周身的气息似乎有点意思，问玩家愿不愿意停下来陪她聊两句打发时间，留不留步全由玩家决定。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_004",
+      "title": "采药归来顺口征试药人",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "purposeful",
+      "when": {
+        "ids": [
+          "char_eirin_th08"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "time_slots": [
+          "noon",
+          "afternoon",
+          "evening"
+        ],
+        "min_affection": 55
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}外出采药或办完事归来，路遇玩家时优雅而从容地停下脚步。她微笑着端详了玩家的气色几眼，随手从袖中取出两小瓶刚配好的新药剂，淡淡说明这药能缓解劳顿或提神醒脑，问玩家有没有兴趣当一回免费试药人、顺便聊聊玩家原本所处的世界的医药常识，试不试全由玩家定夺。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_005",
+      "title": "上门把玩稀奇物件留难题",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "purposeful",
+      "when": {
+        "ids": [
+          "char_kaguya_th08"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "time_slots": [
+          "evening",
+          "night"
+        ],
+        "min_affection": 55
+      },
+      "weight_modifiers": [],
+      "director_note": "平时极少外出的{char_name}不知什么时候悠然出现在近前，衣袂飘飘却神色百无聊赖。她轻摇着扇子扫了一眼玩家，随后笑盈盈地开口，说自己最近把屋里的消遣玩腻了，特意找玩家来出个无伤大雅的小难题——比如猜一个她从古籍里翻出来的刁钻谜语，答对有赏答错也不罚，陪不陪这位公主玩这一局全由玩家定。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_006",
+      "title": "避开人群的读心少女问询",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "purposeful",
+      "when": {
+        "ids": [
+          "char_satori_th11"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "time_slots": [
+          "evening",
+          "night"
+        ],
+        "min_affection": 20
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}难得在地上人少的地方静静走动，注意到玩家后，她平静地停在几步之外主动开口。这位读心少女坦白自己平时并不爱与人多言，但恰好察觉到玩家心绪平和没什么恶意，便轻声顺口问起玩家近来有没有在附近见过她那个总是到处乱跑的妹妹或家里的宠物，回不回应全由玩家决定。{agenda}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_007",
+      "title": "背后突然敞开的秘神门扉",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "special",
+      "when": {
+        "ids": [
+          "char_th16_okina"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "time_slots": [
+          "evening",
+          "night"
+        ],
+        "min_affection": 55
+      },
+      "weight_modifiers": [],
+      "director_note": "玩家身后的空气毫无征兆地浮现出一扇奇异的木门，{char_name}摇着扇子、神态慵懒地倚在门框边主动开口。她似笑非笑地赞许玩家近来在幻想乡倒也算安分有趣，接着随口提起自己门扉背后偶尔会飘来些稀奇古怪的风物，问玩家有没有兴趣顺口聊几句各自见过的趣闻，接不接她的话头全由玩家决定。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_008",
+      "title": "路过送来罕见花籽",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "casual",
+      "when": {
+        "ids": [
+          "char_yuuka_th06"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "outdoor_only": true,
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ],
+        "seasons": [
+          "早春",
+          "盛夏"
+        ],
+        "min_affection": 55
+      },
+      "weight_modifiers": [],
+      "director_note": "打着阳伞的{char_name}缓步从路边走来，翠绿的发丝在阳光下格外显眼。她在玩家身前优雅地停下脚步，嘴角噙着一抹玩味的浅笑，随手从袖中取出一小包饱满的花籽递了过来，淡淡表示今年花田里多出来些长势不错的品种，顺手分你一点拿去种着玩，收不收下、种不种得活全看玩家本事。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_009",
+      "title": "躲避苦主临时借躲",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "purposeful",
+      "when": {
+        "ids": [
+          "char_marisa_th06",
+          "char_tewi_th08"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "time_slots": [
+          "noon",
+          "afternoon",
+          "evening"
+        ],
+        "min_affection": 30
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}猫着腰、鬼鬼祟祟地一头钻进玩家视野里，一边紧张地往来路张望，一边压低声音急匆匆地拜托玩家行个方便。她小声解释说刚才“顺手借了点东西”或恶作剧过头，正被某位脾气不太好的熟人追着讨说法，想在玩家这儿借躲一会儿或者借道溜走，帮不帮她打掩护全由玩家决定。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_010",
+      "title": "蹭饭前先帮忙摘两把菜",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "purposeful",
+      "when": {
+        "ids": [
+          "char_marisa_th06"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "time_slots": [
+          "noon",
+          "afternoon",
+          "evening"
+        ],
+        "min_affection": 30
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}晃晃悠悠地推门或凑到近前，嘴上说着“正好路过看看你在忙啥”，眼神却早瞄向了茶桌或灶台。她倒也算懂事，麻利地撸起袖子说“别客气，有啥杂活我帮你搭把手”，随后理直气壮地问等会儿能不能顺带添双筷子蹭口茶饭，留不留她全听玩家的。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_011",
+      "title": "顺路送来刚烤好的红薯",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "purposeful",
+      "when": {
+        "ids": [
+          "char_keine_th06",
+          "char_mokou_th06"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "time_slots": [
+          "evening",
+          "night"
+        ],
+        "seasons": [
+          "深秋",
+          "寒冬"
+        ],
+        "min_affection": 30
+      },
+      "weight_modifiers": [],
+      "director_note": "微凉的暮色里，{char_name}手里捧着一只用油纸包得严严实实的温热小包裹敲门或走近。她略微有些不自在地递过来，淡淡说道刚才顺手多烤了两个红薯或带多了点心，一个人吃不完放凉了怪可惜的，便顺路捎来分给玩家，顺便问一句最近过得怎么样，收不收下这份心意全由玩家决定。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_012",
+      "title": "抱怨店里闹灰尘求搭手",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": true,
+      "encounter": "purposeful",
+      "when": {
+        "ids": [
+          "char_rinnosuke_th06"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ],
+        "min_affection": 30
+      },
+      "weight_modifiers": [],
+      "director_note": "难得亲自登门拜访的{char_name}站在门前，眉头微皱地掸了掸袖口并不存在的灰尘。他语气平稳却带着几分无奈，说近来连个帮忙打理杂物的熟人也不见踪影，屋里堆得满处是灰尘和待整理的旧货，问玩家今天若实在无事可做、愿不愿意过去搭把手顺便喝杯好茶，去不去帮他全看玩家。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_013",
+      "title": "借口找人试吃新烤点心",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "purposeful",
+      "when": {
+        "ids": [
+          "char_alice_th07"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "time_slots": [
+          "noon",
+          "afternoon",
+          "evening"
+        ],
+        "min_affection": 55
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}拎着一个系着丝带的精致小点心盒停在玩家身前，神情表面平静，耳尖却略微有些泛红。她轻咳一声，强作镇定地解释说是昨天烤小饼干时不小心做多了一批，丢掉太浪费才顺道带出来分给熟人尝尝，问玩家要不要拿两块尝鲜顺便给个诚实评价，吃不吃全由玩家定。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_014",
+      "title": "揣着一包新茶找人换故事",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "purposeful",
+      "when": {
+        "ids": [
+          "char_keine_th06",
+          "char_akyuu"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "time_slots": [
+          "noon",
+          "afternoon",
+          "evening"
+        ],
+        "min_affection": 30
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}难得得空登门拜访，手里提着一小包香气清雅的新茶，落落大方地放在桌边。她笑着说明这是友人日前送来的好茶，自己一个人喝太冷清了些，不如借花献佛拿来讨杯热水沏上，若是玩家今天有兴致的话，顺便讲一两个玩家原本所处的世界的历史掌故来听，留不留茶聊天全看玩家。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_015",
+      "title": "巡林归来顺道讨碗凉茶",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "purposeful",
+      "when": {
+        "ids": [
+          "char_mokou_th06"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "time_slots": [
+          "evening",
+          "night"
+        ],
+        "seasons": [
+          "盛夏",
+          "深秋"
+        ],
+        "min_affection": 30
+      },
+      "weight_modifiers": [],
+      "director_note": "刚处理完林子里迷路闹事家伙的{char_name}拍打着裤脚走近，额角还带着一点汗珠。她神色懒散地靠在门边或树干上，撇了撇嘴说刚才跑了一趟腿口渴得要命，顺道来问玩家这儿有没有现成的凉白开或粗茶讨一口喝，顺便问一句今晚附近还算不算安宁，招不招待她全看玩家意思。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_016",
+      "title": "罕见出门寻觅魔导书线索",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "purposeful",
+      "when": {
+        "ids": [
+          "char_patchouli_th06"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "time_slots": [
+          "noon",
+          "afternoon"
+        ],
+        "min_affection": 55
+      },
+      "weight_modifiers": [],
+      "director_note": "穿着紫色长裙的{char_name}难得亲自走出屋子，走几步便轻轻喘了一口气，停在玩家面前。她略显疲惫地抬手按了按太阳穴，直言听说玩家手里曾出现过来自玩家原本所处的世界的奇怪符号或印刷物，自己正缺类似的对照参考，问玩家方不方便借她看一眼或口述一二，配不配合全看玩家。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_017",
+      "title": "半路拉住人吐槽捣蛋鬼",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "casual",
+      "when": {
+        "ids": [
+          "char_reisen_th08"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "outdoor_only": true,
+        "time_slots": [
+          "noon",
+          "afternoon",
+          "evening"
+        ],
+        "min_affection": 30
+      },
+      "weight_modifiers": [],
+      "director_note": "{char_name}垂头丧气地沿着路边走来，双耳无精打采地耷拉在脑后，一见到熟识的玩家便忍不住停步叹了口气。她揉着眉心小声诉苦，说今天一早刚理好的药材又被某只黑发兔妖挖了陷阱全弄乱了，挨了师匠一顿训后实在憋闷，想找玩家坐下来吐两句苦水顺便歇会儿，安不安慰她全由玩家决定。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_018",
+      "title": "顺路帮人切脉看精气神",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": false,
+      "encounter": "purposeful",
+      "when": {
+        "ids": [
+          "char_eirin_th08"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ],
+        "min_affection": 55
+      },
+      "weight_modifiers": [],
+      "director_note": "提着医药箱外出的{char_name}路遇玩家时，停下脚步温和而审慎地打量了玩家片刻。她微微一笑，说近来季节交替最容易染上风邪燥热，正好自己手头带着脉枕和清凉散，问玩家愿不愿意伸出手腕让她顺手把个脉、瞧瞧水土服不服，让不让她看诊全由玩家自己决定。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    },
+    {
+      "id": "ev14_aff_019",
+      "title": "春夜拉人邀赏冥界樱花",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "base_weight": 9.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "appointment": true,
+      "encounter": "casual",
+      "when": {
+        "ids": [
+          "char_yuyuko_th07"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ],
+        "need_met": true,
+        "outdoor_only": true,
+        "time_slots": [
+          "evening",
+          "night"
+        ],
+        "seasons": [
+          "早春"
+        ],
+        "min_affection": 55
+      },
+      "weight_modifiers": [],
+      "director_note": "春夜微风里，{char_name}轻飘飘地从月色下晃了过来，衣袖沾着几片樱花瓣。她笑眯眯地拦在玩家身前，兴致盎然地叹了口气说今年的樱花开得真不错，可惜一个人看总觉得少了点吃食气氛，问玩家过几天得不得空上山走一趟，或者干脆现在就陪她吹吹夜风聊两句，应不应约全由玩家自己定。{agenda}{last_memo}",
+      "variants": [],
+      "track": "ambient"
+    }
+  ]
+}

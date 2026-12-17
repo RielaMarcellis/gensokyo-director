@@ -1,0 +1,493 @@
+{
+  "schema_version": "1.4-content",
+  "pack_id": "v14_region_12",
+  "region": "旧地狱与地灵殿",
+  "track": "signature",
+  "cards": [
+    {
+      "id": "char_kisume_th11_c167",
+      "track": "signature",
+      "title": "山女的“手提行李”",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_kisume_th11"
+        ],
+        "locations": [
+          "old_hell_street",
+          "thwiki_oldhell"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "黑谷山女大大咧咧拎着一只木桶路过，桶里传出琪斯美小声的抗议，玩家可以顺路陪她们一起去旧都买东西。若黑谷山女不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_yamame_th11"
+      ],
+      "variants": [
+        {
+          "title": "山女的“手提行李”",
+          "director_note": "同伴大大咧咧拎着一只木桶路过，桶里传出琪斯美小声的抗议，玩家可以顺路陪她们一起去旧都买东西。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_yamame_th11_c168",
+      "track": "signature",
+      "title": "地底洞窟加固工程",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_yamame_th11"
+        ],
+        "locations": [
+          "thwiki_blowhole",
+          "underground_cave",
+          "old_hell_street",
+          "thwiki_oldhell"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "山女正带着工头气势修补松动的洞壁，荷取或琪斯美在旁边打下手，玩家可以搭把手搬石头赚一笔跑腿费。若河城荷取、琪斯美不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_nitori_th09",
+        "char_kisume_th11"
+      ],
+      "variants": [
+        {
+          "title": "地底洞窟加固工程",
+          "director_note": "山女正带着工头气势修补松动的洞壁，荷取或同伴在旁边打下手，玩家可以搭把手搬石头赚一笔跑腿费。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_parsee_th11_c169",
+      "track": "signature",
+      "title": "别拉我，我才不去喝酒！",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_parsee_th11"
+        ],
+        "locations": [
+          "thwiki_deep_road",
+          "old_hell_street",
+          "thwiki_oldhell"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "星熊勇仪豪爽地拽着死死抱住桥柱不肯撒手的帕露西去喝酒，向路过的玩家喊话“你也一起来凑一桌！”。若星熊勇仪不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_yuugi_th11"
+      ],
+      "variants": [
+        {
+          "title": "别拉我，我才不去喝酒！",
+          "director_note": "同伴豪爽地拽着死死抱住桥柱不肯撒手的帕露西去喝酒，向路过的玩家喊话“你也一起来凑一桌！”。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_satori_th11_c170",
+      "track": "signature",
+      "title": "未寄出的寻妹启事",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_satori_th11"
+        ],
+        "locations": [
+          "chireiden",
+          "thwiki_chireipalace",
+          "old_hell_street",
+          "thwiki_oldhell"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "觉发现恋恋又没留字条就溜去地上，嘴上说“随她去吧”，手上却偷偷塞给阿燐一叠画风微妙的寻人画像。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}",
+      "required_co_present": [
+        "char_rin_th11"
+      ]
+    },
+    {
+      "id": "char_satori_th11_c171",
+      "track": "signature",
+      "title": "地底侦探的案情复盘",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_satori_th11"
+        ],
+        "locations": [
+          "chireiden",
+          "thwiki_chireipalace"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "觉把地上的怪事线索摊满书桌，靠读心审问来客顺便记录成小说素材，触发推理小分支。若雾雨魔理沙、博丽灵梦不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_marisa_th06",
+        "char_reimu_th06"
+      ],
+      "variants": [
+        {
+          "title": "地底侦探的案情复盘",
+          "director_note": "觉把地上的怪事线索摊满书桌，靠读心审问来客顺便记录成小说素材，触发推理小分支。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_rin_th11_c172",
+      "track": "signature",
+      "title": "闺蜜防爆应急预案",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_rin_th11"
+        ],
+        "locations": [
+          "thwiki_blazing_ruins"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "阿燐发现阿空炉温又飙高了，紧急拉住路过的玩家一起想办法把阿空从反应堆边哄开。若灵乌路空不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_utsuho_th11"
+      ],
+      "variants": [
+        {
+          "title": "闺蜜防爆应急预案",
+          "director_note": "阿燐发现阿空炉温又飙高了，紧急拉住路过的玩家一起想办法把阿空从反应堆边哄开。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_utsuho_th11_c173",
+      "track": "signature",
+      "title": "太阳火候的烤红薯实验",
+      "rarity_tier": "landmark",
+      "cadence_tier": "once",
+      "when": {
+        "ids": [
+          "char_utsuho_th11"
+        ],
+        "locations": [
+          "thwiki_reactor",
+          "thwiki_blowhole"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "阿空兴冲冲想用微调后的核聚变烤红薯请大家吃，结果炉温越调越高，众人手忙脚乱抢救食材。若东风谷早苗、火焰猫燐不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "max_triggers": 1,
+      "optional_co_present": [
+        "char_sanae_x1",
+        "char_rin_th11"
+      ],
+      "variants": [
+        {
+          "title": "太阳火候的烤红薯实验",
+          "director_note": "阿空兴冲冲想用微调后的核聚变烤红薯请大家吃，结果炉温越调越高，众人手忙脚乱抢救食材。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_utsuho_th11_c174",
+      "track": "signature",
+      "title": "阿空的记事本大作战",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_utsuho_th11"
+        ],
+        "locations": [
+          "chireiden",
+          "thwiki_chireipalace"
+        ],
+        "time_slots": [
+          "morning"
+        ]
+      },
+      "director_note": "觉交代了三件简单差事，阿空走出门十步就忘掉两件，抱着脑袋在原地打转求路人帮她回忆。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}",
+      "required_co_present": [
+        "char_satori_th11"
+      ]
+    },
+    {
+      "id": "char_kisume_th11_c175",
+      "track": "signature",
+      "title": "天降木桶！",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_kisume_th11"
+        ],
+        "locations": [
+          "thwiki_blowhole",
+          "underground_cave",
+          "old_hell_street",
+          "thwiki_oldhell"
+        ]
+      },
+      "director_note": "玩家走过阴暗通道时头顶突然“咚”地掉下一只木桶，里面探出一个绿头发小脑袋，发现没吓跑玩家反而自己慌得缩了回去，玩家可以敲敲桶盖递块糖把她哄出来。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_kisume_th11_c176",
+      "track": "signature",
+      "title": "桶里到底装了什么？",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_kisume_th11"
+        ],
+        "locations": [
+          "thwiki_blowhole",
+          "underground_cave"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "缩在角落发呆的琪斯美正在偷偷清点自己捡来的亮晶晶小石头和鬼火，玩家轻声靠近可以跟她交换小物件。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_yamame_th11_c177",
+      "track": "signature",
+      "title": "不好意思，粘到你头发了！",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_yamame_th11"
+        ],
+        "locations": [
+          "thwiki_blowhole",
+          "underground_cave"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "玩家一头撞进山女刚拉好的蜘蛛网上动弹不得，山女赶紧跑过来大笑着帮忙清理，为了赔礼还热情塞给玩家一堆地底土特产。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_yamame_th11_c178",
+      "track": "signature",
+      "title": "别怕，我今天没带病菌",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_yamame_th11"
+        ],
+        "locations": [
+          "old_hell_street",
+          "thwiki_oldhell"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "山女正想找人切磋一下活动筋骨，但路人都怕沾上病躲着走，她两眼放光地盯上看起来不怕事的玩家。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_parsee_th11_c179",
+      "track": "signature",
+      "title": "过桥税：请不要在我面前显得太幸福",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_parsee_th11"
+        ],
+        "locations": [
+          "thwiki_deep_road",
+          "old_hell_street"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "玩家过桥时撞见倚在栏杆边的帕露西，不管玩家回答“今天过得不错”还是“今天挺倒霉”，她都能精准找到角度开始“帕露帕露”碎碎念，但只要顺着她夸一句“你守的这座桥真气派”，她就会立刻耳根发红放行。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_parsee_th11_c180",
+      "track": "signature",
+      "title": "丑时三刻的叮当声",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_parsee_th11"
+        ],
+        "locations": [
+          "thwiki_deep_road",
+          "old_hell_street"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "半夜路过桥边听到诡异的敲钉子声，凑近一看是帕露西正对着稻草人疯狂输出，玩家选择假装没看见溜走，还是递给她一把更好用的锤子。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_yuugi_th11_c181",
+      "track": "signature",
+      "title": "能接住这三杯，就算我朋友！",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_yuugi_th11"
+        ],
+        "locations": [
+          "old_hell_street",
+          "thwiki_oldhell"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "勇仪在露天酒摊前豪爽地拦住玩家拼酒，玩家拼酒量硬扛、耍小聪明掺水（会被当场抓包但可能触发搞笑切磋）或坦率认怂讲个好笑的故事，会触发完全不同的后续。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_yuugi_th11_c182",
+      "track": "signature",
+      "title": "一滴不洒的掰手腕挑战",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_yuugi_th11"
+        ],
+        "locations": [
+          "old_hell_street",
+          "thwiki_oldhell"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "勇仪左手稳稳端着满杯清酒，右手拍在石桌上向全街发起单手掰手腕挑战，赢了（或撑过三秒）直接免单送一坛顶级旧地狱美酒。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_satori_th11_c183",
+      "track": "signature",
+      "title": "读心茶会：请勿在心里吐槽",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_satori_th11"
+        ],
+        "locations": [
+          "chireiden",
+          "thwiki_chireipalace"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "觉招待来访者喝茶，玩家必须在对话选项中控制内心吐槽，一不小心就会被觉当场揭穿心声并触发冷幽默吐槽。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_rin_th11_c184",
+      "track": "signature",
+      "title": "今日份“猫车”拼车服务",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_rin_th11"
+        ],
+        "locations": [
+          "old_hell_street",
+          "thwiki_oldhell",
+          "thwiki_blazing_ruins"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "阿燐推着吱呀作响的空猫车路过，笑嘻嘻地问玩家“累了要不要搭顺风车，趁你还活着给你打个折”。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_rin_th11_c185",
+      "track": "signature",
+      "title": "路边怨灵的午夜茶话会",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_rin_th11"
+        ],
+        "locations": [
+          "old_hell_street",
+          "thwiki_oldhell",
+          "chireiden",
+          "thwiki_chireipalace"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "阿燐蹲在猫车旁和几团怨灵聊地上的奇闻异事，玩家靠近可打听到随机传闻或触发变猫撒娇互动。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_utsuho_th11_c186",
+      "track": "signature",
+      "title": "核聚变炉的“异物”大扫除",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_utsuho_th11"
+        ],
+        "locations": [
+          "thwiki_blazing_ruins",
+          "thwiki_reactor",
+          "thwiki_blowhole"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "阿空盯着走进炉区的玩家歪头思考三秒，举起第三足准备执行“排除异物”，玩家需要用简单直白的话把她绕晕或哄住。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    }
+  ]
+}

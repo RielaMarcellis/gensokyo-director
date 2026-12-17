@@ -1,0 +1,377 @@
+{
+  "schema_version": "1.4-content",
+  "pack_id": "v14_region_04",
+  "region": "雾之湖与废洋馆",
+  "track": "signature",
+  "cards": [
+    {
+      "id": "char_daiyousei_th06_c042",
+      "track": "signature",
+      "title": "雾之湖的救急小保姆",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_daiyousei_th06"
+        ],
+        "locations": [
+          "misty_lake"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "琪露诺刚去挑衅路过的大妖怪被打得满头包，大妖精急得团团转，向路过的玩家求助冰袋和创可贴。若琪露诺不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_cirno_th06"
+      ],
+      "variants": [
+        {
+          "title": "雾之湖的救急小保姆",
+          "director_note": "同伴刚去挑衅路过的大妖怪被打得满头包，大妖精急得团团转，向路过的玩家求助冰袋和创可贴。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_cirno_th06_c043",
+      "track": "signature",
+      "title": "琪露诺的完美算术教室",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_cirno_th06"
+        ],
+        "locations": [
+          "misty_lake"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "琪露诺搬来一块歪歪扭扭的小黑板，指着“1+1=9”强迫路过的玩家回答，答对（按她的逻辑）能拿一根冻得硬邦邦的冰棍。若大妖精不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_daiyousei_th06"
+      ],
+      "variants": [
+        {
+          "title": "琪露诺的完美算术教室",
+          "director_note": "琪露诺搬来一块歪歪扭扭的小黑板，指着“1+1=9”强迫路过的玩家回答，答对（按她的逻辑）能拿一根冻得硬邦邦的冰棍。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_letty_th07_c044",
+      "track": "signature",
+      "title": "冰面带娃日常",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_letty_th07"
+        ],
+        "locations": [
+          "misty_lake"
+        ],
+        "time_slots": [
+          "afternoon"
+        ],
+        "seasons": [
+          "寒冬"
+        ]
+      },
+      "director_note": "蕾蒂在湖边看着琪露诺冻青蛙翻车，顺手把冻僵的笨蛋拎回岸边训话。若琪露诺不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_cirno_th06"
+      ],
+      "variants": [
+        {
+          "title": "冰面带娃日常",
+          "director_note": "蕾蒂在湖边看着同伴冻青蛙翻车，顺手把冻僵的笨蛋拎回岸边训话。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_lily_th07_c045",
+      "track": "signature",
+      "title": "冬春交界追逐战",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_lily_th07"
+        ],
+        "locations": [
+          "misty_lake"
+        ],
+        "time_slots": [
+          "morning"
+        ],
+        "seasons": [
+          "早春"
+        ]
+      },
+      "director_note": "莉莉白带着暖风追着想多留几天冬天的蕾蒂满湖跑，玩家可选择帮哪一边拉偏架。若蕾蒂不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_letty_th07"
+      ],
+      "variants": [
+        {
+          "title": "冬春交界追逐战",
+          "director_note": "莉莉白带着暖风追着想多留几天冬天的同伴满湖跑，玩家可选择帮哪一边拉偏架。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_lunasa_th07_c046",
+      "track": "signature",
+      "title": "骚灵三姐妹的排练与甩锅大作战",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_lunasa_th07"
+        ],
+        "locations": [
+          "misty_lake",
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "三姐妹为祭典排练试音，露娜萨拼命压节奏，梅露兰即兴吹号把器材震乱，莉莉卡则趁乱试图忽悠姐姐和玩家替她收拾烂摊子。若梅露兰、莉莉卡不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_merlin_th07",
+        "char_lyrica_th07"
+      ],
+      "variants": [
+        {
+          "title": "骚灵三姐妹的排练与甩锅大作战",
+          "director_note": "三姐妹为祭典排练试音，露娜萨拼命压节奏，同伴即兴吹号把器材震乱，同伴则趁乱试图忽悠姐姐和玩家替她收拾烂摊子。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_suwako_th10_c047",
+      "track": "signature",
+      "title": "雾之湖的青蛙保卫战",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_suwako_th10"
+        ],
+        "locations": [
+          "misty_lake"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "诹访子当场抓包正在兴冲冲冻青蛙的琪露诺，玩家选择帮忙把青蛙解冻放生，还是在旁边看这场“神明与笨蛋”的追逐战。若琪露诺不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_cirno_th06"
+      ],
+      "variants": [
+        {
+          "title": "雾之湖的青蛙保卫战",
+          "director_note": "诹访子当场抓包正在兴冲冲冻青蛙的同伴，玩家选择帮忙把青蛙解冻放生，还是在旁边看这场“神明与笨蛋”的追逐战。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_rumia_th06_c048",
+      "track": "signature",
+      "title": "黑球撞大树",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_rumia_th06"
+        ],
+        "locations": [
+          "beast_path",
+          "misty_lake"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "一团漂浮的黑色暗球径直撞上路边大树，露米娅捂着额头滚出来，摆出十字姿势问你“你是可以吃的人类吗？”。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_daiyousei_th06_c049",
+      "track": "signature",
+      "title": "湖边编花环的午后",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_daiyousei_th06"
+        ],
+        "locations": [
+          "misty_lake"
+        ],
+        "time_slots": [
+          "morning"
+        ]
+      },
+      "director_note": "大妖精在湖边安静地编着青蛙形状的花环准备送给琪露诺，玩家可以坐下来一起编，或者帮她赶走捣乱的毛玉。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_cirno_th06_c050",
+      "track": "signature",
+      "title": "雾之湖的冰冻青蛙大赛",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_cirno_th06"
+        ],
+        "locations": [
+          "misty_lake"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "琪露诺正得意洋洋地展示自己冻出的一排“冰雕青蛙”，非要拉玩家当裁判，结果一不小心把冰块摔碎，急得哇哇大叫。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_letty_th07_c051",
+      "track": "signature",
+      "title": "雪原上的误会",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_letty_th07"
+        ],
+        "locations": [
+          "misty_lake"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ],
+        "seasons": [
+          "寒冬"
+        ]
+      },
+      "director_note": "撞见正在赏雪的蕾蒂，错把寒潮算到她头上，可选择道歉请喝热茶或直接开打。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_lunasa_th07_c052",
+      "track": "signature",
+      "title": "废洋馆的忧郁独奏",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_lunasa_th07"
+        ],
+        "locations": [
+          "misty_lake"
+        ],
+        "time_slots": [
+          "evening",
+          "night"
+        ]
+      },
+      "director_note": "路过废洋馆听到令人莫名伤感的小提琴声，推门发现正对着乐谱发愁的露娜萨。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_merlin_th07_c053",
+      "track": "signature",
+      "title": "震碎玻璃的清晨号角",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_merlin_th07"
+        ],
+        "locations": [
+          "misty_lake"
+        ],
+        "time_slots": [
+          "morning"
+        ]
+      },
+      "director_note": "梅露兰兴致勃勃地对着湖面练习高音小号，把湖边的妖精全震醒了，邀请路过的玩家一起打拍子。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_aya_th09_c054",
+      "track": "signature",
+      "title": "快门声响自草丛深处",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_aya_th09"
+        ],
+        "locations": [
+          "youkai_mountain",
+          "misty_lake"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "文偷拍某位路过角色（如灵梦/帕秋莉/早苗）出糗被抓现行，玩家选择帮她打掩护换取情报，还是帮苦主没收胶卷。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_kagerou_th14_c055",
+      "track": "signature",
+      "title": "草根妖怪的秘密茶话会",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_kagerou_th14"
+        ],
+        "locations": [
+          "misty_lake",
+          "bamboo_forest_of_the_lost"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "影狼正摆开点心筹备草根妖怪网络的小型茶会，热情邀请看起来“不像是大妖怪”的玩家入座聊聊幻想乡八卦。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_koishi_th11_c056",
+      "track": "signature",
+      "title": "被风吹跑的“帽子先生”",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_koishi_th11"
+        ],
+        "locations": [
+          "magic_forest",
+          "misty_lake"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "一阵大风吹走恋恋的帽子，她瞬间眼神空洞地僵在原地，帮她捡回帽子能触发极高好感反馈。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    }
+  ]
+}

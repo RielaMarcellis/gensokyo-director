@@ -1,0 +1,119 @@
+{
+  "schema_version": "1.4-content",
+  "pack_id": "v14_region_13",
+  "region": "后户之国与跨地点游走",
+  "track": "signature",
+  "cards": [
+    {
+      "id": "char_th16_okina_c187",
+      "track": "signature",
+      "title": "贤者们的存在感暗战",
+      "rarity_tier": "landmark",
+      "cadence_tier": "long",
+      "when": {
+        "ids": [
+          "char_th16_okina"
+        ],
+        "locations": [
+          "hakurei_shrine",
+          "th16_backdoor"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "隐岐奈和紫隔着门与隙间互相阴阳怪气，玩家被迫充当“谁更有威严”的裁判。若茨木华扇、八云紫不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "max_triggers": 2,
+      "optional_co_present": [
+        "char_kasen",
+        "char_yukari_th07"
+      ],
+      "variants": [
+        {
+          "title": "贤者们的存在感暗战",
+          "director_note": "隐岐奈和紫隔着门与隙间互相阴阳怪气，玩家被迫充当“谁更有威严”的裁判。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_th16_satono_c188",
+      "track": "signature",
+      "title": "后户之国的杂务摸鱼时间",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_th16_satono"
+        ],
+        "locations": [
+          "th16_backdoor"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "里乃趁隐岐奈闭目养神时小声和舞吐槽今天挑中的候选人有多不靠谱，结果背后之门“吱呀”一响，隐岐奈的声音冷不丁传来。若摩多罗隐岐奈、丁礼田舞不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_th16_okina",
+        "char_th16_mai"
+      ],
+      "variants": [
+        {
+          "title": "后户之国的杂务摸鱼时间",
+          "director_note": "里乃趁隐岐奈闭目养神时小声和舞吐槽今天挑中的候选人有多不靠谱，结果背后之门“吱呀”一响，隐岐奈的声音冷不丁传来。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_yukari_th07_c189",
+      "track": "signature",
+      "title": "背后裂开的眼睛",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_yukari_th07"
+        ],
+        "time_slots": [
+          "evening",
+          "night"
+        ]
+      },
+      "director_note": "走路时突然感觉背后发凉，一道隙间凭空张开，紫笑眯眯地递出一件来历不明的外界小玩意让你鉴定。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_th16_okina_c190",
+      "track": "signature",
+      "title": "你背后的门开了哦",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_th16_okina"
+        ]
+      },
+      "director_note": "玩家背后突然凭空浮现一扇古色古香的木门，隐岐奈端坐在石椅上缓缓滑出，居高临下地问“有没有兴趣听听究极秘神的恩惠？”请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_th16_satono_c191",
+      "track": "signature",
+      "title": "茗荷茶：你刚才叫什么来着？",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_th16_satono"
+        ],
+        "locations": [
+          "human_village"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "里乃笑眯眯地递来一杯飘着奇怪香气的清茶，喝完之后玩家突然想不起自己原本要去哪，里乃趁机在一旁悠闲打量你的反应。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    }
+  ]
+}

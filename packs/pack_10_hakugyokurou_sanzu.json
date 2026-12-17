@@ -1,0 +1,196 @@
+{
+  "schema_version": "1.4-content",
+  "pack_id": "v14_region_10",
+  "region": "白玉楼与三途河",
+  "track": "signature",
+  "cards": [
+    {
+      "id": "char_lily_th07_c131",
+      "track": "signature",
+      "title": "黑衣小阎魔的即兴审判",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_lily_th07"
+        ],
+        "locations": [
+          "human_village",
+          "sanzu_river"
+        ],
+        "time_slots": [
+          "afternoon"
+        ],
+        "seasons": [
+          "早春"
+        ]
+      },
+      "director_note": "撞见穿着黑衣模仿阎魔搞说教的莉莉白，结果真正的四季映姬刚好路过。若四季映姬不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_eiki_th09"
+      ],
+      "variants": [
+        {
+          "title": "黑衣小阎魔的即兴审判",
+          "director_note": "撞见穿着黑衣模仿阎魔搞说教的莉莉白，结果真正的同伴刚好路过。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_youmu_th07_c132",
+      "track": "signature",
+      "title": "白玉楼庭院修剪教学",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_youmu_th07"
+        ],
+        "locations": [
+          "hakugyokurou"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "妖梦正用剑气飞速修剪灌木，幽幽子却在旁边指手画脚要求剪成点心的形状。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}",
+      "required_co_present": [
+        "char_yuyuko_th07"
+      ]
+    },
+    {
+      "id": "char_yuyuko_th07_c133",
+      "track": "signature",
+      "title": "樱花树下的棋局与八卦",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_yuyuko_th07"
+        ],
+        "locations": [
+          "hakugyokurou"
+        ],
+        "time_slots": [
+          "afternoon"
+        ],
+        "seasons": [
+          "早春"
+        ]
+      },
+      "director_note": "两位大佬在樱花树下慢悠悠喝茶聊幻想乡近况，顺手丢给玩家一个意味深长的小差事。若八云紫不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_yukari_th07"
+      ],
+      "variants": [
+        {
+          "title": "樱花树下的棋局与八卦",
+          "director_note": "两位大佬在樱花树下慢悠悠喝茶聊幻想乡近况，顺手丢给玩家一个意味深长的小差事。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_yuyuko_th07_c134",
+      "track": "signature",
+      "title": "白玉楼的无限续杯茶会",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_yuyuko_th07"
+        ],
+        "locations": [
+          "hakugyokurou"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "幽幽子微笑着邀请路过的玩家喝茶吃团子，结果一转眼桌上的三层点心盒全进她自己肚子里了。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_yukari_th07_c135",
+      "track": "signature",
+      "title": "千万别提那个数字",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_yukari_th07"
+        ],
+        "locations": [
+          "hakugyokurou",
+          "human_village"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "与紫闲聊幻想乡的陈年旧事，选项里混进了一个关于她真实年龄的危险吐槽，点错就会被隙间制裁。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_komachi_th09_c136",
+      "track": "signature",
+      "title": "树荫下的午睡邀请",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_komachi_th09"
+        ],
+        "locations": [
+          "sanzu_river",
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "发现把镰刀当枕头呼呼大睡的小町，可选择叫醒她去干活，或陪她一起躺着吹风聊天。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_komachi_th09_c137",
+      "track": "signature",
+      "title": "三途河的免费船票",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_komachi_th09"
+        ],
+        "locations": [
+          "sanzu_river"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "小町难得在岗划船，看你眼熟主动拉你聊人间之里的新鲜八卦，顺便科普怎么靠“操控距离”偷懒。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_eiki_th09_c138",
+      "track": "signature",
+      "title": "阎魔大人的难得茶歇",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_eiki_th09"
+        ],
+        "locations": [
+          "sanzu_river"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "难得没在说教、独自对着厚厚一叠审判文书揉眉心的映姬，递上一杯热茶能看到她卸下威严后温和的一面。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    }
+  ]
+}

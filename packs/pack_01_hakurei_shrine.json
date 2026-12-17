@@ -1,0 +1,454 @@
+{
+  "schema_version": "1.4-content",
+  "pack_id": "v14_region_01",
+  "region": "博丽神社",
+  "track": "signature",
+  "cards": [
+    {
+      "id": "char_reimu_th06_c001",
+      "track": "signature",
+      "title": "神社后院的突击大扫除",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_reimu_th06"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "落叶堆里藏着三妖精设下的陷阱，灵梦扫着扫着突然被倒吊或淋水，玩家可选择帮忙抓妖精还是趁乱偷笑。若雾雨魔理沙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_marisa_th06"
+      ],
+      "variants": [
+        {
+          "title": "神社后院的突击大扫除",
+          "director_note": "落叶堆里藏着三妖精设下的陷阱，灵梦扫着扫着突然被倒吊或淋水，玩家可选择帮忙抓妖精还是趁乱偷笑。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_cirno_th06_c002",
+      "track": "signature",
+      "title": "夏日人形空调招募中",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_cirno_th06"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "afternoon"
+        ],
+        "seasons": [
+          "盛夏"
+        ]
+      },
+      "director_note": "灵梦用一碗廉价刨冰把琪露诺骗到神社走廊当免费冷气机，琪露诺一边吃冰一边吹牛自己是幻想乡最强。若博丽灵梦不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_reimu_th06"
+      ],
+      "variants": [
+        {
+          "title": "夏日人形空调招募中",
+          "director_note": "灵梦用一碗廉价刨冰把琪露诺骗到神社走廊当免费冷气机，琪露诺一边吃冰一边吹牛自己是幻想乡最强。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_remilia_th06_c003",
+      "track": "signature",
+      "title": "撑伞出游博丽神社",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_remilia_th06"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "蕾米莉亚打着蕾丝洋伞大摇大摆来找灵梦喝茶，突然云层裂开透出一束阳光，大小姐瞬间尖叫着往树荫里钻。若博丽灵梦不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_reimu_th06"
+      ],
+      "variants": [
+        {
+          "title": "撑伞出游博丽神社",
+          "director_note": "蕾米莉亚打着蕾丝洋伞大摇大摆来找灵梦喝茶，突然云层裂开透出一束阳光，大小姐瞬间尖叫着往树荫里钻。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_yukari_th07_c004",
+      "track": "signature",
+      "title": "神社廊下的“友情赞助”",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_yukari_th07"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "紫从隙间里探出头来蹭茶喝，一边阴阳怪气灵梦没香火钱，一边用扇子敲出个委托。若博丽灵梦不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_reimu_th06"
+      ],
+      "variants": [
+        {
+          "title": "神社廊下的“友情赞助”",
+          "director_note": "紫从隙间里探出头来蹭茶喝，一边阴阳怪气灵梦没香火钱，一边用扇子敲出个委托。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_suika_th075_c005",
+      "track": "signature",
+      "title": "四天王重逢的拼酒掰手腕之夜",
+      "rarity_tier": "landmark",
+      "cadence_tier": "long",
+      "when": {
+        "ids": [
+          "char_suika_th075"
+        ],
+        "locations": [
+          "old_hell_street",
+          "thwiki_oldhell",
+          "hakurei_shrine",
+          "thwiki_nitunting"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "萃香与星熊勇仪（偶尔拉上华扇）重逢把酒馆气氛炒到顶点，拍着桌子比拼酒量与单手掰手腕，硬拉路过的玩家当裁判评判地上酒和旧地狱酒谁更烈。若星熊勇仪、茨木华扇不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "max_triggers": 2,
+      "optional_co_present": [
+        "char_yuugi_th11",
+        "char_kasen"
+      ],
+      "variants": [
+        {
+          "title": "四天王重逢的拼酒掰手腕之夜",
+          "director_note": "萃香与同伴（偶尔拉上华扇）重逢把酒馆气氛炒到顶点，拍着桌子比拼酒量与单手掰手腕，硬拉路过的玩家当裁判评判地上酒和旧地狱酒谁更烈。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_kasen_c006",
+      "track": "signature",
+      "title": "博丽神社的清晨三小时说教",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_kasen"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "morning"
+        ]
+      },
+      "director_note": "华扇拎着土特产来巡视神社，看到满地落叶和赖床的灵梦当场血压飙升；玩家可选择帮灵梦火速扫地转移火力，或端上热茶顺毛听仙人讲养生课。若博丽灵梦不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_reimu_th06"
+      ],
+      "variants": [
+        {
+          "title": "博丽神社的清晨三小时说教",
+          "director_note": "华扇拎着土特产来巡视神社，看到满地落叶和赖床的灵梦当场血压飙升；玩家可选择帮灵梦火速扫地转移火力，或端上热茶顺毛听仙人讲养生课。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_merry_c007",
+      "track": "signature",
+      "title": "隙间倒影里的既视感",
+      "rarity_tier": "landmark",
+      "cadence_tier": "once",
+      "when": {
+        "ids": [
+          "char_merry"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "梅莉盯着空中一道微弱的紫黑色裂缝发呆，总觉得对面那双眼睛和自己一模一样。若八云紫不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "max_triggers": 1,
+      "optional_co_present": [
+        "char_yukari_th07"
+      ],
+      "variants": [
+        {
+          "title": "隙间倒影里的既视感",
+          "director_note": "梅莉盯着空中一道微弱的紫黑色裂缝发呆，总觉得对面那双眼睛和自己一模一样。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_th16_aunn_c008",
+      "track": "signature",
+      "title": "看门犬的仙贝贿赂测试",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_th16_aunn"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "灵梦不在门口，阿吽一本正经地盘查访客，但一闻到玩家包里的烤仙贝香气就忍不住眼睛放光、疯狂吞口水。若博丽灵梦不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_reimu_th06"
+      ],
+      "variants": [
+        {
+          "title": "看门犬的仙贝贿赂测试",
+          "director_note": "灵梦不在门口，阿吽一本正经地盘查访客，但一闻到玩家包里的烤仙贝香气就忍不住眼睛放光、疯狂吞口水。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_th16_aunn_c009",
+      "track": "signature",
+      "title": "创造主的突击摸头检查",
+      "rarity_tier": "landmark",
+      "cadence_tier": "once",
+      "when": {
+        "ids": [
+          "char_th16_aunn"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "隐岐奈冷不丁从石像背后的门探出身子摸了摸阿吽的头，阿吽既紧张又开心地僵在原地汇报神社近况。若摩多罗隐岐奈不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "max_triggers": 1,
+      "optional_co_present": [
+        "char_th16_okina"
+      ],
+      "variants": [
+        {
+          "title": "创造主的突击摸头检查",
+          "director_note": "隐岐奈冷不丁从石像背后的门探出身子摸了摸阿吽的头，阿吽既紧张又开心地僵在原地汇报神社近况。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_th16_eternity_c010",
+      "track": "signature",
+      "title": "反季节盛夏的树屋派对",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_th16_eternity"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "afternoon"
+        ],
+        "seasons": [
+          "寒冬"
+        ]
+      },
+      "director_note": "拉尔瓦往枯树上灌注生命力，瞬间催生出一片热带花果林，引得妖精们欢呼、灵梦气急败坏。若琪露诺不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+      "optional_co_present": [
+        "char_cirno_th06"
+      ],
+      "variants": [
+        {
+          "title": "反季节盛夏的树屋派对",
+          "director_note": "拉尔瓦往枯树上灌注生命力，瞬间催生出一片热带花果林，引得妖精们欢呼、灵梦气急败坏。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+          "soft_move": "solo_fallback"
+        }
+      ]
+    },
+    {
+      "id": "char_reimu_th06_c011",
+      "track": "signature",
+      "title": "塞钱箱今天也空空如也",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_reimu_th06"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "灵梦蹲在空赛钱箱前绞尽脑汁想搞个“博丽神社限定活动”，玩家可以帮她出馊主意、直接塞钱，或拆台看她抓狂。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_lily_th07_c012",
+      "track": "signature",
+      "title": "不合时宜的“春天来了！”",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_lily_th07"
+        ],
+        "locations": [
+          "hakurei_shrine",
+          "magic_forest"
+        ],
+        "time_slots": [
+          "morning",
+          "noon",
+          "afternoon"
+        ]
+      },
+      "director_note": "莉莉白突然从头顶俯冲而下大喊报春并撒出暖风与弹幕，可选择跟着附和或提醒她看日历。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_suika_th075_c013",
+      "track": "signature",
+      "title": "酒葫芦里的无限续杯",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_suika_th075"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "evening",
+          "night"
+        ]
+      },
+      "director_note": "萃香坐在神社台阶上晃着伊吹瓢，豪爽地招呼路过的玩家陪她喝两口，考验酒量与抗晕能力。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_kasen_c014",
+      "track": "signature",
+      "title": "“绝对不是偷吃！”的庙会摊位",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_kasen"
+        ],
+        "locations": [
+          "human_village",
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "撞见素来端庄的华扇正躲在摊位角落对着刚出锅的甜丸子两眼放光，玩家帮她保密或顺手请客，能收获意想不到的好感与护身小道术。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_kasen_c015",
+      "track": "signature",
+      "title": "危险的“百药枡”救急",
+      "rarity_tier": "landmark",
+      "cadence_tier": "once",
+      "when": {
+        "ids": [
+          "char_kasen"
+        ],
+        "locations": [
+          "kasen_palace",
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "遇到重伤难愈的突发状况，华扇犹豫着拿出神秘酒器“茨木的百药枡”，玩家得在“瞬间痊愈但短暂鬼化暴走”与“老实喝苦药”之间做抉择。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}",
+      "max_triggers": 1
+    },
+    {
+      "id": "char_renko_c016",
+      "track": "signature",
+      "title": "抬头看星：现在的精确坐标",
+      "rarity_tier": "landmark",
+      "cadence_tier": "once",
+      "when": {
+        "ids": [
+          "char_renko"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "莲子不知怎么一脚踏进了结界缝隙，正仰头盯着幻想乡反常的星空和月亮大喊“这不科学，经纬度完全对不上！”请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}",
+      "max_triggers": 1
+    },
+    {
+      "id": "char_th16_aunn_c017",
+      "track": "signature",
+      "title": "神社阶梯上的双倍大扫除",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_th16_aunn"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "morning"
+        ]
+      },
+      "director_note": "阿吽正元气满满地挥着扫把清扫落叶，一转眼竟然分出两个自己左右开弓，看到玩家还热情地递来另一把扫把。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    }
+  ]
+}
