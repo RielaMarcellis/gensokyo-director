@@ -4,6 +4,7 @@ extends RefCounted
 const EVENTS := "gensokyo_director_events.json"
 const CHARACTERS := "gensokyo_director_characters.json"
 const PACKS_DIR := "user://mods/gensokyo_director_packs"
+const BUILTIN_PACKS_DIR := "res://mods/gensokyo_director/defaults/event_packs"
 const Store = preload("res://mods/gensokyo_director/store.gd")
 const TIME_SLOTS := Store.TIME_SLOTS
 ## v1.2 M1：GameState.SEASONS 的四季名（SPEC 已验）。when.seasons 为硬门控；卡面 season_affinity 为软偏好。
@@ -14,7 +15,7 @@ const WHEN_KEYS := ["need_met", "ids", "any_tags", "exclude_tags", "locations", 
 const RARITY_TIERS := ["common", "uncommon", "rare", "landmark"]
 const CADENCE_TIERS := ["short", "medium", "long", "once"]
 const EXTRA_FIELDS := ["track", "rarity_tier", "cadence_tier", "max_triggers", "required_co_present", "optional_co_present"]
-const POOL := {"stranger_cap": 0.30, "w_floor": 40.0, "idle_share": 0.67, "familiarity_half": 5.0, "familiarity_floor": 0.30}
+const POOL := {"stranger_cap": 0.30, "w_floor": Store.W_FLOOR, "idle_share": 0.67, "familiarity_half": 5.0, "familiarity_floor": 0.30}
 const CARD := {"type": "visitor_arrival", "enabled": true, "base_weight": 24.0, "salience": 10,
 	"cooldown_mins": 90, "base_turns": 5.0, "when": {}, "weight_modifiers": [], "appointment": false,
 	"encounter": "purposeful"}
@@ -241,26 +242,22 @@ static func events(doc: Variant) -> Dictionary:
 	# Store 只对文档级错误回退；零张好卡同样是有效的空池。
 	return {} if report.has("error") else report
 
-# 主文档控制全局池。包内 defaults 仅用于该包的卡；后加载的有效卡原位覆盖。
-static func load_event_packs(doc: Variant, packs_dir: String = PACKS_DIR) -> Dictionary:
-	var result := events_report(doc)
-	if result.has("error") or not DirAccess.dir_exists_absolute(packs_dir):
-		return result
-	var dir := DirAccess.open(packs_dir)
+static func _merge_pack_dir(result: Dictionary, positions: Dictionary, dir_path: String, ordinal_state: Array[int], strict_open: bool) -> void:
+	if dir_path.is_empty():
+		return
+	var dir := DirAccess.open(dir_path)
 	if dir == null:
-		result.rejected.append({"pack":0, "index":-1, "id":"", "reason":"directory"})
-		return result
-	var positions := {}
-	for i: int in result.cards.size():
-		positions[result.cards[i].id] = i
+		if strict_open and DirAccess.dir_exists_absolute(dir_path):
+			result.rejected.append({"pack":0, "index":-1, "id":"", "reason":"directory"})
+		return
 	var names := dir.get_files()
 	names.sort()
-	var ordinal := 0
 	for name: String in names:
 		if not name.ends_with(".json"):
 			continue
-		ordinal += 1
-		var file := FileAccess.open(packs_dir.path_join(name), FileAccess.READ)
+		ordinal_state[0] += 1
+		var ordinal: int = ordinal_state[0]
+		var file := FileAccess.open(dir_path.path_join(name), FileAccess.READ)
 		var json := JSON.new()
 		var pack := events_report(json.data) if file != null and json.parse(file.get_as_text()) == OK else {"error":"document"}
 		if pack.has("error"):
@@ -274,6 +271,19 @@ static func load_event_packs(doc: Variant, packs_dir: String = PACKS_DIR) -> Dic
 			else:
 				positions[card.id] = result.cards.size()
 				result.cards.append(card)
+
+# 主文档控制全局池。包内 defaults 仅用于该包的卡；后加载的有效卡原位覆盖。
+# 内置包先合并（缺失静默跳过），外置包后合并（同名卡覆盖内置包，仅外置目录打开失败报错）。
+static func load_event_packs(doc: Variant, packs_dir: String = PACKS_DIR, builtin_dir: String = "") -> Dictionary:
+	var result := events_report(doc)
+	if result.has("error"):
+		return result
+	var positions := {}
+	for i: int in result.cards.size():
+		positions[result.cards[i].id] = i
+	var ordinal_state: Array[int] = [0]
+	_merge_pack_dir(result, positions, builtin_dir, ordinal_state, false)
+	_merge_pack_dir(result, positions, packs_dir, ordinal_state, true)
 	return result
 
 static func _valid_power_tier(v: Variant) -> bool:

@@ -53,6 +53,7 @@ var _turn_origin: Dictionary = {}
 var _ui: DirectorUI
 var _hidden_by_framework: bool = false
 var _tick: float = 0.0
+var _last_obs: Dictionary = {}
 ## v1.2.1：缺绘卷总线的提示窗每个进程最多弹一次（headless 与测试模式不创建）。
 static var _missing_framework_notified: bool = false
 
@@ -561,7 +562,12 @@ func _on_gs_turn(ai: Dictionary) -> void:
 			reason = "state_unwritable"
 	if not reason.is_empty():
 		_last_skip = reason
-		_store.log_turn("skip " + reason, {})
+		var skip_obs := {"location": str(s.get("location", "")), "miss_streak": 0}
+		if not _world_key.is_empty() and _store.worlds.has(_world_key):
+			var world_bucket: Variant = _store.worlds[_world_key]
+			if world_bucket is Dictionary:
+				skip_obs["miss_streak"] = Store.track_b_miss_streak(world_bucket)
+		_store.log_turn("skip " + reason, {}, skip_obs)
 		_sync_director_ui()
 		return
 	var flow: Variant = ai.get("chat_flow_control", {})
@@ -603,10 +609,12 @@ func _on_gs_turn(ai: Dictionary) -> void:
 	if _store.dirty and not _store.flush():
 		reason = "state_unwritable"
 	var trace := {}
+	_last_obs = {"track": "-", "location": str(s.get("location", "")), "hook_id": "-", "nothing_w": -1.0,
+		"miss_streak": Store.track_b_miss_streak(_store.slot(_world_key)) if not _world_key.is_empty() else 0, "reactive_cap_reached": false}
 	if reason.is_empty():
 		reason = _try_event(s, excluded, trace, intimate)
 	_last_skip = reason
-	_store.log_turn("skip " + reason if not reason.is_empty() else "trigger " + str(_pending_pick.card.id), trace)
+	_store.log_turn("skip " + reason if not reason.is_empty() else "trigger " + str(_pending_pick.card.id), trace, _last_obs)
 	_sync_director_ui()
 
 func _arrival_diagnostics(card: String, cid: String, returned: String) -> String:
@@ -822,10 +830,24 @@ func _apply_co_present(pick: Dictionary) -> Dictionary:
 	out["card"] = c
 	return out
 
+## 把 plan_turn 的分层跳过统计（reactive:/signature: 前缀）并入 trace.skipped，保留 build_pool 的 Track-A 计数。
+static func _merge_layer_skipped(trace: Dictionary, decision: Dictionary) -> void:
+	var layer_skips: Variant = decision.get("layer_skipped", {})
+	if not layer_skips is Dictionary or (layer_skips as Dictionary).is_empty():
+		return
+	var merged: Dictionary = {}
+	var base: Variant = trace.get("skipped", {})
+	if base is Dictionary:
+		merged = (base as Dictionary).duplicate()
+	merged.merge(layer_skips, true)
+	trace["skipped"] = merged
+
 ## intimate：亲密回合放行。只增加“伴侣到门外”这一种结果；没成功时不写空闲戳，开关开 / 关时非亲密回合的节奏账本完全一致。
 func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = false) -> String:
 	var bucket: Dictionary = _store.slot(_world_key)
 	var cfg: Dictionary = _store.options
+	_last_obs = {"track": "-", "location": str(s.get("location", "")), "hook_id": "-", "nothing_w": -1.0,
+		"miss_streak": Store.track_b_miss_streak(bucket), "reactive_cap_reached": false}
 	if _turn_had_visit or not _director_visitors.is_empty():
 		return "visitor_departed" if _director_visitors.is_empty() else "visitor_present"
 	var social := World.social(get_node_or_null("/root/GameState"), get_node_or_null("/root/CardDB"), _store.content(Content.CHARACTERS), _immersion_cfg())
@@ -859,12 +881,20 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	var forced: bool = cfg.debug_force_next
 	var requested: String = cfg.debug_card_id if forced else ""
 	var decision: Dictionary = Rules.plan_turn(snap, bucket, events, cfg, idle, forced, requested)
-	if decision.get("layer", "") == "blocked":
+	if decision.has("miss_streak"):
+		_store.mark_track_b_miss(bucket, int(decision.miss_streak), s)
+	var layer: String = str(decision.get("layer", "ambient"))
+	_last_obs["track"] = layer
+	_last_obs["nothing_w"] = float(decision.get("w_nothing", -1.0))
+	_last_obs["miss_streak"] = Store.track_b_miss_streak(bucket)
+	_last_obs["reactive_cap_reached"] = bool(decision.get("reactive_cap_reached", false))
+	if layer == "blocked":
 		var reason: String = str(decision.get("reason", "track_b_buffer"))
+		trace["skipped"] = decision.get("layer_skipped", {})
+		trace["layer"] = layer
 		if intimate:
 			return "R5 partner_only " + reason
 		return _settle_idle(bucket, s, idle, reason)
-	var layer: String = str(decision.get("layer", "ambient"))
 	var pool := {}
 	var result := {}
 	var layer_rows: Array = []
@@ -877,6 +907,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 			return _settle_idle(bucket, s, idle, blocked)
 		pool = Rules.build_pool(snap, bucket, events)
 		trace.merge(pool)
+		_merge_layer_skipped(trace, decision)
 		result = Rules.draw(pool, native_seed, forced, requested)
 		if result.has("reason"):
 			if intimate:
@@ -887,6 +918,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 		layer_rows = decision.get("rows", [])
 		pick = decision.pick
 		trace.merge(_layer_trace(layer_rows, snap))
+		trace["skipped"] = decision.get("skipped", {})
 		trace["layer"] = layer
 	# 先落实隐藏开关的一次性消费，再请求到场。宿主拒绝或记账失败则归还。
 	if forced and not _set_force(false):
@@ -931,6 +963,8 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	trace.arrival = " | ".join(diagnostics)
 	if not pick.is_empty():
 		pick = _apply_co_present(pick)
+		var chosen_hook := str(pick.get("hook_id", ""))
+		_last_obs["hook_id"] = "-" if chosen_hook.is_empty() else chosen_hook
 	if not cid.is_empty():
 		if sources.is_empty():
 			if forced and not _set_force(true):

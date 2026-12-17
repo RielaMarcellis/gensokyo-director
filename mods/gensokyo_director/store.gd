@@ -286,6 +286,7 @@ const REASON_MAX := 35
 
 var directory: String = "user://mods"
 var defaults_dir: String = DEFAULTS_DIR
+var builtin_packs_dir: String = Content.BUILTIN_PACKS_DIR
 var worlds: Dictionary = {}
 var loaded: bool = false
 var dirty: bool = false
@@ -378,10 +379,10 @@ func content(name: String) -> Dictionary:
 					log_line("seed_default_pack_readonly file=" + name)
 					text = src_text
 	var doc: Variant = _decode(text) if (exists or not text.is_empty()) else null
-	var parsed := Content.load_event_packs(doc, packs_dir) if is_events else Content.characters(doc)
+	var parsed := Content.load_event_packs(doc, packs_dir, builtin_packs_dir) if is_events else Content.characters(doc)
 	if parsed.is_empty() or parsed.has("error"):
 		doc = Content.sample_events() if is_events else Content.sample_characters()
-		parsed = Content.load_event_packs(doc, packs_dir) if is_events else Content.characters(doc)
+		parsed = Content.load_event_packs(doc, packs_dir, builtin_packs_dir) if is_events else Content.characters(doc)
 		log_line("%s_fallback %s" % ["events" if is_events else "characters", "invalid" if exists else "missing"])
 		if not exists:
 			text = JSON.stringify(doc, "\t", false)
@@ -958,8 +959,10 @@ static func _rebuild(s: Dictionary) -> void:
 		s["track_b_miss"] = {"streak": 0, "stamp": {}}
 
 static func _future(stamp: Dictionary, total: int, hist: int) -> bool:
+	if not (stamp.has("total_mins") and stamp.has("hist_len")):
+		return false
 	# 对话条数按地点各自计数，换地点后会变短，只能在同一分钟内当作回档证据。
-	return stamp.total_mins > total or (stamp.total_mins == total and stamp.hist_len > hist)
+	return int(stamp.total_mins) > total or (int(stamp.total_mins) == total and int(stamp.hist_len) > hist)
 
 static func _keep_ledger(st: Variant, total: int, hist: int) -> bool:
 	return st is Dictionary and not _future(st, total, hist)
@@ -1002,9 +1005,17 @@ func trim(s: Dictionary, total: int, hist: int) -> void:
 				opening.erase(day)
 			else:
 				opening[day] = kept
+	var restore_miss: Variant = null
+	var restore_key: Array = [-1, -1]
 	for r: Dictionary in s.records:
 		if _future(r, total, hist):
 			changed = true
+			var prev_miss: Variant = r.get("prev_track_b_miss")
+			if prev_miss is Dictionary and _whole(prev_miss.get("streak")) and _stamp_ok(prev_miss.get("stamp")) and not _future(prev_miss.stamp, total, hist):
+				var prev_key: Array = [int(prev_miss.stamp.total_mins), int(prev_miss.stamp.hist_len)]
+				if restore_miss == null or prev_key[0] > restore_key[0] or (prev_key[0] == restore_key[0] and prev_key[1] > restore_key[1]):
+					restore_miss = (prev_miss as Dictionary).duplicate(true)
+					restore_key = prev_key
 			continue
 		past.append(r)
 		for k: String in ["left", "opened", "agenda_used", "rumor_used", "taste_used", "migration"]:
@@ -1044,8 +1055,14 @@ func trim(s: Dictionary, total: int, hist: int) -> void:
 				consumed.erase(hook_id)
 				changed = true
 	# v1.4-r3 CK3 空签保底状态随 SL 回退：仅在本条连空戳之前读档才清零连击。
+	# 被裁掉的未来 signature 记录带有命中前连败快照时，按时间戳校验后恢复最贴近切分点的有效状态（与 void_pending 对齐）。
 	var miss: Variant = s.get("track_b_miss")
-	if miss is Dictionary and miss.get("stamp") is Dictionary and _future(miss.stamp, total, hist):
+	var miss_future: bool = miss is Dictionary and miss.get("stamp") is Dictionary and (miss.stamp as Dictionary).has("total_mins") and _future(miss.stamp, total, hist)
+	var miss_missing: bool = not (miss is Dictionary) or not (miss.get("stamp") is Dictionary) or (miss.get("stamp") as Dictionary).is_empty()
+	if restore_miss != null and (miss_missing or miss_future):
+		s["track_b_miss"] = restore_miss
+		changed = true
+	elif miss_future:
 		s["track_b_miss"] = {"streak": 0, "stamp": {}}
 		changed = true
 	if changed:
@@ -1106,6 +1123,8 @@ func void_pending(s: Dictionary, cid: String) -> bool:
 			var stamp: Variant = consumed.get(hook_id)
 			if stamp is Dictionary and int(stamp.total_mins) == int(pair.total_mins) and int(stamp.hist_len) == int(pair.hist_len):
 				consumed.erase(hook_id)
+		if removed.get("prev_track_b_miss") is Dictionary:
+			s["track_b_miss"] = (removed.prev_track_b_miss as Dictionary).duplicate(true)
 		_rebuild(s)
 		dirty = true
 		return true
@@ -1305,6 +1324,15 @@ func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, idle: int, sourc
 		had_hook = consumed.has(hook_id)
 		old_hook = consumed.get(hook_id)
 		consumed[hook_id] = pair
+	var had_miss: bool = false
+	var old_miss: Variant = null
+	if track == "signature" and s.has("track_b_miss"):
+		had_miss = true
+		var cur_miss: Variant = s.get("track_b_miss")
+		old_miss = (cur_miss as Dictionary).duplicate(true) if cur_miss is Dictionary else cur_miss
+		if old_miss is Dictionary:
+			rec["prev_track_b_miss"] = old_miss
+		s.erase("track_b_miss")
 	_rebuild(s)
 	if flush():
 		return true
@@ -1320,6 +1348,8 @@ func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, idle: int, sourc
 			consumed[hook_id] = old_hook
 		else:
 			consumed.erase(hook_id)
+	if had_miss:
+		s["track_b_miss"] = old_miss
 	_rebuild(s)
 	return false
 
@@ -1372,12 +1402,39 @@ func external_hooks() -> Array:
 			"source_total_mins": source_total, "hist_len": hist_len})
 	return out
 
-func log_turn(outcome: String, pool: Dictionary) -> void:
-	if pool.is_empty():
-		log_line(outcome + " pool=not_evaluated top3=[]")
+static func _obs_suffix(pool: Dictionary, obs: Dictionary = {}) -> String:
+	var src: Dictionary = pool if obs.is_empty() else (obs if pool.is_empty() else pool.merged(obs, true))
+	var has_obs := false
+	for k: String in ["track", "location", "hook_id", "nothing_w", "miss_streak", "reactive_cap_reached"]:
+		if src.has(k):
+			has_obs = true
+			break
+	if not has_obs:
+		return ""
+	var trk := str(src.get("track", "-"))
+	if trk.is_empty():
+		trk = "-"
+	var loc := str(src.get("location", "-"))
+	if loc.is_empty():
+		loc = "-"
+	var hid := str(src.get("hook_id", "-"))
+	if hid.is_empty():
+		hid = "-"
+	var nw_val: float = float(src.get("nothing_w", -1.0)) if src.has("nothing_w") else -1.0
+	var nw := "-" if nw_val < 0.0 else ("%.3f" % nw_val)
+	var streak := int(src.get("miss_streak", 0))
+	var rcap := "reached" if src.get("reactive_cap_reached", false) == true else "ok"
+	return " track=%s location=%s hook_id=%s nothing_w=%s miss_streak=%d reactive_cap=%s" % [trk, loc, hid, nw, streak, rcap]
+
+func log_turn(outcome: String, pool: Dictionary, obs: Dictionary = {}) -> void:
+	var obs_str := _obs_suffix(pool, obs)
+	if pool.is_empty() or not pool.has("total"):
+		var skipped_v: Variant = pool.get("skipped", {})
+		var excl := " excluded=" + JSON.stringify(skipped_v) if skipped_v is Dictionary and not (skipped_v as Dictionary).is_empty() else ""
+		log_line(outcome + " pool=not_evaluated top3=[]" + obs_str + excl)
 		return
 	var top: Array[String] = []
 	for r: Dictionary in Rules.top_rows(pool):
 		top.append("%s/%s:w=%.3f,F=%.3f,hook=%d,recovery=%.3f,k=%d,decay=%.3f,relation=%s,scene_mult=%.3f,roam=%s,remote=%s,explore=%.3f" % [r.card.id, r.cid, r.weight, r.f, r.hooks, r.recovery, r.k, r.decay, r.relation, r.scene_mult, r.roam, r.get("remote", false), float(r.get("explore", 1.0))])
 	var arrival: String = pool.get("arrival", "")
-	log_line("%s pool=%.3f early_bonus=%.3f remote_scale=%.4f stranger_scale=%.6f p_roll=%.4f floor=%.3f top3=[%s] excluded=%s scene=%s" % [outcome, pool.total, pool.early_bonus, float(pool.get("remote_scale", 1.0)), pool.scale, pool.p_roll, pool.floor, ";".join(top), JSON.stringify(pool.skipped), pool.scene] + (" " + arrival if not arrival.is_empty() else ""))
+	log_line("%s pool=%.3f early_bonus=%.3f remote_scale=%.4f stranger_scale=%.6f p_roll=%.4f floor=%.3f top3=[%s] excluded=%s scene=%s" % [outcome, pool.total, pool.early_bonus, float(pool.get("remote_scale", 1.0)), pool.scale, pool.p_roll, pool.floor, ";".join(top), JSON.stringify(pool.skipped), pool.scene] + obs_str + (" " + arrival if not arrival.is_empty() else ""))

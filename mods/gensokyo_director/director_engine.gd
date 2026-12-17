@@ -43,6 +43,8 @@ const CHAR_COOLDOWN := Store.CHAR_COOLDOWN
 const DELTA := 10.0
 const STREAK_DECAY := 0.65
 const ROAM_MULT := 2.0
+## v1.4-r3：空摘要钩子命中含 {hook_summary} 占位符卡面时的中文泛指，避免替换为空串留下残句。
+const HOOK_SUMMARY_FALLBACK := "此前之事"
 ## 固定底噪空签权重（拟合定稿值，允许区间 24 ~ 60；events.pool.w_floor 可覆写）。
 const W_FLOOR := Store.W_FLOOR
 ## 开局破冰（仅公共区）：已相识人数少时放宽生面孔封顶系数，随熟人数线性衰减，≥ EARLY_KNOWN_THRESHOLD 人归零。
@@ -89,7 +91,7 @@ static func idle_left(idle_turns: int, frequency: String) -> int:
 # ---------------------------------------------------------------------------
 
 static func _reactive_cfg(options: Dictionary) -> Dictionary:
-	var d := {"daily_cap": 1}
+	var d: Dictionary = Store.OPTION_DEFAULTS.reactive.duplicate(true)
 	var raw: Variant = options.get("reactive")
 	if raw is Dictionary:
 		for k: String in d:
@@ -99,10 +101,7 @@ static func _reactive_cfg(options: Dictionary) -> Dictionary:
 	return d
 
 static func _track_b_cfg(options: Dictionary) -> Dictionary:
-	var d := {"min_global_idle": 2, "revisit_away_turns": 3,
-		"nothing_weight": 120.0, "rest_mult": 2.0, "pity_div": 1.35, "nothing_weight_floor": 10.0,
-		"rarity_weights": {"common": 25.0, "uncommon": 40.0, "rare": 60.0, "landmark": 85.0},
-		"cadence_cooldown_mins": {"short": 720, "medium": 1440, "long": 2880, "once": 0}}
+	var d: Dictionary = Store.OPTION_DEFAULTS.track_b.duplicate(true)
 	var raw: Variant = options.get("track_b")
 	if raw is Dictionary:
 		for k: String in ["min_global_idle", "revisit_away_turns"]:
@@ -442,7 +441,7 @@ static func _local_residents(s: Dictionary, people: Dictionary) -> Dictionary:
 
 ## Stage 1 单次分流：unavailable / scheduled_elsewhere / local / invited / traveler / inaccessible。
 ## 命中即止；不可用与行程是物理铁律，special 也不可穿透。
-static func presence_of(cid: String, p: Dictionary, s: Dictionary) -> String:
+static func presence_of(cid: String, p: Dictionary, s: Dictionary, bypass_grudge: bool = false) -> String:
 	if cid.is_empty():
 		return "offstage"
 	if p.get("enabled", true) != true:
@@ -459,7 +458,8 @@ static func presence_of(cid: String, p: Dictionary, s: Dictionary) -> String:
 		var allowed := bath_genders(s)
 		if not allowed.is_empty() and gender_of(p.get("gender")) not in allowed:
 			return "unavailable"
-	if _dict(s.get("ineligible")).has(cid):
+	var inelig := _s(_dict(s.get("ineligible")).get(cid))
+	if not inelig.is_empty() and not (bypass_grudge and inelig == "grudge"):
 		return "unavailable"
 	var enabled := immersion_on(s)
 	var elsewhere: bool = _dict(s.get("roaming_elsewhere")).has(cid)
@@ -695,8 +695,6 @@ static func hook_bus(s: Dictionary, b: Dictionary, options: Dictionary = {}) -> 
 		if kind.is_empty():
 			continue
 		var summary := _s(h.get("summary"))
-		if summary.is_empty():
-			summary = kind
 		out.append({"hook_id": hook_id, "char_id": char_id, "types": [kind], "summary": summary,
 			"source": "external", "is_promise": kind == "untracked_promise"})
 	return out
@@ -807,9 +805,9 @@ static func _inject_hook(row: Dictionary, summary: String, options: Dictionary =
 	var hook_max: int = int(limits.get("hook_max", Store.PROMPT_LIMITS.hook_max)) if _num(limits.get("hook_max", Store.PROMPT_LIMITS.hook_max)) else Store.PROMPT_LIMITS.hook_max
 	var label: String = _s(limits.get("hook_label"))
 	var clean: String = Store.smart_truncate(_s(summary).replace("{", "").replace("}", ""), hook_max)
-	# v1.4-r3：摘要为空时整行省略；显式占位符原位替换，否则追加一句自然提示（不再输出元词汇前缀）。
+	# v1.4-r3：摘要为空时整行省略；显式占位符原位替换（空摘要用中文泛指兜底，不留残句），否则追加一句自然提示（不再输出元词汇前缀）。
 	if note.contains("{hook_summary}"):
-		note = note.replace("{hook_summary}", clean)
+		note = note.replace("{hook_summary}", clean if not clean.is_empty() else HOOK_SUMMARY_FALLBACK)
 	elif not clean.is_empty():
 		var line: String = label + clean
 		var last_ch: String = line.right(1)
@@ -823,13 +821,19 @@ static func _inject_hook(row: Dictionary, summary: String, options: Dictionary =
 	out["hook_summary"] = summary
 	return out
 
+static func _count_skip(skipped_out: Variant, why: String) -> void:
+	if skipped_out is Dictionary:
+		_skip(skipped_out as Dictionary, why)
+
 static func _layer_row(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary, bus: Array,
-		pool_options: Dictionary, base_w: float, bypass_affection: bool, cooldown_mins: int) -> Dictionary:
-	var why := _blocked(s, b, card, cid, p, bath_genders(s), bus)
+		pool_options: Dictionary, base_w: float, bypass_affection: bool, cooldown_mins: int, bypass_grudge: bool = false, skipped_out: Variant = null) -> Dictionary:
+	var why := _blocked(s, b, card, cid, p, bath_genders(s), bus, bypass_grudge)
 	if not why.is_empty():
+		_count_skip(skipped_out, why)
 		return {}
-	var presence := presence_of(cid, p, s)
+	var presence := presence_of(cid, p, s, bypass_grudge)
 	if presence in ["unavailable", "scheduled_elsewhere"]:
+		_count_skip(skipped_out, presence)
 		return {}
 	var scene := scene_of(s)
 	var mults: Dictionary = SCENES[scene]
@@ -841,21 +845,27 @@ static func _layer_row(s: Dictionary, b: Dictionary, card: Dictionary, cid: Stri
 		encounter = "purposeful"
 	var outdoor_only: bool = _dict(card.get("when")).get("outdoor_only", false) == true
 	if immersive and outdoor_only and _s(s.get("indoor_state")) != "outdoor":
+		_count_skip(skipped_out, "outdoor_only")
 		return {}
 	if immersive and encounter == "casual":
 		if _s(s.get("indoor_state")) != "outdoor":
+			_count_skip(skipped_out, "casual_indoor")
 			return {}
 		if not cid.is_empty() and presence != "local" and _s(node.get("access")) != "open":
+			_count_skip(skipped_out, "casual_secluded")
 			return {}
 		if presence == "inaccessible":
+			_count_skip(skipped_out, "inaccessible")
 			return {}
 	elif immersive and presence == "inaccessible" and encounter != "special":
+		_count_skip(skipped_out, "inaccessible")
 		return {}
 	var remote := _dict(s.get("remote"))
 	var traveler_mult := 1.0
 	if immersive and encounter == "purposeful" and presence == "traveler" and _s(node.get("access")) == "secluded":
 		var lore: Variant = _dict(remote.get("lore_mobility_floor")).get(cid, 0)
 		if p.get("known", false) != true and not (_num(lore) and float(lore) >= 1.0):
+			_count_skip(skipped_out, "secluded_unknown")
 			return {}
 		var mv: Variant = immersion.get("secluded_traveler_mult", 0.25)
 		traveler_mult = clampf(float(mv), 0.0, 1.0) if _num(mv) else 0.25
@@ -865,6 +875,7 @@ static func _layer_row(s: Dictionary, b: Dictionary, card: Dictionary, cid: Stri
 	if immersive and presence == "local":
 		far = {"remote": false, "mult": 1.0, "cluster": ""}
 	if far.remote and s.total < int(b.get("remote_until", -1)):
+		_count_skip(skipped_out, "remote_cooldown")
 		return {}
 	var memos_n := int(p.get("memos", 0)) if _num(p.get("memos", 0)) else 0
 	var deep_n := int(p.get("deep", 0)) if _num(p.get("deep", 0)) else 0
@@ -906,6 +917,7 @@ static func _layer_row(s: Dictionary, b: Dictionary, card: Dictionary, cid: Stri
 	if not bypass_affection:
 		w *= taste_suppress(card, a, _dict(s.get("world")))
 	if w <= 0.0:
+		_count_skip(skipped_out, "zero_weight")
 		return {}
 	var owner := _s(s.get("room_owner_id")) if scene == "other_private" else ""
 	var circle := owner_circle(s, scene)
@@ -922,10 +934,11 @@ static func _layer_row(s: Dictionary, b: Dictionary, card: Dictionary, cid: Stri
 		row["cooldown_mins"] = cooldown_mins
 	return row
 
-static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, options: Dictionary, bus: Array = []) -> Array:
+static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, options: Dictionary, bus: Array = [], skipped_out: Variant = null) -> Array:
 	var cfg := _reactive_cfg(options)
 	var cap: int = int(cfg.get("daily_cap", 1))
 	if cap <= 0:
+		_count_skip(skipped_out, "reactive_cap")
 		return []
 	var day: int = int(s.get("day", 0)) if _num(s.get("day", 0)) else 0
 	var used := 0
@@ -934,6 +947,7 @@ static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, opti
 		if _s(r.get("track")) == "reactive" and int(r.get("day", -1)) == day:
 			used += 1
 	if used >= cap:
+		_count_skip(skipped_out, "reactive_cap")
 		return []
 	var hooks: Array = bus if not bus.is_empty() else hook_bus(s, b, options)
 	if hooks.is_empty():
@@ -945,7 +959,7 @@ static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, opti
 	for cv: Variant in _list(events.get("cards")):
 		var card := _dict(cv)
 		var cond: Dictionary = _dict(card.get("when"))
-		if not (cond.has("hook_types") or cond.has("has_promise") or cond.has("max_affection")):
+		if not (cond.has("hook_types") or cond.has("has_promise")):
 			continue
 		var ids: Array = _list(cond.get("ids"))
 		var offstage: bool = _s(card.get("type")) == "offstage"
@@ -963,20 +977,25 @@ static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, opti
 			base_w = float(card.get("base_weight", 0.0)) if _num(card.get("base_weight", 0.0)) else 0.0
 			cd = int(card.get("cooldown_mins", 0)) if _num(card.get("cooldown_mins", 0)) else 0
 		if base_w <= 0.0:
+			_count_skip(skipped_out, "zero_base_weight")
 			continue
 		for hv: Variant in hooks:
 			var hook := _dict(hv)
 			var hcid := _s(hook.get("char_id"))
 			if not ids.is_empty() and hcid not in ids:
+				_count_skip(skipped_out, "card_ids")
 				continue
 			if offstage:
 				hcid = ""
 			if not hcid.is_empty() and not people.has(hcid):
+				_count_skip(skipped_out, "missing_person")
 				continue
 			var p := _dict(people.get(hcid)) if not hcid.is_empty() else {}
 			if not _hook_matches(card, hook, p):
+				_count_skip(skipped_out, "hook_mismatch")
 				continue
-			var row := _layer_row(s, b, card, hcid, p, hooks, pool_options, base_w, true, cd)
+			var allow_grudge: bool = "grudge" in _list(hook.get("types"))
+			var row := _layer_row(s, b, card, hcid, p, hooks, pool_options, base_w, true, cd, allow_grudge, skipped_out)
 			if row.is_empty():
 				continue
 			row["track"] = "reactive"
@@ -988,7 +1007,7 @@ static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, opti
 			rows.append(row)
 	return rows
 
-static func signature_rows(s: Dictionary, b: Dictionary, events: Dictionary, options: Dictionary, bus: Array) -> Array:
+static func signature_rows(s: Dictionary, b: Dictionary, events: Dictionary, options: Dictionary, bus: Array, skipped_out: Variant = null) -> Array:
 	var cfg := _track_b_cfg(options)
 	var pool_options: Dictionary = _dict(events.get("pool"))
 	var people: Dictionary = _dict(s.get("people"))
@@ -1001,27 +1020,43 @@ static func signature_rows(s: Dictionary, b: Dictionary, events: Dictionary, opt
 		var cond: Dictionary = _dict(card.get("when"))
 		var ids: Array = _list(cond.get("ids"))
 		if ids.size() != 1:
+			_count_skip(skipped_out, "invalid_ids")
 			continue
 		var cid := _s(ids[0])
 		if cid.is_empty() or not people.has(cid):
+			_count_skip(skipped_out, "missing_person")
 			continue
 		if _signature_daily_used(b, _s(card.get("id")), day):
+			_count_skip(skipped_out, "signature_daily_used")
 			continue
 		var p := _dict(people.get(cid))
 		var rarity := _s(card.get("rarity_tier"))
 		var rw: Variant = _dict(cfg.get("rarity_weights")).get(rarity, 0.0)
 		var base_w: float = float(rw) if _num(rw) else 0.0
 		if base_w <= 0.0:
+			_count_skip(skipped_out, "zero_base_weight")
 			continue
 		var cadence := _s(card.get("cadence_tier"))
 		var cc: Variant = _dict(cfg.get("cadence_cooldown_mins")).get(cadence, 0)
 		var cd: int = int(cc) if _num(cc) else 0
-		var row := _layer_row(s, b, card, cid, p, bus, pool_options, base_w, false, cd)
+		var row := _layer_row(s, b, card, cid, p, bus, pool_options, base_w, false, cd, false, skipped_out)
 		if row.is_empty():
 			continue
 		row["track"] = "signature"
 		rows.append(row)
 	return rows
+
+static func _prefixed_skips(prefix: String, src: Dictionary) -> Dictionary:
+	var out := {}
+	for k: Variant in src:
+		out[prefix + ":" + str(k)] = src[k]
+	return out
+
+## 分层跳过统计统一口径：layer_skipped 始终带 reactive:/signature: 前缀；skipped 在选定单层时保留原键兼容既有日志，回退/拦截时与 layer_skipped 同值。
+static func _layer_skipped(react: Dictionary, sig: Dictionary) -> Dictionary:
+	var out := _prefixed_skips("reactive", react)
+	out.merge(_prefixed_skips("signature", sig), true)
+	return out
 
 ## 三层漏斗判定（纯函数）：返回 {"layer":"reactive|signature|blocked|ambient", ...}。
 ## ambient 分支交回 GensokyoDirector 走既有 build_pool/draw 管线以保持 v1.3 基准。
@@ -1030,58 +1065,65 @@ static func plan_turn(s: Dictionary, b: Dictionary, events: Dictionary, options:
 	var req_card := {}
 	if forced:
 		if requested.is_empty():
-			return {"layer": "ambient"}
+			return {"layer": "ambient", "reactive_cap_reached": false, "skipped": {}, "layer_skipped": {}}
 		for cv: Variant in cards:
 			if _s(_dict(cv).get("id")) == requested:
 				req_card = _dict(cv)
 				break
 		if req_card.is_empty():
-			return {"layer": "ambient"}
+			return {"layer": "ambient", "reactive_cap_reached": false, "skipped": {}, "layer_skipped": {}}
 		var cond_req: Dictionary = _dict(req_card.get("when"))
-		var is_react_req: bool = cond_req.has("hook_types") or cond_req.has("has_promise") or cond_req.has("max_affection")
+		var is_react_req: bool = cond_req.has("hook_types") or cond_req.has("has_promise")
 		if _s(req_card.get("track")) != "signature" and not is_react_req:
-			return {"layer": "ambient"}
+			return {"layer": "ambient", "reactive_cap_reached": false, "skipped": {}, "layer_skipped": {}}
 	var bus: Array = hook_bus(s, b, options)
 	# 第一层：因果追偿
-	var reactive: Array = reactive_rows(s, b, events, options, bus)
+	var react_skipped := {}
+	var reactive: Array = reactive_rows(s, b, events, options, bus, react_skipped)
+	var react_cap_reached: bool = react_skipped.has("reactive_cap") and not bus.is_empty()
+	var layer_skipped := _layer_skipped(react_skipped, {})
 	if forced and not reactive.is_empty():
 		reactive = reactive.filter(func(r: Dictionary) -> bool: return _s(_dict(r.get("card")).get("id")) == requested)
 	if not reactive.is_empty():
 		var chosen := _weighted_pick(reactive, s, "reactive_draw")
 		if not chosen.is_empty():
 			var pick := _inject_hook(chosen, _s(chosen.get("hook_summary")), options)
-			return {"layer": "reactive", "pick": pick, "rows": reactive,
+			return {"layer": "reactive", "pick": pick, "rows": reactive, "skipped": react_skipped, "layer_skipped": layer_skipped, "reactive_cap_reached": react_cap_reached,
 				"hook_id": _s(pick.get("hook_id")), "hook_summary": _s(pick.get("hook_summary")), "hook_source": _s(pick.get("hook_source"))}
 	if forced and _s(req_card.get("track")) != "signature":
-		return {"layer": "ambient"}
+		return {"layer": "ambient", "reactive_cap_reached": react_cap_reached, "skipped": layer_skipped, "layer_skipped": layer_skipped}
 	# 第二层：跑图专属
 	if options.get("signature_enabled", true) == false:
-		return {"layer": "ambient"}
+		return {"layer": "ambient", "reactive_cap_reached": react_cap_reached, "skipped": layer_skipped, "layer_skipped": layer_skipped}
 	var tb := _track_b_cfg(options)
 	var loc := _s(s.get("location"))
 	var last_loc := _last_record_location(b)
-	var sig_rows: Array = signature_rows(s, b, events, options, bus)
+	var sig_skipped := {}
+	var sig_rows: Array = signature_rows(s, b, events, options, bus, sig_skipped)
+	layer_skipped = _layer_skipped(react_skipped, sig_skipped)
 	if forced and not req_card.is_empty() and _s(req_card.get("track")) == "signature":
 		sig_rows = sig_rows.filter(func(r: Dictionary) -> bool: return _s(_dict(r.get("card")).get("id")) == requested)
 		if sig_rows.is_empty():
-			return {"layer": "ambient"}
-		return {"layer": "signature", "pick": sig_rows[0], "rows": sig_rows}
+			return {"layer": "ambient", "reactive_cap_reached": react_cap_reached, "skipped": layer_skipped, "layer_skipped": layer_skipped}
+		return {"layer": "signature", "pick": sig_rows[0], "rows": sig_rows, "skipped": sig_skipped, "layer_skipped": layer_skipped, "reactive_cap_reached": react_cap_reached}
 	# 无专属候选时第二层无签可抽，直接交给第三层保持 Track A 基准与归因（cooldown / daily_limit）。
 	if sig_rows.is_empty():
-		return {"layer": "ambient"}
+		return {"layer": "ambient", "reactive_cap_reached": react_cap_reached, "skipped": layer_skipped, "layer_skipped": layer_skipped}
 	if not loc.is_empty() and not last_loc.is_empty() and loc == last_loc and idle + 1 < int(tb.get("min_global_idle", 2)):
-		return {"layer": "blocked", "reason": "track_b_buffer"}
+		return {"layer": "blocked", "reason": "track_b_buffer", "skipped": layer_skipped, "layer_skipped": layer_skipped, "reactive_cap_reached": react_cap_reached}
 	if _signature_residence_locked(s, b, options):
-		return {"layer": "ambient"}
+		_count_skip(sig_skipped, "residence_locked")
+		layer_skipped = _layer_skipped(react_skipped, sig_skipped)
+		return {"layer": "ambient", "reactive_cap_reached": react_cap_reached, "skipped": layer_skipped, "layer_skipped": layer_skipped}
 	# v1.4-r3 CK3 标准单池空签槽：nothing 与全部合格 signature 同池加权一次性抽取。
 	var sum_w := 0.0
 	for row: Dictionary in sig_rows:
 		sum_w += maxf(float(row.get("weight", 0.0)), 0.0)
 	if sum_w <= 0.0:
-		return {"layer": "ambient"}
+		return {"layer": "ambient", "reactive_cap_reached": react_cap_reached, "skipped": layer_skipped, "layer_skipped": layer_skipped}
 	var streak: int = Store.track_b_miss_streak(b)
 	var records: Array = _list(b.get("records"))
-	var just_hit: bool = not records.is_empty() and _s(_dict(records.back()).get("track")) == "signature"
+	var just_hit: bool = streak == 0 and not records.is_empty() and _s(_dict(records.back()).get("track")) == "signature"
 	var w0: float = float(tb.get("nothing_weight", 120.0))
 	var w_nothing: float = w0 * float(tb.get("rest_mult", 2.0)) if just_hit else maxf(
 		float(tb.get("nothing_weight_floor", 10.0)), w0 / pow(maxf(float(tb.get("pity_div", 1.35)), 1.0001), float(streak)))
@@ -1090,10 +1132,8 @@ static func plan_turn(s: Dictionary, b: Dictionary, events: Dictionary, options:
 	var picked := _weighted_pick(rows, s, "track_b_draw")
 	if picked.is_empty() or picked.get("nothing", false) == true:
 		b["track_b_miss"] = {"streak": streak + 1, "stamp": _miss_stamp(s)}
-		return {"layer": "ambient", "miss_streak": streak + 1}
-	if b.has("track_b_miss"):
-		b.erase("track_b_miss")
-	return {"layer": "signature", "pick": picked, "rows": sig_rows}
+		return {"layer": "ambient", "miss_streak": streak + 1, "w_nothing": w_nothing, "reactive_cap_reached": react_cap_reached, "skipped": layer_skipped, "layer_skipped": layer_skipped}
+	return {"layer": "signature", "pick": picked, "rows": sig_rows, "w_nothing": w_nothing, "skipped": sig_skipped, "layer_skipped": layer_skipped, "reactive_cap_reached": react_cap_reached}
 
 static func _miss_stamp(s: Dictionary) -> Dictionary:
 	return {"total_mins": int(s.get("total", 0)) if _num(s.get("total", 0)) else 0,
@@ -1105,7 +1145,7 @@ static func pick_from_rows(rows: Array, s: Dictionary, stream: String) -> Dictio
 static func inject_hook(row: Dictionary, summary: String, options: Dictionary = {}) -> Dictionary:
 	return _inject_hook(row, summary, options)
 
-static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary, genders: Array, bus: Variant = null) -> String:
+static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary, genders: Array, bus: Variant = null, bypass_grudge: bool = false) -> String:
 	var cond: Dictionary = card.when
 	if not card.enabled:
 		return "card_disabled"
@@ -1135,7 +1175,7 @@ static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String
 			return "char_cooldown"
 		if not genders.is_empty() and gender_of(p.get("gender")) not in genders:
 			return "bath_gender"
-		var eligible := is_character_eligible(cid, card, s)
+		var eligible := is_character_eligible(cid, card, s, bypass_grudge)
 		if not eligible.is_empty():
 			return eligible
 	if cond.has("ids") and cid not in cond.ids:
@@ -1266,9 +1306,9 @@ static func remote_cap(remote: Dictionary) -> float:
 
 ## 返回不可用原因，可用返回 ""。snap.ineligible 由 world.gd availability() 给出（只含探针已实锤的维度）；
 ## 异变黑幕在这里结合卡面判断：卡面 allow_culprit == true 时放行。
-static func is_character_eligible(cid: String, card: Dictionary, s: Dictionary) -> String:
+static func is_character_eligible(cid: String, card: Dictionary, s: Dictionary, bypass_grudge: bool = false) -> String:
 	var why := _s(_dict(s.get("ineligible")).get(cid))
-	if not why.is_empty():
+	if not why.is_empty() and not (bypass_grudge and why == "grudge"):
 		return why
 	var inc := _dict(_dict(s.get("world")).get("incident"))
 	if inc.get("active", false) == true and cid == _s(inc.get("culprit_id")) and card.get("allow_culprit", false) != true:

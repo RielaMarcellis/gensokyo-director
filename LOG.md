@@ -2,6 +2,7 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-17 | v1.4-engine-r3 可观测性补强（PT-106）与 `v1.4-r3-fix1` 合并全量验收（L2） | 待本人核验 |
 | 2026-12-16 | v1.4-engine-r3 底层根治（事件/状态解耦、全局时间坐标、CK3 单池空签槽）与 Option B 去硬编码（L3） | 待本人核验 |
 | 2026-12-16 | v1.4-engine-r2 Stage 3 盲审返工：4 项源码修复 + 4 项黑盒补齐与全量复跑（L3） | 待本人核验 |
 | 2026-12-16 | v1.4-engine-r2 三层优先级漏斗、统一节奏真源、永久账本与 R1–R6 全量离线验收（L3） | 待本人核验 |
@@ -23,6 +24,22 @@
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-17 | v1.4-engine-r3 可观测性补强（PT-106）与 `v1.4-r3-fix1` 合并全量验收（L2）
+
+**本人批准：待本人核验。**
+
+- 关联问题：`PLAYTEST_ISSUES.md` 中 `PT-106`（补强 1.4-r3 `debug.log` 可观测字段），合并验证工作区已有 `v1.4-r3-fix1` 改动（`director_engine.gd` / `store.gd` / `director_content.gd` / `GensokyoDirector.gd`）。
+- 改动要点（纯只读观测，零抽签/权重/冷却逻辑改动）：
+  1. **`director_engine.gd`**：为 `_layer_row()`、`reactive_rows()`、`signature_rows()` 增加可选参数 `skipped_out` 统计第一/二层拦截原因；`plan_turn()` 透传 `reactive_cap_reached` 与分层 `skipped` 计数。
+  2. **`GensokyoDirector.gd` & `store.gd`**：使用 `_last_obs` + `log_turn(outcome, pool, obs)` 传递观测字段（不污染 `trace`，保持 `sim_1000.gd` 冷却/在场空 `trace` 契约）；在每条判定/触发/跳过日志追加 `track=`、`location=`、`hook_id=`、`nothing_w=`、`miss_streak=`、`reactive_cap=`，并为 `reactive`/`signature` 触发保留非空 `excluded={...}`。
+  3. **`taste_bridge.gd`**：在 `skipped > 0` 时于初始化日志末尾追加最多 5 条脱敏 `skipped_samples=[...]`。
+  4. **`tests/v1_4_r1_r6.gd`**：修正 `S5-4` 日常卡夹具（移除冲突的 `cadence_tier` 字段），并新增 `S6` 覆盖 PT-106 全部观测字段与兼容断言。
+- 全量验证（最终源码字节）：
+  - Godot 4.7.2 `--headless` 原 v1.3 回归 14 套（含 `--personal` 90 与 `batch_b_state -- --samples` 221）合计 **13,646** 项断言 **0** 失败（其中 `sim_1000.gd` 3×1000 回合 10,515 checks / 0 failures）；`pytest tests/test_sim_turns.py tests/test_pack_pck.py` 6/6。
+  - `tests/v1_4_r1_r6.gd`：`8 groups, 2437 checks, 0 failures, scenes 54 pass / 0 fail / 0 pending`。
+  - 成品包：`python tools/pack_pck.py` 重打未压缩 `dist/gensokyo_director.pck`（14 条目，**355,760 字节**，SHA256 `9814B784787D66C9633FEB3873A52BC30180DB046218A5A70FD32CAB4C543933`）；隔离宿主 `pck_smoke.gd -- --variant=full` 30/30 通过。
+  - 边界与隐私：`director_ui.gd`、`modmeta/mod.json`、`README.md` 零改动；四处确定性隐私扫描（源码/测试/文档/成品包/Git 历史）全部 `privacy_hits=0`。
 
 ## 2026-12-16 | v1.4-engine-r3 底层根治（事件/状态解耦、全局时间坐标、CK3 单池空签槽）与 Option B 去硬编码（L3）
 

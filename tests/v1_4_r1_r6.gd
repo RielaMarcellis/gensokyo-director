@@ -6,6 +6,8 @@ const Rules = preload("res://mods/gensokyo_director/director_engine.gd")
 const Store = preload("res://mods/gensokyo_director/store.gd")
 const Content = preload("res://mods/gensokyo_director/director_content.gd")
 const Notes = preload("res://mods/gensokyo_director/notes.gd")
+const Host = preload("res://tests/host.gd")
+const Director = preload("res://mods/autoloads/GensokyoDirector.gd")
 
 const PRES := "0123456789abcdef0123456789abcdef"
 const DAY := 5
@@ -60,6 +62,11 @@ var suite_dir: String = ""
 var dir_seq: int = 0
 var diagnostics := ErrorCounter.new()
 var pck_cache: Dictionary = {}
+var _host_bus: Node = null
+var _host_cards: Node = null
+var _host_world: Node = null
+var _host_schedule: Node = null
+var _host_director: Node = null
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -220,6 +227,81 @@ func write_text(path: String, text: String) -> bool:
 
 func write_external(st: Store, text: String) -> void:
 	check(write_text(st.directory.path_join(Store.EXTERNAL_HOOKS), text), "写入外部信箱夹具")
+
+func _host_cleanup() -> void:
+	for node: Variant in [_host_director, _host_bus, _host_world, _host_schedule, _host_cards]:
+		if is_instance_valid(node):
+			node.free()
+	_host_director = null
+	_host_bus = null
+	_host_world = null
+	_host_schedule = null
+	_host_cards = null
+
+func _host_fresh(tag: String) -> String:
+	_host_cleanup()
+	_host_cards = Host.Cards.new()
+	_host_cards.name = "CardDB"
+	root.add_child(_host_cards)
+	dir_seq += 1
+	var case_dir: String = suite_dir.path_join("s7_%02d_%s" % [dir_seq, tag])
+	check(DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(case_dir)) == OK, "S7 建立隔离目录 " + tag)
+	_host_bus = Host.Bus.new()
+	_host_bus.name = "ModManagerUI"
+	root.add_child(_host_bus)
+	_host_world = Host.World.new()
+	_host_world.name = "GameState"
+	root.add_child(_host_world)
+	_host_schedule = Host.Schedule.new()
+	_host_schedule.name = "ScheduleManager"
+	root.add_child(_host_schedule)
+	return case_dir
+
+func _host_populate(cards: Dictionary) -> void:
+	_host_cards.characters = cards
+	var met: Array = []
+	var first := {}
+	var aff := {}
+	var memos := {}
+	var deep := {}
+	for cid: Variant in cards:
+		var key: String = str(cid)
+		met.append(key)
+		first[key] = 1
+		aff[key] = 0
+		memos[key] = []
+		deep[key] = 0
+	_host_world.met_characters = met
+	_host_world.first_met_day = first
+	_host_world.affection = aff
+	_host_world.char_episodic_memos = memos
+	_host_world.char_deep_events = deep
+
+func _host_config(case_dir: String, options: Dictionary) -> void:
+	check(write_text(case_dir.path_join(Store.CONFIG), JSON.stringify({"options": options})), "S7 写入配置")
+
+func _host_events(case_dir: String, cards: Array) -> void:
+	check(write_text(case_dir.path_join(Content.EVENTS), JSON.stringify({"defaults": {}, "cards": cards})), "S7 写入事件夹具")
+
+func _host_mount(case_dir: String) -> void:
+	_host_director = Director.new()
+	_host_director.name = "GensokyoDirector"
+	_host_director.get("_store").directory = case_dir
+	_host_director.get("_store").defaults_dir = "res://build/no_defaults"
+	root.add_child(_host_director)
+	await process_frame
+	await process_frame
+	await process_frame
+
+func _host_pb() -> Dictionary:
+	return _host_bus.hooks.pb[1].call({"player_action": "随意走走", "romance_and_memo_context": ["别的备注"], "affection_deltas": {}}, "随意走走")
+
+func _host_gs(data: Dictionary = {"narrative": "远处传来一阵脚步声。"}) -> void:
+	_host_bus.hooks.gs[1].call(data)
+
+func _host_last_log(case_dir: String) -> String:
+	var lines: Array = _read_norm(case_dir.path_join(Store.LOGFILE)).strip_edges().split("\n", false)
+	return "" if lines.is_empty() else str(lines[-1])
 
 func blocked_reason(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary, bus: Variant = null) -> String:
 	return Rules._blocked(s, b, card, cid, p, Rules.bath_genders(s), bus)
@@ -1508,6 +1590,8 @@ func _b1() -> void:
 	var pack_b := {"defaults": {}, "cards": [
 		{"id": "pack_bad_weight", "title": "非法裸权重", "track": "signature", "rarity_tier": "common",
 			"cadence_tier": "short", "when": {"ids": [REIMU]}, "director_note": LOVE_NOTE, "base_weight": 50.0},
+		{"id": "pack_bad_cd", "title": "非法裸冷却", "track": "signature", "rarity_tier": "common",
+			"cadence_tier": "short", "when": {"ids": [REIMU]}, "director_note": LOVE_NOTE, "cooldown_mins": 180},
 		{"id": "pack_bad_ids", "title": "非法双人专属", "track": "signature", "rarity_tier": "common",
 			"cadence_tier": "short", "when": {"ids": [REIMU, MARISA]}, "director_note": LOVE_NOTE},
 		sig("pack_sig2", MARISA, {"locations": ["human_village"]})]}
@@ -1529,13 +1613,53 @@ func _b1() -> void:
 		if int(rd.get("pack", -1)) != 2 or str(rd.get("reason", "")) != "invalid_card":
 			rej_packs_ok = false
 	rej_ids.sort()
-	check(rejected.size() == 2 and rej_ids == ["pack_bad_ids", "pack_bad_weight"], "B1-3 Track B 裸 base_weight 与双人专属各拒收一张")
+	check(rejected.size() == 3 and rej_ids == ["pack_bad_cd", "pack_bad_ids", "pack_bad_weight"], "B1-3 Track B 裸 base_weight / 裸 cooldown_mins / 双人专属各拒收一张")
 	check(rej_packs_ok, "B1-3 拒收条目归属 b 包且原因 invalid_card")
 	var no_dir := Content.load_event_packs(main_doc, abs_packs + "_missing")
 	check(not no_dir.has("error") and (no_dir.get("cards", []) as Array).size() == 2 and (no_dir.get("rejected", []) as Array).is_empty(), "B1-3 包目录不存在时仅返回主文档")
-	scene(failures == before, "B1-3", "load_event_packs 真实目录加载、覆盖、Track B 拒收与缺目录回退",
-		"隔离目录 a/b 两个真实 JSON 包 + 不存在目录",
-		"cards=%d main_title=%s rejected=%s no_dir_cards=%d" % [loaded_cards.size(), str(main_card.get("title", "")), str(rej_ids), (no_dir.get("cards", []) as Array).size()])
+
+	# B1-3b：BUILTIN_PACKS_DIR 内置包加载、缺失静默跳过与外置同 id 原位覆盖
+	var abs_builtin := ProjectSettings.globalize_path(suite_dir).path_join("b1_builtin")
+	var abs_ext_override := ProjectSettings.globalize_path(suite_dir).path_join("b1_ext_override")
+	var builtin_doc := {"defaults": {}, "cards": [
+		sig("builtin_sig", REIMU, {"locations": ["hakurei_shrine"]}),
+		amb("builtin_reactive", {"ids": [REIMU], "hook_types": ["promise"]}, {"base_weight": 30.0}),
+		amb("shared_override", {}, {"title": "内置旧标题", "base_weight": 12.0})]}
+	var ext_override_doc := {"defaults": {}, "cards": [
+		amb("shared_override", {}, {"title": "外置覆盖标题", "base_weight": 33.0}),
+		amb("ext_new")]}
+	check(write_text(abs_builtin.path_join("01_builtin.json"), JSON.stringify(builtin_doc)), "B1-3 写入内置包夹具")
+	check(write_text(abs_ext_override.path_join("01_ext.json"), JSON.stringify(ext_override_doc)), "B1-3 写入外置覆盖包夹具")
+	var override_main := {"defaults": {}, "cards": [amb("base_only")]}
+	var miss_builtin := Content.load_event_packs(override_main, abs_ext_override, abs_builtin + "_missing")
+	var miss_dir_rej := 0
+	for rv: Variant in miss_builtin.get("rejected", []):
+		if str((rv as Dictionary).get("reason", "")) == "directory":
+			miss_dir_rej += 1
+	check(not miss_builtin.has("error") and miss_dir_rej == 0 and (miss_builtin.get("rejected", []) as Array).is_empty(), "B1-3 内置目录不存在时静默跳过且零 directory 拒收")
+	var builtin_loaded := Content.load_event_packs(override_main, abs_ext_override, abs_builtin)
+	var builtin_cards: Array = builtin_loaded.get("cards", [])
+	check(not builtin_loaded.has("error") and (builtin_loaded.get("rejected", []) as Array).is_empty(), "B1-3 内置 signature/reactive 包合并零拒收")
+	check(card_by(builtin_loaded, "builtin_sig").get("track", "") == "signature" and card_by(builtin_loaded, "builtin_reactive").get("id", "") == "builtin_reactive", "B1-3 内置 signature 与 reactive 卡并入 result.cards")
+	var override_card := card_by(builtin_loaded, "shared_override")
+	var shared_idx := -1
+	var ext_idx := -1
+	for ci: int in builtin_cards.size():
+		var cid: String = str((builtin_cards[ci] as Dictionary).get("id", ""))
+		if cid == "shared_override":
+			shared_idx = ci
+		elif cid == "ext_new":
+			ext_idx = ci
+	check(str(override_card.get("title", "")) == "外置覆盖标题" and is_equal_approx(float(override_card.get("base_weight", 0.0)), 33.0) and shared_idx == 3 and ext_idx == 4 and builtin_cards.size() == 5, "B1-3 外置同 id 卡原位覆盖内置卡且新增卡追加在后")
+	var st_builtin := fresh_store("b1_builtin_store")
+	st_builtin.builtin_packs_dir = abs_builtin
+	check(write_text(st_builtin.directory.path_join(Content.EVENTS), JSON.stringify({"defaults": {}, "cards": [amb("base_only")]})), "B1-3 写入 Store 事件夹具")
+	check(st_builtin.builtin_packs_dir == abs_builtin and Store.new().builtin_packs_dir == Content.BUILTIN_PACKS_DIR, "B1-3 Store.builtin_packs_dir 默认指向 Content.BUILTIN_PACKS_DIR")
+	var st_parsed := st_builtin.content(Content.EVENTS)
+	check(card_by(st_parsed, "builtin_sig").get("id", "") == "builtin_sig" and (st_parsed.get("rejected", []) as Array).is_empty(), "B1-3 Store.content 经 builtin_packs_dir 合并内置包")
+	scene(failures == before, "B1-3", "load_event_packs 真实目录加载、覆盖、Track B 拒收、缺目录回退与内置包合并",
+		"隔离目录 a/b 两个真实 JSON 包 + 不存在目录 + 内置/外置覆盖夹具",
+		"cards=%d main_title=%s rejected=%s no_dir_cards=%d builtin_cards=%d miss_dir_rej=%d override=%s@%d" % [loaded_cards.size(), str(main_card.get("title", "")), str(rej_ids), (no_dir.get("cards", []) as Array).size(), builtin_cards.size(), miss_dir_rej, str(override_card.get("title", "")), shared_idx])
 
 	# B1-4a：custom_daily_cap（-1/0/3）在 plan_turn 多回合推进中的门控
 	before = failures
@@ -1966,7 +2090,7 @@ func _r6() -> void:
 	_collect_text_files("res://modmeta", [".json"], files)
 	_collect_text_files("res://tests", [".gd", ".py", ".json", ".md", ".txt"], files)
 	_collect_text_files("res://tools", [".py", ".gd", ".json", ".md", ".txt"], files)
-	for extra: String in ["res://project.godot", "res://research/v1_4_engine_r2_test_receipt.md"]:
+	for extra: String in ["res://project.godot", "res://LOG.md", "res://research/v1_4_engine_r2_test_receipt.md", "res://research/v1_4_engine_r3_test_receipt.md"]:
 		if FileAccess.file_exists(extra):
 			files.append(ProjectSettings.globalize_path(extra))
 	var seen := {}
@@ -1981,7 +2105,7 @@ func _r6() -> void:
 	var before2 := failures
 	check(hits2 == 0, "R6-2 源码与配置隐私扫描 0 命中")
 	scene(failures == before2, "R6-2", "源码/配置/测试/验收报表隐私扫描",
-		"集合 mods+modmeta+tests+tools+project.godot+research/v1_4_engine_r2_test_receipt.md",
+		"集合 mods+modmeta+tests+tools+project.godot+LOG.md+research/v1_4_engine_r2/r3_test_receipt.md",
 		"files_scanned=%d privacy_hits=%d" % [scanned, hits2])
 
 	# R6-3：最终成品包内容隐私扫描
@@ -2125,7 +2249,206 @@ func _r7() -> void:
 	scene(failures == before, "S1-S4", "SSOT/零元词汇/300 日模拟/空签保底与回档",
 		"静态扫描 10 脚本 + 模板注入 + 900 回合双跑 + 12 seed 保底对比 + SL 回退",
 		"files=%d turns=%d sim_sig=%d sim_amb=%d max_day_amb=%d pity=%d/%d" % [files.size(), turn, sig_n, int(sim_a.amb), int(sim_a.max_amb_day), pity_high, pity_base])
-	group("S1-S4 v1.4-r3 根治项专项验收")
+	# S5：v1.4-r3-fix1 盲审 P0/P1 回归验证（双 trim 无崩溃、CK3 休整不粘滞+事务回滚、grudge 放行且空摘要不泄漏、负好感日常不劫持、中文标点截断）
+	var before_s5 := failures
+	# S5-1：Store.trim() 连续两次调用（空 stamp）不崩溃
+	st.trim(mb, DAY * 1440 + 460, 5)
+	check(Store.track_b_miss_streak(mb) == 0, "S5-1 二次 trim 空 stamp 安全返回且不崩溃")
+	# S5-2：CK3 rest_mult 仅紧跟命中后生效一次；空签后日常被拦截时下次不粘滞；plan_turn 命中不提前清 streak，void_pending 完整恢复
+	var st_ck := fresh_store("s5_ck3")
+	var b_ck := empty_bucket()
+	var p_ck := {REIMU: person("hakurei_shrine", {"name": "灵梦"})}
+	var ev_ck := events_for([sig("sig_ck", REIMU, {"locations": ["hakurei_shrine"]})], "S5-CK3")
+	var opts_ck := base_opts()
+	var s_ck0 := snap_at("hakurei_shrine", p_ck, DAY, 480, 1)
+	rec(st_ck, b_ck, stamp_of(DAY, 480, "human_village", 1), make_pick({"id": "sig_prev", "cooldown_mins": 0}, MARISA, "signature", 0), 5)
+	var p_rest := Rules.plan_turn(snap_at("hakurei_shrine", p_ck, DAY, 540, 2), b_ck, ev_ck, opts_ck, 5)
+	check(is_equal_approx(float(p_rest.get("w_nothing", 0.0)), 240.0), "S5-2a 刚命中专属后第一回合 w_nothing=240.0(2.0x休整)")
+	# 模拟落空后第三层被冷却拦截（records.back().track 仍为 signature，但 streak=1）
+	b_ck["track_b_miss"] = {"streak": 1, "stamp": {"total_mins": DAY * 1440 + 540, "hist_len": 3}}
+	var p_next := Rules.plan_turn(snap_at("hakurei_shrine", p_ck, DAY, 560, 4), b_ck, ev_ck, opts_ck, 5)
+	check(float(p_next.get("w_nothing", 999.0)) < 120.0, "S5-2b 落空一次后即使无新日常记录也不粘滞于 2.0x 休整")
+	# 事务安全：plan_turn 命中 signature 不提前清空 track_b_miss；Store.record() 才清空，void_pending() 完整恢复
+	var b_tx := empty_bucket()
+	b_tx["track_b_miss"] = {"streak": 5, "stamp": {"total_mins": DAY * 1440 + 400, "hist_len": 1}}
+	var opts_force := base_opts()
+	opts_force["track_b"] = (opts_force.get("track_b", {}) as Dictionary).merged({"nothing_weight": 0.0, "nothing_weight_floor": 0.0}, true)
+	var p_hit := Rules.plan_turn(s_ck0, b_tx, ev_ck, opts_force, 5)
+	check(str(p_hit.get("layer", "")) == "signature" and Store.track_b_miss_streak(b_tx) == 5, "S5-2c plan_turn 命中 signature 时不提前抹除 track_b_miss")
+	var st_tx := fresh_store("s5_tx")
+	var pick_tx: Dictionary = p_hit.pick
+	rec(st_tx, b_tx, stamp_of(DAY, 480, "hakurei_shrine", 1), pick_tx, 5)
+	check(Store.track_b_miss_streak(b_tx) == 0, "S5-2d Store.record 成功后才清零 track_b_miss")
+	check(st_tx.void_pending(b_tx, REIMU), "S5-2e void_pending 撤回未出场访客")
+	check(Store.track_b_miss_streak(b_tx) == 5, "S5-2e void_pending 完整恢复先前 track_b_miss=5")
+	# S5-3：高好感(+80) + grudge_npcs + 空摘要外部 grudge 钩子 -> 不泄漏英文枚举且第一层放行，sick 仍拦，第二层仍拦 grudge
+	var p_gr := {REIMU: person("hakurei_shrine", {"name": "灵梦", "affection": 80.0})}
+	var ext_gr := [{"hook_id": "ext_grudge_empty", "char_id": REIMU, "type": "grudge", "summary": "", "source_day": DAY, "expires_day": 9}]
+	var rxn_gr := amb("rxn_grudge_s5", {"ids": [REIMU], "hook_types": ["grudge"]}, {"base_weight": 30.0, "director_note": "{char_name}站在鸟居下，神色微冷。{hook_summary}"})
+	var sig_gr := sig("sig_grudge_s5", REIMU, {"locations": ["hakurei_shrine"]})
+	var ev_gr := events_for([rxn_gr, sig_gr], "S5-GRUDGE")
+	var s_gr := snap_at("hakurei_shrine", p_gr, DAY, 480, 1, {"external_hooks": ext_gr, "ineligible": {REIMU: "grudge"}})
+	var bus_gr := Rules.hook_bus(s_gr, empty_bucket(), base_opts())
+	check(bus_gr.size() == 1 and str(bus_gr[0].get("summary", "X")) == "", "S5-3a 外部空摘要钩子保持空串不回退英文枚举")
+	var plan_gr := Rules.plan_turn(s_gr, empty_bucket(), ev_gr, base_opts(), 5)
+	check(str(plan_gr.get("layer", "")) == "reactive" and str(plan_gr.get("pick", {}).get("card", {}).get("id", "")) == "rxn_grudge_s5", "S5-3b 高好感+grudge_npcs 下第一层 grudge 钩子正常放行")
+	check(not str(plan_gr.get("pick", {}).get("card", {}).get("director_note", "")).contains("grudge"), "S5-3c 注入卡面零英文枚举残留")
+	check(Rules.signature_rows(s_gr, empty_bucket(), ev_gr, base_opts(), bus_gr).is_empty(), "S5-3d 第二层仍拦截 grudge_npcs 角色")
+	var s_sick := snap_at("hakurei_shrine", p_gr, DAY, 480, 1, {"external_hooks": ext_gr, "ineligible": {REIMU: "sick"}})
+	check(Rules.reactive_rows(s_sick, empty_bucket(), ev_gr, base_opts()).is_empty(), "S5-3e 非 grudge 不可用原因(sick)在第一层仍被拦截")
+	var pack14: Variant = JSON.parse_string(_read_norm("res://packs/pack_14_reactive_hooks.json"))
+	var grudge_card := {}
+	if pack14 is Dictionary:
+		for cv: Variant in pack14.get("cards", []):
+			if cv is Dictionary and str(cv.get("id", "")) == "v14_react_fallback_grudge":
+				grudge_card = cv
+				break
+	check(not grudge_card.is_empty(), "S5-3f pack_14 含 v14_react_fallback_grudge 兜底卡")
+	var injected_grudge := Rules.inject_hook({"card": grudge_card}, "", base_opts())
+	var grudge_note := str(injected_grudge.get("card", {}).get("director_note", ""))
+	check(not grudge_note.contains("grudge") and not grudge_note.contains("由留下的") and not grudge_note.contains("{hook_summary}"), "S5-3g 空摘要占位符卡面零英文枚举且无残句")
+	check(grudge_note.contains("此前之事") and grudge_note.contains("不快或芥蒂"), "S5-3h 空摘要占位符用中文泛指兜底并保持句意完整")
+	# S5-4：负好感日常卡（max_affection=-1, long）不被第一层劫持，可在第三层触发并冷却后复出
+	var amb_neg := amb("amb_neg_s5", {"ids": [REIMU], "max_affection": -1}, {"cooldown_mins": 120})
+	var ev_neg := events_for([amb_neg], "S5-NEG")
+	var p_neg := {REIMU: person("hakurei_shrine", {"name": "灵梦", "affection": -10.0})}
+	var b_neg := empty_bucket()
+	var st_neg := fresh_store("s5_neg")
+	var s_neg1 := snap_at("hakurei_shrine", p_neg, DAY, 480, 1, {"external_hooks": ext_gr})
+	check(Rules.reactive_rows(s_neg1, b_neg, ev_neg, base_opts()).is_empty(), "S5-4a 负好感日常卡不被第一层劫持")
+	var pool_neg1 := Rules.build_pool(s_neg1, b_neg, ev_neg)
+	check(pool_neg1.rows.size() == 1 and str(pool_neg1.rows[0].card.id) == "amb_neg_s5", "S5-4b 负好感日常卡在第三层正常进池")
+	rec(st_neg, b_neg, stamp_of(DAY, 480, "hakurei_shrine", 1), pool_neg1.rows[0], 5)
+	var s_neg2 := snap_at("hakurei_shrine", p_neg, DAY + 1, 480, 2)
+	var pool_neg2 := Rules.build_pool(s_neg2, b_neg, ev_neg)
+	check(pool_neg2.rows.size() == 1, "S5-4c 负好感日常卡过冷却后可再次出卡")
+	# S5-5：Store.smart_truncate 中文标点边界与省略号
+	var tr_punct := Store.smart_truncate("她把伞收在廊下，低声问起昨天的事，随后转身望向庭院。", 12)
+	check(tr_punct == "她把伞收在廊下，……", "S5-5a 中文逗号边界截断并补中文省略号")
+	var tr_plain := Store.smart_truncate("一二三四五六七八九十", 5)
+	check(tr_plain == "一二三四五……", "S5-5b 无标点按字符上限截断并补中文省略号")
+	# S5-6：连败 5 次 → T2 命中 signature 卡 → SL 回退到 T1/T2 之间，trim 恢复 prev_track_b_miss=5
+	var st_trim_prev := fresh_store("s5_trim_prev_miss")
+	var b_trim_prev := empty_bucket()
+	b_trim_prev["track_b_miss"] = {"streak": 5, "stamp": {"total_mins": DAY * 1440 + 400, "hist_len": 1}}
+	rec(st_trim_prev, b_trim_prev, stamp_of(DAY, 420, "hakurei_shrine", 1), make_pick({"id": "amb_trim_prev", "cooldown_mins": 0}, "", "ambient", 0), 5)
+	rec(st_trim_prev, b_trim_prev, stamp_of(DAY, 480, "hakurei_shrine", 2), make_pick({"id": "sig_trim_prev", "cooldown_mins": 0}, REIMU, "signature", 0), 5)
+	check(Store.track_b_miss_streak(b_trim_prev) == 0 and int((b_trim_prev.records.back() as Dictionary).get("prev_track_b_miss", {}).get("streak", 0)) == 5, "S5-6a signature 命中擦除连败并记录 prev_track_b_miss=5")
+	st_trim_prev.trim(b_trim_prev, DAY * 1440 + 450, 1)
+	check(b_trim_prev.records.size() == 1 and Store.track_b_miss_streak(b_trim_prev) == 5, "S5-6b trim 裁掉未来 signature 记录后恢复 track_b_miss_streak=5")
+	check(int((b_trim_prev.get("track_b_miss", {}) as Dictionary).get("stamp", {}).get("total_mins", -1)) == DAY * 1440 + 400, "S5-6c 恢复的连败状态保留原时间戳")
+	scene(failures == before_s5, "S5", "v1.4-r3-fix1 盲审 P0/P1 专项回归",
+		"双trim+CK3休整与事务回滚+grudge放行与空摘要+负好感日常+中文标点截断",
+		"w_rest=%.1f w_next=%.1f grudge_layer=%s trunc=%s" % [float(p_rest.get("w_nothing", 0.0)), float(p_next.get("w_nothing", 0.0)), str(plan_gr.get("layer", "")), tr_punct])
+	# S6：PT-106 v1.4-r3 debug.log 可观测性字段补强（向后兼容、三层 excluded、reactive_cap、taste_bridge skipped_samples）
+	var before_s6 := failures
+	var st_obs := fresh_store("s6_obs")
+	st_obs.log_turn("skip R7 moved", {})
+	st_obs.log_turn("skip cooldown", {}, {"track": "ambient", "location": "hakurei_shrine", "hook_id": "-", "nothing_w": -1.0, "miss_streak": 2, "reactive_cap_reached": true})
+	st_obs.log_turn("trigger sig_obs", {
+		"rows": [], "total": 50.0, "early_bonus": 0.0, "remote_scale": 1.0, "scale": 1.0, "p_roll": 1.0, "floor": 0.0,
+		"skipped": {"location": 3}, "scene": "public", "track": "signature", "location": "hakurei_shrine",
+		"hook_id": "-", "nothing_w": 120.0, "miss_streak": 0, "reactive_cap_reached": false
+	})
+	var obs_lines := _read_norm(st_obs.directory.path_join(Store.LOGFILE)).split("\n", false)
+	check(obs_lines.size() == 3, "S6-1 log_turn 写入 3 行调试日志")
+	check(obs_lines[0].ends_with("skip R7 moved pool=not_evaluated top3=[]"), "S6-1a 空字典 log_turn 保持旧格式完全兼容")
+	check(obs_lines[1].contains("pool=not_evaluated top3=[] track=ambient location=hakurei_shrine hook_id=- nothing_w=- miss_streak=2 reactive_cap=reached"),
+		"S6-1b blocked/not_evaluated 日志附带 track/location/hook_id/nothing_w/miss_streak/reactive_cap")
+	check(obs_lines[2].contains("excluded={\"location\":3}") and obs_lines[2].contains("track=signature location=hakurei_shrine hook_id=- nothing_w=120.000 miss_streak=0 reactive_cap=ok"),
+		"S6-1c 触发日志含非空 excluded 与完整 1.4 观测字段")
+	var b_rc := empty_bucket()
+	b_rc["records"] = [{"day": DAY, "track": "reactive", "card": "rxn_done", "cid": REIMU}]
+	var p_rc := {REIMU: person("hakurei_shrine", {"name": "灵梦"}), MARISA: person("forest_of_magic", {"name": "魔理沙"})}
+	var s_rc := snap_at("hakurei_shrine", p_rc, DAY, 480, 5, {"hooks": ["答应帮灵梦打扫神社"]})
+	var sig_loc := sig("sig_loc_miss", MARISA, {"locations": ["forest_of_magic"]})
+	var sig_hit := sig("sig_loc_hit", REIMU, {"locations": ["hakurei_shrine"]})
+	var ev_obs := events_for([amb("rxn_obs", {"ids": [REIMU], "hook_types": ["untracked_promise"]}), sig_loc, sig_hit], "S6-OBS")
+	var opts_obs := base_opts()
+	opts_obs["track_b"] = (opts_obs.get("track_b", {}) as Dictionary).merged({"nothing_weight": 0.0, "nothing_weight_floor": 0.0}, true)
+	var plan_obs := Rules.plan_turn(s_rc, b_rc, ev_obs, opts_obs, 5)
+	check(str(plan_obs.get("layer", "")) == "signature", "S6-2a reactive 满配额时让位 signature")
+	check(plan_obs.get("reactive_cap_reached", false) == true, "S6-2b 有活跃钩子且 reactive 满配额时标记 reactive_cap_reached=true")
+	check(int((plan_obs.get("skipped", {}) as Dictionary).get("location", 0)) >= 1, "S6-2c signature 层统计被地点过滤的 excluded 次数")
+	check(int((plan_obs.get("layer_skipped", {}) as Dictionary).get("signature:location", 0)) >= 1, "S6-2d plan_turn 统一返回带层前缀的 layer_skipped")
+	var TB := preload("res://mods/gensokyo_director/taste_bridge.gd")
+	var samples: Array[String] = []
+	for si in range(7):
+		TB._append_skip_sample(samples, "unmatched", "role [%d],x" % si)
+	check(samples.size() == 5 and samples[0] == "unmatched:role__0__x", "S6-3 taste_bridge skipped_samples 最多保留 5 条并清理分隔符")
+	scene(failures == before_s6, "S6", "PT-106 v1.4-r3 debug.log 可观测性补强",
+		"log_turn 兼容+新字段/reactive_cap/signature excluded/taste_bridge skipped_samples",
+		"lines=%d cap=%s sig_loc_skip=%d samples=%d" % [obs_lines.size(), str(plan_obs.get("reactive_cap_reached", false)), int((plan_obs.get("skipped", {}) as Dictionary).get("location", 0)), samples.size()])
+	group("S1-S6 v1.4-r3 根治项与可观测性回归验收")
+
+func _s7() -> void:
+	var before := failures
+	# S7-1：signature 未命中回退 ambient，debug.log 的 excluded 保留 signature:location 且不覆盖 Track-A 计数
+	var d1 := _host_fresh("sig_miss_ambient")
+	_host_populate({
+		REIMU: {"name": "博丽灵梦", "bind_node": "hakurei_shrine", "power_tier": "T0"},
+		MARISA: {"name": "雾雨魔理沙", "bind_node": "forest_of_magic", "power_tier": "T1"},
+	})
+	_host_world.current_node = "hakurei_shrine"
+	_host_config(d1, {"frequency": "medium", "track_b": {"nothing_weight": 100000.0, "nothing_weight_floor": 0.0, "rest_mult": 1.0, "pity_div": 1.0}})
+	_host_events(d1, [
+		sig("sig_loc_miss", MARISA, {"locations": ["forest_of_magic"]}),
+		sig("sig_loc_hit", REIMU, {"locations": ["hakurei_shrine"]}),
+		amb("amb_off_obs", {}, {"type": "offstage"}),
+	])
+	await _host_mount(d1)
+	_host_pb()
+	_host_gs()
+	var line1 := _host_last_log(d1)
+	check(line1.contains("track=ambient") and line1.contains("miss_streak=1"), "S7-1a signature 空签回退 ambient 记录观测字段")
+	check(line1.contains("excluded=") and line1.contains("\"signature:location\":1"), "S7-1b signature 未命中回退 ambient 的 excluded 保留高层过滤计数")
+	check(line1.contains("\"signature_track\":2"), "S7-1c 分层 excluded 不覆盖 build_pool 的 Track-A 计数")
+	# S7-2：track_b_buffer 拦截路径的 debug.log 也保留高层过滤计数
+	var d2 := _host_fresh("track_b_buffer_log")
+	_host_populate({
+		REIMU: {"name": "博丽灵梦", "bind_node": "hakurei_shrine", "power_tier": "T0"},
+		MARISA: {"name": "雾雨魔理沙", "bind_node": "forest_of_magic", "power_tier": "T1"},
+	})
+	_host_world.current_node = "hakurei_shrine"
+	_host_config(d2, {"frequency": "medium", "debug_force_next": true, "debug_card_id": "amb_off_obs"})
+	_host_events(d2, [
+		sig("sig_loc_miss", MARISA, {"locations": ["forest_of_magic"]}),
+		sig("sig_loc_hit", REIMU, {"locations": ["hakurei_shrine"]}),
+		amb("amb_off_obs", {}, {"type": "offstage"}),
+	])
+	await _host_mount(d2)
+	_host_pb()
+	_host_gs()
+	var store2: Store = _host_director.get("_store")
+	var key2: String = str(_host_director.get("_world_key"))
+	check(store2.slot(key2).records.size() == 1 and str(store2.slot(key2).records[0].get("location", "")) == "hakurei_shrine", "S7-2a 首回合强制场外卡落在同地点")
+	_host_pb()
+	_host_gs()
+	var line2 := _host_last_log(d2)
+	check(line2.contains("skip track_b_buffer") and line2.contains("track=blocked"), "S7-2b 同地缓冲拦截日志记录 blocked")
+	check(line2.contains("excluded=") and line2.contains("\"signature:location\":1"), "S7-2c track_b_buffer 拦截日志保留分层 excluded 计数")
+	# S7-3：非零 track_b_miss 连败下走早退跳过日志，miss_streak 输出真实值
+	var d3 := _host_fresh("early_skip_miss")
+	_host_populate({REIMU: {"name": "博丽灵梦", "bind_node": "hakurei_shrine", "power_tier": "T0"}})
+	_host_world.current_node = "human_village"
+	_host_config(d3, {"frequency": "medium", "arrival_draw": false})
+	_host_events(d3, [amb("amb_off_early", {}, {"type": "offstage"})])
+	await _host_mount(d3)
+	var store3: Store = _host_director.get("_store")
+	var key3: String = str(_host_director.get("_world_key"))
+	check(not key3.is_empty() and store3.worlds.has(key3), "S7-3a 挂载后世界桶已建立")
+	store3.mark_track_b_miss(store3.slot(key3), 6, stamp_of(1, 480, "human_village", 1))
+	check(store3.flush(), "S7-3b 写入连败 6 状态")
+	_host_pb()
+	_host_world.current_node = "hakurei_shrine"
+	_host_gs()
+	var line3 := _host_last_log(d3)
+	check(line3.contains("skip R7 moved") and line3.contains("miss_streak=6"), "S7-3c 早退跳过日志输出真实 miss_streak=6")
+	_host_cleanup()
+	scene(failures == before, "S7", "PT-106 审查返工 debug.log 集成回归",
+		"signature 未命中回退 ambient + track_b_buffer 拦截 + 早退跳过 miss_streak",
+		"ambient_excluded=%s buffer_excluded=%s early=%s" % ["signature:location" if line1.contains("\"signature:location\":1") else "-", "signature:location" if line2.contains("\"signature:location\":1") else "-", "miss_streak=6" if line3.contains("miss_streak=6") else "-"])
+	group("S7 PT-106 审查返工集成回归")
 
 func run() -> void:
 	suite_dir = "res://build/v1_4_r1_r6/%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
@@ -2138,6 +2461,7 @@ func run() -> void:
 	_b1()
 	_r7()
 	_r6()
+	await _s7()
 	check(diagnostics.errors == 0, "运行期零引擎/脚本错误")
 	OS.remove_logger(diagnostics)
 	print("v1.4 R1-R6: %d groups, %d checks, %d failures, scenes %d pass / %d fail / %d pending" % [groups, checks, failures, scenes_pass, scenes_fail, scenes_pending])
