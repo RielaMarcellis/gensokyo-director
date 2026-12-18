@@ -4,7 +4,6 @@ const MOD_ID: String = "GensokyoDirector"
 const CFG_META: String = "_gensokyo_director_cfg"
 const PB_PRIORITY := 975
 const GS_PRIORITY := 1010
-const MAX_ARRIVAL_RETRIES := 3
 const Store = preload("res://mods/gensokyo_director/store.gd")
 const World = preload("res://mods/gensokyo_director/world.gd")
 const Notes = preload("res://mods/gensokyo_director/notes.gd")
@@ -427,6 +426,11 @@ func _immersion_cfg() -> Dictionary:
 	var cfg: Variant = _store.options.get("immersion")
 	return cfg if cfg is Dictionary else Store.OPTION_DEFAULTS.immersion
 
+## v1.5 Wave 1A W-3：快照侧只传私密词配置这一项，缺省与 store 单一真源一致。
+func _snapshot_options() -> Dictionary:
+	var extra: Variant = _store.options.get("private_sub_spot_keywords_extra", Store.OPTION_DEFAULTS.private_sub_spot_keywords_extra)
+	return {"private_sub_spot_keywords_extra": extra if extra is Array else []}
+
 ## v1.3 总开关：关闭时不隐藏非本地角色的 {agenda}。
 static func agenda_hidden(immersion: Dictionary) -> bool:
 	return immersion.get("enabled", true) == true and immersion.get("hide_nonlocal_agenda", true) == true
@@ -445,6 +449,8 @@ func _observe(s: Dictionary, move_signal: bool = false) -> String:
 			_release_all("switch_world", _last, false)
 		_reset_notes()
 		_director_visitors = {}
+		# v1.5 Wave 1A：读档/切档时清空会话级到场拒绝负向缓存。
+		Rules.clear_arrival_reject_cache()
 		_world_epoch += 1
 		_world_key = s.key
 		if s.created:
@@ -465,6 +471,8 @@ func _observe(s: Dictionary, move_signal: bool = false) -> String:
 			_offered = []
 			_adopt_loaded(s, previous_tables, true)
 			_pending_pick = {}
+			# v1.5 Wave 1A：SL 读档时清空会话级到场拒绝负向缓存。
+			Rules.clear_arrival_reject_cache()
 			_world_epoch += 1
 			reason = "R7 reload"
 			_epoch_reason = reason
@@ -490,7 +498,7 @@ func _on_pb_turn(payload: Dictionary, _player_action: String) -> Dictionary:
 	_offered = []  # 告辞意向只为本轮 GS 签收；红线后若新 PB 无法注入，不沿用上轮。
 	_turn_had_visit = not _director_visitors.is_empty()
 	_turn_origin = {"location": _last.get("location", ""), "spot": _last.get("spot", "")} if not _last.is_empty() else {}
-	var s: Dictionary = World.sample(get_node_or_null("/root/GameState"))
+	var s: Dictionary = World.sample(get_node_or_null("/root/GameState"), _snapshot_options())
 	_turn_skip = _observe(s)
 	_turn_epoch = _world_epoch
 	var unusable: bool = s.is_empty() or not s.created or _turn_skip == "state_unwritable"
@@ -546,7 +554,7 @@ func _on_gs_turn(ai: Dictionary) -> void:
 	if _settled_token == _turn_token:
 		return
 	_settled_token = _turn_token
-	var s: Dictionary = World.sample(get_node_or_null("/root/GameState"))
+	var s: Dictionary = World.sample(get_node_or_null("/root/GameState"), _snapshot_options())
 	# 旧回合的移动信号不能解释新基线，也不能驱动清场或抽卡。
 	var moved := _turn_epoch == _world_epoch and (World.move_signal(ai.get("force_move_to")) or World.move_signal(ai.get("voluntary_move_to")))
 	var reason := _observe(s, moved)
@@ -633,6 +641,100 @@ func _settle_idle(bucket: Dictionary, s: Dictionary, idle: int, why: String) -> 
 		return "state_unwritable"
 	_sync_director_ui()
 	return why
+
+## Stage P1 硬锁集合：显式 bind_node=="" 或宿主 get_npc_node(cid)=="" 的角色（纯只读，不写宿主）。
+func _hard_locked_map(cids: Array) -> Dictionary:
+	var out := {}
+	var db := get_node_or_null("/root/CardDB")
+	var characters: Dictionary = {}
+	if db != null and db.get("characters") is Dictionary:
+		characters = db.get("characters")
+	var sm := get_node_or_null("/root/ScheduleManager")
+	var has_npc: bool = sm != null and sm.has_method("get_npc_node")
+	for raw: Variant in cids:
+		var cid := str(raw)
+		if cid.is_empty():
+			continue
+		var npc: Variant = null
+		if has_npc:
+			npc = sm.call("get_npc_node", cid)
+		if Rules.stage_p1_should_lock(characters.get(cid), npc):
+			out[cid] = true
+	return out
+
+## 安全临时来访通道（SPEC §5.2）：已在当前节点直接 try_sync；否则强校验 trip 后仅以追加模式写入宿主。
+## 无 get_npc_node / add_future_roam_trip 能力的宿主（既有回归合成宿主）保持旧直达通道，行为完全不变。
+func _safe_arrival(sm: Node, cid: String, s: Dictionary, trip_window: int) -> Dictionary:
+	var arrivals: Array[String] = [cid]
+	if not (sm.has_method("get_npc_node") and sm.has_method("add_future_roam_trip")):
+		var reply: Variant = sm.call("try_sync_npc_arrival", arrivals)
+		return {"ret": str(reply) if reply is bool else type_string(typeof(reply))}
+	var current_node: String = str(s.get("location", ""))
+	var npc_node: Variant = sm.call("get_npc_node", cid)
+	if npc_node is String and not current_node.is_empty() and npc_node == current_node:
+		var direct: Variant = sm.call("try_sync_npc_arrival", arrivals)
+		return {"ret": str(direct) if direct is bool else type_string(typeof(direct))}
+	# Stage P4 原生日程撞车预检：不覆盖、不强拉。
+	var plan: Variant = sm.get("daily_roam_plan")
+	var mins: int = int(s.get("mins", 0))
+	var day: int = int(s.get("day", 0))
+	if World.has_native_conflict(plan, cid, current_node, mins, day):
+		return {"ret": "conflict"}
+	# 构造并强校验 trip；任何字段不合法直接中止（绝不写入宿主）。
+	var trip := _build_trip(current_node, s, trip_window)
+	if trip.is_empty():
+		return {"ret": "invalid_trip"}
+	# 仅限追加模式 add_future_roam_trip(..., append=true)，保留目标原生日程、不污染他人。
+	sm.call("add_future_roam_trip", cid, day, trip, true)
+	var reply2: Variant = sm.call("try_sync_npc_arrival", arrivals)
+	# 到场未确认：本次事件彻底作废，先清掉刚追加的 gd_visit 行程，再交回重试/干净空过。
+	if not _arrival_confirmed(sm, cid):
+		_rollback_trip(sm, cid, trip)
+		return {"ret": "arrival_unconfirmed"}
+	return {"ret": str(reply2) if reply2 is bool else type_string(typeof(reply2))}
+
+## 到场确认口径：宿主在 scene_presence_overrides[cid] 给出 Dictionary 才算真到场（与 SPEC §5.2 一致）。
+func _arrival_confirmed(sm: Node, cid: String) -> bool:
+	var table: Variant = sm.get("scene_presence_overrides")
+	return table is Dictionary and (table as Dictionary).get(cid) is Dictionary
+
+## 到场未确认时回滚本次追加行程：优先精准移除 reason=gd_visit 且 node/start 匹配的条目；
+## 容器不可直接删改时退回宿主退场截断，确保 daily_roam_plan 零幽灵残留。
+func _rollback_trip(sm: Node, cid: String, trip: Dictionary) -> void:
+	var plan: Variant = sm.get("daily_roam_plan")
+	var want_node: String = str(trip.get("node", ""))
+	var want_start: Variant = trip.get("start")
+	if plan is Dictionary and (plan as Dictionary).get(cid) is Array:
+		var rows: Array = (plan as Dictionary).get(cid)
+		var kept: Array = []
+		var removed := false
+		for row: Variant in rows:
+			if not removed and row is Dictionary:
+				var rec: Dictionary = row
+				var start_ok: bool = Content.finite(want_start) and Content.finite(rec.get("start")) \
+						and float(rec.get("start")) == float(want_start)
+				if str(rec.get("reason", "")) == "gd_visit" and str(rec.get("node", "")) == want_node and start_ok:
+					removed = true
+					continue
+			kept.append(row)
+		if removed:
+			(plan as Dictionary)[cid] = kept
+			return
+	if sm.has_method("conclude_active_trip_on_departure"):
+		sm.call("conclude_active_trip_on_departure", cid)
+
+## 构造导演临时行程字典并强校验（SPEC §5.2）：
+## node 非空 String、start/end 合法半开 float 窗口、sub_spot String、reason 固定 "gd_visit"。
+func _build_trip(current_node: String, s: Dictionary, trip_window: int) -> Dictionary:
+	var mins: int = int(s.get("mins", 0))
+	var spot: Variant = s.get("spot")
+	if current_node.strip_edges().is_empty() or not spot is String:
+		return {}
+	var start: float = float(mins)
+	var end: float = float(mini(mins + maxi(trip_window, 1), 1439))
+	if not (is_finite(start) and is_finite(end) and start >= 0.0 and start < end and end <= 1440.0):
+		return {}
+	return {"node": current_node, "start": start, "end": end, "sub_spot": spot, "reason": "gd_visit"}
 
 # ---------------------------------------------------------------------------
 # v1.2 Phase 1B · M1 世界状态 / M3 饮食桥接的组装（世界读取全部在 world.gd，常数全部在 store.gd OPTION_DEFAULTS）
@@ -870,7 +972,11 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	snap.frequency = str(cfg.frequency)
 	snap.world = world.world
 	snap.ineligible = world.ineligible
-	snap.nodes = _nodes_cfg()
+	# v1.5 Wave 1A：真黑名单动态世界目录（拉黑 > 覆写 > 运行时动态发现默认开放）。
+	var catalog := World.build_catalog(_nodes_cfg(), cfg.get("disabled_nodes", []), get_node_or_null("/root/CardDB"))
+	snap.nodes = catalog.nodes
+	snap.node_disabled = catalog.disabled.has(str(s.get("location", "")))
+	snap.hard_locked = _hard_locked_map(social.people.keys())
 	snap.immersion = _immersion_cfg()
 	snap.char_until = bucket.get("char_until", {})
 	snap.external_hooks = _store.external_hooks()
@@ -880,6 +986,9 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	var native_seed := Rules.seed_for(s)
 	var forced: bool = cfg.debug_force_next
 	var requested: String = cfg.debug_card_id if forced else ""
+	# SPEC §4.1：玩家拉黑节点整点禁用（干净空过，不消耗节奏、不记账）。
+	if snap.get("node_disabled", false) == true:
+		return "N node_disabled"
 	var decision: Dictionary = Rules.plan_turn(snap, bucket, events, cfg, idle, forced, requested)
 	if decision.has("miss_streak"):
 		_store.mark_track_b_miss(bucket, int(decision.miss_streak), s)
@@ -926,23 +1035,29 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	var cid: String = ""
 	var sources := {}
 	var diagnostics: Array[String] = []
-	for attempt: int in MAX_ARRIVAL_RETRIES + 1:
+	var max_retries: int = clampi(int(cfg.get("max_arrival_retries", Store.OPTION_DEFAULTS.max_arrival_retries)),
+		int(Store.INT_RANGES.max_arrival_retries[0]), int(Store.INT_RANGES.max_arrival_retries[1]))
+	var trip_window: int = clampi(int(cfg.get("trip_window_mins", Store.OPTION_DEFAULTS.trip_window_mins)),
+		int(Store.INT_RANGES.trip_window_mins[0]), int(Store.INT_RANGES.trip_window_mins[1]))
+	for attempt: int in max_retries + 1:
 		cid = pick.cid
 		if cid.is_empty():
 			diagnostics.append(_arrival_diagnostics(pick.card.id, cid, "not_called"))
 			break
-		var arrivals: Array[String] = [cid]
-		var reply: Variant = sm.call("try_sync_npc_arrival", arrivals)
+		# 安全临时来访通道：已在当前节点直接 try_sync；否则强校验 trip 后 add_future_roam_trip(..., true)。
+		var channel := _safe_arrival(sm, cid, s, trip_window)
 		_bound_tables = _presence_tables()
 		# 返回值只用于诊断；不把宿主回执的正文、数值或对象写进日志。
-		diagnostics.append(_arrival_diagnostics(pick.card.id, cid, str(reply) if reply is bool else type_string(typeof(reply))))
+		diagnostics.append(_arrival_diagnostics(pick.card.id, cid, str(channel.get("ret", "Nil"))))
 		for side: String in _bound_tables:
 			var table: Dictionary = _bound_tables[side]
 			if table.get(cid) is Dictionary:
 				sources[side] = _signature(table[cid])
 				_bind_entry(cid, table, sources[side])
-		if not sources.is_empty() or attempt == MAX_ARRIVAL_RETRIES:
+		if not sources.is_empty() or attempt == max_retries:
 			break
+		# 撞车/拒收零消耗：记入会话负向缓存，改抽池中下一合格候选（不写记录、不扣冷却、不推进 miss_streak）。
+		Rules.mark_arrival_rejected(cid, s)
 		if layer == "ambient":
 			# 同一次进池，不重建、不重开外门；所有卡一并剔除被拒者及宿主刚接管的人。
 			pool.rows = pool.rows.filter(func(r: Dictionary) -> bool: return r.cid != cid and not _has_presence(_bound_tables, r.cid))
@@ -969,9 +1084,11 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 		if sources.is_empty():
 			if forced and not _set_force(true):
 				return "config_unwritable"
+			# 撞车与拒收零消耗铁律：到场未确认时本回合彻底作废——
+			# 不写 s.records、不扣冷却、不改 miss_streak、不消耗日上限、不销账 consumed_hooks、不推进空闲。
 			if intimate:
 				return "R5 partner_only arrival_unconfirmed"
-			return _settle_idle(bucket, s, idle, "arrival_unconfirmed")
+			return "arrival_unconfirmed"
 		_director_visitors[cid] = sources.get("sm", sources.get("gs"))
 		_stays[cid] = {"turns": 0, "budget": pick.budget, "due": false}
 	if intimate or pick.get("remote", false) == true:
@@ -1067,7 +1184,7 @@ func _monitor() -> void:
 	_sync_director_ui()
 
 func _observe_between_hooks() -> void:
-	var change := _observe(World.sample(get_node_or_null("/root/GameState")))
+	var change := _observe(World.sample(get_node_or_null("/root/GameState"), _snapshot_options()))
 	# 读档已换代；移动只转交给已经发出去、尚未结算的回合。
 	if change == "R7 moved" and _turn_token != _settled_token:
 		_turn_skip = change

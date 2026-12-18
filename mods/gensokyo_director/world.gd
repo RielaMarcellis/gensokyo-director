@@ -20,7 +20,7 @@ static func _load_room_owners() -> Dictionary:
 	return {}
 
 
-static func _scene_type(spot: String) -> String:
+static func _scene_type(spot: String, extra_keywords: Variant = null) -> String:
 	if spot == "私宅主卧":
 		return "home_bedroom"
 	if Spots.BATH_SPOTS_PUBLIC.has(spot):
@@ -28,6 +28,9 @@ static func _scene_type(spot: String) -> String:
 	if Spots.BATH_SPOTS_PRIVATE.has(spot):
 		return "private_bath"
 	if Spots.PRIVATE_ROOMS.has(spot) or Spots.PRIVATE_KEYWORDS.any(func(k: String) -> bool: return k in spot):
+		return "other_private"
+	# v1.5 Wave 1A W-3：玩家额外私密词经生产快照进入同一判定；仅在既有分类未命中时兜底，不改既有档位。
+	if is_private_sub_spot(spot, extra_keywords):
 		return "other_private"
 	return "public"
 
@@ -145,7 +148,7 @@ static func clock(gs: Node) -> Dictionary:
 		return {}
 	return {"day":int(day), "mins":int(mins), "total":int(day) * 1440 + int(mins)}
 
-static func sample(gs: Node) -> Dictionary:
+static func sample(gs: Node, options: Dictionary = {}) -> Dictionary:
 	var s: Dictionary = identity(gs)
 	if s.is_empty() or not s.created:
 		return s
@@ -169,11 +172,13 @@ static func sample(gs: Node) -> Dictionary:
 			return {}
 		label += " " + display
 	s.merge(time)
+	var private_extra: Variant = options.get("private_sub_spot_keywords_extra", [])
 	s.merge({"hist": hist.size(),
 		"tail": str(hist.back()) if not hist.is_empty() else "", "history": hist,
 		"location": location, "spot": spot, "label": (label + " " + spot).to_lower(),
 		"time_slot": _time_slot(time.mins), "indoor_state": Spots.classify_indoor_state(location, spot),
-		"scene_type": _scene_type(spot.strip_edges()), "room_owner_id": ROOM_OWNERS.get(spot.strip_edges(), ""),
+		"scene_type": _scene_type(spot.strip_edges(), private_extra),
+		"room_owner_id": ROOM_OWNERS.get(spot.strip_edges(), ""),
 		"bath_same_gender": Spots.is_bath_same_gender_spot(spot),
 		"played": gs.get("played_canon_id"), "companions": companions, "portraits": cast_ids})
 	return s
@@ -303,7 +308,9 @@ static func social(gs: Node, db: Node, rules: Dictionary, immersion: Dictionary 
 			"bind_node": bind_node if bind_node is String else "", "is_lover": partners.has(cid), "agenda": ex.get("agenda", []).duplicate(),
 			"exempt_nodes": ex.get("exempt_nodes", []).duplicate() if ex.get("exempt_nodes", []) is Array else [],
 			"affection": a, "memos": memories.size(), "deep": interactions.size() if interactions is Array else int(interactions > 0),
-			"tags": tags, "trait_mult": ex.get("trait_stay_mult", trait_mult), "power_tier": tier}
+			"tags": tags, "trait_mult": ex.get("trait_stay_mult", trait_mult), "power_tier": tier,
+			"domain_tags": ex.get("domain_tags", []).duplicate() if ex.get("domain_tags", []) is Array else [],
+			"home_nodes": ex.get("home_nodes", []).duplicate() if ex.get("home_nodes", []) is Array else []}
 	var sm := gs.get_node_or_null("/root/ScheduleManager") if gs.is_inside_tree() else null
 	var location: Variant = gs.get("current_node")
 	var spot: Variant = gs.get("current_sub_spot")
@@ -522,3 +529,113 @@ static func date_promise(gs: Node, sm: Node, cid: String, day: int, mins: int) -
 			return "今天%02d:%02d在%s与你有约" % [int(st) / 60 % 24, int(st) % 60, place.left(16)]
 		return "今天在%s与你有约" % place.left(16)
 	return ""
+
+# ---------------------------------------------------------------------------
+# v1.5 Wave 1A · 真黑名单动态世界目录（WorldCatalog）与极简中文私密判定
+# 三层解析优先级（高→低）：玩家拉黑/覆写 > defaults 已知覆写层 > 运行时动态发现默认开放兜底。
+# 严禁以居民数量或第三方私人存档键推断开放度/隐私，也不调用宿主模糊反查接口。
+# ---------------------------------------------------------------------------
+
+## SPEC §4.2 默认中文私密词表（外置 JSON 可增删，见 store OPTION_DEFAULTS.private_sub_spot_keywords_extra）。
+const PRIVATE_SUB_SPOT_KEYWORDS_DEFAULT: Array[String] = ["卧室", "主卧", "寝室", "私室", "汤池", "浴室", "闺房", "寝殿"]
+## SPEC §4.1 未知第三方新地图默认档案：access=open / visitor_mode=prob / max_tier=5 / local_mult=1.0 / traveler_cap=0.25。
+const CATALOG_DEFAULT_OPEN := {"access": "open", "visitor_mode": "prob", "max_tier": 5, "local_mult": 1.0, "traveler_cap": 0.25}
+
+## 合并默认私密词与玩家额外词表（去重、去首尾空白、丢弃空串）。
+static func private_sub_spot_keywords(extra: Variant = null) -> Array[String]:
+	var out: Array[String] = []
+	for word: String in PRIVATE_SUB_SPOT_KEYWORDS_DEFAULT:
+		out.append(word)
+	if extra is Array:
+		for item: Variant in extra:
+			if item is String:
+				var text: String = item.strip_edges()
+				if not text.is_empty() and text not in out:
+					out.append(text)
+	return out
+
+## 极简中文私密房间判定：严格基于 current_node + current_sub_spot 原始字符串。
+## current_sub_spot == "" 视为大地图主区域（非私密室内）；非空时直接匹配中文私密词表。
+## 不调用 find_owner_node_for_sub_spot / resolve_node_id，不依赖英文键翻译，故不会把第三方房间误归属本体节点。
+static func is_private_sub_spot(spot: Variant, extra_keywords: Variant = null) -> bool:
+	if not spot is String:
+		return false
+	var text: String = spot.strip_edges()
+	if text.is_empty():
+		return false
+	return _hits(text, private_sub_spot_keywords(extra_keywords))
+
+## 防御性读取 CardDB.locations（宿主可能没有该属性或类型不符）。
+static func _locations_of(carddb: Node) -> Dictionary:
+	if carddb == null:
+		return {}
+	var raw: Variant = carddb.get("locations")
+	return raw if raw is Dictionary else {}
+
+## 从已加载角色卡自动关联各节点 residents（仅读 bind_node / bind_nodes，绝不据此反推闭塞度）。
+static func _residents_by_node(characters: Dictionary) -> Dictionary:
+	var out := {}
+	for cid: Variant in characters:
+		if not Content.identifier(cid) or not characters[cid] is Dictionary:
+			continue
+		var card: Dictionary = characters[cid]
+		var nodes: Array = []
+		var one: Variant = card.get("bind_node")
+		if one is String and not one.strip_edges().is_empty():
+			nodes.append(one)
+		var many: Variant = card.get("bind_nodes")
+		if many is Array:
+			for n: Variant in many:
+				if n is String and not n.strip_edges().is_empty() and n not in nodes:
+					nodes.append(n)
+		for node: String in nodes:
+			var arr: Array = out.get_or_add(node, [])
+			if cid not in arr:
+				arr.append(cid)
+	return out
+
+## 三层解析合成节点目录。返回 {"nodes": {node_id: profile}, "disabled": {node_id: true}}。
+## 1) 已知地点覆写（nodes_override，即 OPTION_DEFAULTS.nodes）优先；
+## 2) 运行时动态发现 CardDB.locations 中未覆写的新地图，一律按 CATALOG_DEFAULT_OPEN 兜底；
+## 3) 玩家拉黑 disabled_nodes 单独标记（不删条目，交由上层整点禁用）。
+## residents 仅从角色卡 bind_node / bind_nodes 关联；覆写层已显式给出 residents 时以显式为准。
+static func build_catalog(nodes_override: Variant, disabled_nodes: Variant, carddb: Node) -> Dictionary:
+	var nodes: Dictionary = (nodes_override as Dictionary).duplicate(true) if nodes_override is Dictionary else {}
+	var characters: Dictionary = {}
+	if carddb != null and carddb.get("characters") is Dictionary:
+		characters = carddb.get("characters")
+	var residents := _residents_by_node(characters)
+	var locations := _locations_of(carddb)
+	for node_id: Variant in locations:
+		if not node_id is String or node_id.strip_edges().is_empty():
+			continue
+		if not nodes.has(node_id):
+			nodes[node_id] = CATALOG_DEFAULT_OPEN.duplicate(true)
+	for node_id: Variant in nodes:
+		if not nodes[node_id] is Dictionary:
+			continue
+		var row: Dictionary = nodes[node_id]
+		if not row.has("residents") and residents.has(node_id):
+			row["residents"] = (residents[node_id] as Array).duplicate()
+	var disabled := {}
+	if disabled_nodes is Array:
+		for node: Variant in disabled_nodes:
+			if node is String and not node.is_empty():
+				disabled[node] = true
+	return {"nodes": nodes, "disabled": disabled}
+
+## Stage P4 原生日程撞车判定：目标角色在当前时刻已有「原生外部行程」
+## （node != current_node 且 start <= now < end 且未 concluded）→ 视为撞车，导演不得强拉。
+## 只读 daily_roam_plan，不写宿主。
+static func has_native_conflict(plan: Variant, cid: String, location: String, mins: int, day: int) -> bool:
+	if not plan is Dictionary or cid.is_empty() or location.is_empty():
+		return false
+	var rows: Variant = plan.get(cid)
+	if not rows is Array:
+		return false
+	for row: Variant in rows:
+		if not _active_roam(row, day, mins):
+			continue
+		if str((row as Dictionary).get("node", "")) != location:
+			return true
+	return false

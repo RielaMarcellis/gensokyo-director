@@ -14,7 +14,10 @@ const WHEN_KEYS := ["need_met", "ids", "any_tags", "exclude_tags", "locations", 
 	"min_affection", "max_affection", "has_promise", "hook_types"]
 const RARITY_TIERS := ["common", "uncommon", "rare", "landmark"]
 const CADENCE_TIERS := ["short", "medium", "long", "once"]
-const EXTRA_FIELDS := ["track", "rarity_tier", "cadence_tier", "max_triggers", "required_co_present", "optional_co_present"]
+const EXTRA_FIELDS := ["track", "rarity_tier", "cadence_tier", "max_triggers", "required_co_present", "optional_co_present",
+	"reach_mode", "ignore_time_domain", "arrival_chars"]
+## v1.5 Wave 1A：角色侧可选黑名单标签（夜间/避世/仅室内）与归属节点。
+const DOMAIN_TAGS := ["nocturnal", "reclusive", "indoor_only"]
 const POOL := {"stranger_cap": 0.30, "w_floor": Store.W_FLOOR, "idle_share": 0.67, "familiarity_half": 5.0, "familiarity_floor": 0.30}
 const CARD := {"type": "visitor_arrival", "enabled": true, "base_weight": 24.0, "salience": 10,
 	"cooldown_mins": 90, "base_turns": 5.0, "when": {}, "weight_modifiers": [], "appointment": false,
@@ -89,6 +92,13 @@ static func _valid_card(c: Dictionary) -> bool:
 	if (c.when.has("seasons") and not _seasons(c.when.seasons)) or (c.has("season_affinity") and not _seasons(c.season_affinity)):
 		return false
 	if not c.get("allow_culprit", false) is bool:
+		return false
+	# v1.5 Wave 1A：反应卡追踪语义与破例字段（均为可选）。
+	if c.has("reach_mode") and c.reach_mode not in ["local_only", "pursue"]:
+		return false
+	if c.has("ignore_time_domain") and not c.ignore_time_domain is bool:
+		return false
+	if c.has("arrival_chars") and not _strings(c.arrival_chars, true):
 		return false
 	if (c.has("time_slots") and not _slots(c.time_slots)) or (c.when.has("time_slots") and not _slots(c.when.time_slots)):
 		return false
@@ -307,11 +317,17 @@ static func characters(doc: Variant) -> Dictionary:
 	var valid := {}
 	for cid: Variant in doc.characters:
 		var ex: Variant = doc.characters[cid]
-		if not identifier(cid) or not ex is Dictionary or not _only(ex, ["tags", "trait_stay_mult", "enabled", "gender", "close_to", "agenda", "power_tier", "exempt_nodes"]) or not _strings(ex.get("tags", [])):
+		if not identifier(cid) or not ex is Dictionary or not _only(ex, ["tags", "trait_stay_mult", "enabled", "gender", "close_to", "agenda", "power_tier", "exempt_nodes", "domain_tags", "home_nodes"]) or not _strings(ex.get("tags", [])):
 			continue
 		if not ex.get("enabled", true) is bool or ex.get("gender", "female") not in ["male", "female"] or not _strings(ex.get("close_to", []), true) or not _strings(ex.get("agenda", [])):
 			continue
 		if not _strings(ex.get("exempt_nodes", []), true):
+			continue
+		# v1.5 Wave 1A：可选 domain_tags（夜间/避世/仅室内）与 home_nodes（归属节点标识）。
+		var domain: Variant = ex.get("domain_tags", [])
+		if not _strings(domain) or (domain as Array).any(func(t: Variant) -> bool: return t not in DOMAIN_TAGS):
+			continue
+		if not _strings(ex.get("home_nodes", []), true):
 			continue
 		if ex.has("power_tier") and not _valid_power_tier(ex.power_tier):
 			continue

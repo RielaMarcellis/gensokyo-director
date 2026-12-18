@@ -826,8 +826,9 @@ static func _count_skip(skipped_out: Variant, why: String) -> void:
 		_skip(skipped_out as Dictionary, why)
 
 static func _layer_row(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary, bus: Array,
-		pool_options: Dictionary, base_w: float, bypass_affection: bool, cooldown_mins: int, bypass_grudge: bool = false, skipped_out: Variant = null) -> Dictionary:
-	var why := _blocked(s, b, card, cid, p, bath_genders(s), bus, bypass_grudge)
+		pool_options: Dictionary, base_w: float, bypass_affection: bool, cooldown_mins: int, bypass_grudge: bool = false,
+		skipped_out: Variant = null, reactive: bool = false) -> Dictionary:
+	var why := _blocked(s, b, card, cid, p, bath_genders(s), bus, bypass_grudge, reactive)
 	if not why.is_empty():
 		_count_skip(skipped_out, why)
 		return {}
@@ -995,7 +996,7 @@ static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, opti
 				_count_skip(skipped_out, "hook_mismatch")
 				continue
 			var allow_grudge: bool = "grudge" in _list(hook.get("types"))
-			var row := _layer_row(s, b, card, hcid, p, hooks, pool_options, base_w, true, cd, allow_grudge, skipped_out)
+			var row := _layer_row(s, b, card, hcid, p, hooks, pool_options, base_w, true, cd, allow_grudge, skipped_out, true)
 			if row.is_empty():
 				continue
 			row["track"] = "reactive"
@@ -1145,7 +1146,8 @@ static func pick_from_rows(rows: Array, s: Dictionary, stream: String) -> Dictio
 static func inject_hook(row: Dictionary, summary: String, options: Dictionary = {}) -> Dictionary:
 	return _inject_hook(row, summary, options)
 
-static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary, genders: Array, bus: Variant = null, bypass_grudge: bool = false) -> String:
+static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary, genders: Array,
+		bus: Variant = null, bypass_grudge: bool = false, reactive: bool = false) -> String:
 	var cond: Dictionary = card.when
 	if not card.enabled:
 		return "card_disabled"
@@ -1178,6 +1180,22 @@ static func _blocked(s: Dictionary, b: Dictionary, card: Dictionary, cid: String
 		var eligible := is_character_eligible(cid, card, s, bypass_grudge)
 		if not eligible.is_empty():
 			return eligible
+		# v1.5 Wave 1A Stage P1：宿主/MOD 硬锁（仅当上层显式注入 hard_locked 集合时生效，缺省不改变既有行为）。
+		if _dict(s.get("hard_locked")).has(cid):
+			return "hard_locked"
+		# Stage P2：角色侧昼夜/空间黑名单（仅当角色显式声明 domain_tags 时生效；ignore_time_domain=true 时破例）。
+		if card.get("ignore_time_domain", false) != true:
+			var domain_why := _domain_reason(p, s)
+			if not domain_why.is_empty():
+				return domain_why
+		# Stage P3：反应层跨区追访门控（缺省一律按 local_only；仅显式 pursue 放行跨区）。
+		# pursue 仍先受上方 Stage P2 昼夜/空间硬红线约束（ignore_time_domain=true 时破例）。
+		# 非反应层（ambient / signature）不在此处加缺省门控，避免误伤既有 presence_of / traveler_cap 机制。
+		if reactive and _s(card.get("reach_mode")) != "pursue":
+			if presence_of(cid, p, s, bypass_grudge) in ["traveler", "inaccessible"]:
+				return "reach_local_only"
+		# Stage P4 的「原生外部行程撞车」抽前剔除由 presence_of 的 scheduled_elsewhere 承担；
+		# arrival_reject_cache 仅作会话级记录并在读档时清空，不在此处做跨回合永久拉黑（保持被拒角色下回合可再请求）。
 	if cond.has("ids") and cid not in cond.ids:
 		return "card_ids"
 	if cond.get("need_met", false) and not p.get("known", false):
@@ -1407,6 +1425,10 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 			if presence in ["unavailable", "scheduled_elsewhere"]:
 				_skip(skipped, presence)
 				continue
+			# Stage P3：反应卡 reach_mode=local_only 时拒绝跨区（traveler/inaccessible）角色。
+			if _s(card.get("reach_mode")) == "local_only" and presence in ["traveler", "inaccessible"]:
+				_skip(skipped, "reach_local_only")
+				continue
 			var encounter := _s(card.get("encounter"))
 			if encounter not in ["casual", "purposeful", "special"]:
 				encounter = "purposeful"
@@ -1628,3 +1650,56 @@ static func top_rows(pool: Dictionary, n: int = 3) -> Array:
 	rows.assign(pool.get("rows", []))
 	rows.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.weight > y.weight or (x.weight == y.weight and str(x.card.id) + "|" + str(x.cid) < str(y.card.id) + "|" + str(y.cid)))
 	return rows.slice(0, maxi(0, n))
+
+# ---------------------------------------------------------------------------
+# v1.5 Wave 1A · Stage P1–P4 抽前准入与非漫游池负向缓存
+# ---------------------------------------------------------------------------
+
+## 纯内存会话级负向缓存：键 (cid, location, time_slot, day) -> true；SL 读档时由 clear_arrival_reject_cache() 清空。
+static var arrival_reject_cache: Dictionary = {}
+
+static func arrival_cache_key(cid: String, location: String, time_slot: String, day: int) -> String:
+	return "%s|%s|%s|%d" % [cid, location, time_slot, day]
+
+static func _day_of(s: Dictionary) -> int:
+	return int(s.get("day", 0)) if _num(s.get("day", 0)) else 0
+
+static func mark_arrival_rejected(cid: String, s: Dictionary) -> void:
+	if cid.is_empty():
+		return
+	arrival_reject_cache[arrival_cache_key(cid, _s(s.get("location")), _s(s.get("time_slot")), _day_of(s))] = true
+
+static func is_arrival_rejected(cid: String, s: Dictionary) -> bool:
+	if cid.is_empty():
+		return false
+	return arrival_reject_cache.has(arrival_cache_key(cid, _s(s.get("location")), _s(s.get("time_slot")), _day_of(s)))
+
+## 读档 / SL 时强制清空负向缓存（挂入现有读档清理路径）。
+static func clear_arrival_reject_cache() -> void:
+	arrival_reject_cache.clear()
+
+## Stage P1 宿主/MOD 硬锁（纯函数）：显式 bind_node=="" 或宿主 get_npc_node 明确返回 "" 直接剔除。
+## 缺 bind_node 键的普通角色不视为硬锁（缺省未知，不当成锁定而强行剔除）。
+static func stage_p1_should_lock(card_entry: Variant, npc_node: Variant) -> bool:
+	if card_entry is Dictionary and card_entry.has("bind_node") and _s(card_entry.get("bind_node")) == "":
+		return true
+	if npc_node is String and npc_node.strip_edges().is_empty():
+		return true
+	return false
+
+## Stage P2 角色侧昼夜/空间硬红线（仅当角色显式声明 domain_tags 时生效，默认不改变既有行为）。
+##   indoor_only：当前非室内 → 剔除；
+##   nocturnal：白昼空投公开街头（public + outdoor）→ 剔除；
+##   reclusive：在非归属公开街头（public + outdoor 且 location 不在 home_nodes）→ 剔除（室内子地点豁免）。
+static func _domain_reason(p: Dictionary, s: Dictionary) -> String:
+	var tags: Array = _list(p.get("domain_tags"))
+	if tags.is_empty():
+		return ""
+	var public_street: bool = _s(s.get("scene_type")) == "public" and _s(s.get("indoor_state")) == "outdoor"
+	if "indoor_only" in tags and _s(s.get("indoor_state")) != "indoor":
+		return "domain_indoor"
+	if "nocturnal" in tags and public_street and _s(s.get("time_slot")) != "night":
+		return "domain_nocturnal"
+	if "reclusive" in tags and public_street and _s(s.get("location")) not in _list(p.get("home_nodes")):
+		return "domain_reclusive"
+	return ""

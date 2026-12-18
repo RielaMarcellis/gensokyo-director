@@ -38,6 +38,10 @@ const _OPTION_DEFAULTS_STATIC := {
 	"crowd_limit_total": 6,
 	"allow_intimacy_visitor": false,
 	"arrival_draw": true,
+	"max_arrival_retries": 3,
+	"trip_window_mins": 60,
+	"disabled_nodes": [],
+	"private_sub_spot_keywords_extra": [],
 	"signature_enabled": true,
 	"custom_daily_cap": 0,
 	"custom_idle_turns": 0,
@@ -248,7 +252,8 @@ static func _build_option_defaults() -> Dictionary:
 
 ## 整数配置的取值范围（闭区间）。
 const INT_RANGES := {"crowd_limit_public": [1, 20], "crowd_limit_private": [1, 20], "crowd_limit_total": [1, 20],
-	"custom_daily_cap": [-1, 1000], "custom_idle_turns": [0, 1000]}
+	"custom_daily_cap": [-1, 1000], "custom_idle_turns": [0, 1000],
+	"max_arrival_retries": [0, 20], "trip_window_mins": [1, 1440]}
 const REMOTE_NUMBERS := {"b_base": [0.0, 1.0], "m_floor": [0.0, 1.0], "f_tags_min": [0.0, 10.0], "f_tags_max": [0.0, 10.0],
 	"cap_normal": [0.0, 0.95], "cap_incident": [0.0, 0.95], "related_mult": [0.0, 10.0]}
 const REASON_POOLS := ["normal", "incident", "related"]
@@ -440,6 +445,14 @@ static func coerce_option(key: String, fallback: Variant, value: Variant, values
 	if typeof(value) == TYPE_NIL:
 		return fallback.duplicate(true) if fallback is Dictionary else fallback
 	match typeof(fallback):
+		TYPE_ARRAY:
+			# v1.5 Wave 1A：节点黑名单按节点 ID 规则清洗（长 ID 合法），额外私密词仍只收短关键词。
+			match key:
+				"disabled_nodes":
+					return _node_ids(value)
+				"private_sub_spot_keywords_extra":
+					return _keywords(value)
+			return fallback.duplicate(true)
 		TYPE_BOOL:
 			return value if value is bool else fallback
 		TYPE_INT:
@@ -617,6 +630,21 @@ static func _keywords(v: Variant) -> Array:
 			if item is String:
 				var text: String = item.strip_edges()
 				if not text.is_empty() and text.length() <= 20 and text not in out:
+					out.append(text)
+	return out
+
+## 节点 ID 专用清洗：合法 ASCII 标识符即可，禁止复用 20 字短关键词上限
+## （scarlet_devil_mansion_interior / thwiki_user_* 等长 ID 必须保留）。
+const NODE_ID_MAX_CHARS := 128
+
+static func _node_ids(v: Variant) -> Array:
+	var out: Array = []
+	if v is Array:
+		for item: Variant in v:
+			if item is String:
+				var text: String = item.strip_edges()
+				if not text.is_empty() and text.length() <= NODE_ID_MAX_CHARS \
+						and text.is_valid_ascii_identifier() and text not in out:
 					out.append(text)
 	return out
 

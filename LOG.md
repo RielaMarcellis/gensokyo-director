@@ -2,6 +2,7 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-18 | v1.5 Wave 1A：真黑名单动态世界目录 + 非漫游池安全来访（L3，W-2~W-6 与全量回归） | 待本人核验 |
 | 2026-12-18 | v1.5 Stage 1 终局只读探针：临时出行接口与当前子房间格式（隔离无头，两探项） | 待本人核验；隔离门禁因外部同步未通过（见报告） |
 | 2026-12-18 | v1.4 实机验收通关与正式收口（L3，28 条目完整包 + PT-106 实机核验通过） | 已验收收口（v1.4，本人批准 2026-12-18） |
 | 2026-12-17 | v1.4-engine-r3 可观测性补强（PT-106）与 `v1.4-r3-fix1` 合并全量验收（L2） | 已并入 v1.4 收口（本人批准 2026-12-18） |
@@ -26,6 +27,18 @@
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-18 | v1.5 Wave 1A：真黑名单动态世界目录与非漫游池安全来访（L3）
+
+**本人批准：待本人核验。**
+
+- **status: DONE（本地自验与过程盲审返工通过，待本人核验）**。
+- **过程质检**：本机 `ai review --full --staged` 复核检出 5 项真实缺陷（1×P1、3×P2、1×P3）并已完成一次性返工闭环；复审 `hardcode` 仅留 1 条非阻塞 P3（`CATALOG_DEFAULT_OPEN` 重复定义）留待 Wave 2A 收口；Godot 4.7.2 无头全量回归 + `pack_pck.py` 权威隐私扫描全过。
+- **改动文件（`git diff --name-only`）**：`mods/autoloads/GensokyoDirector.gd`、`mods/gensokyo_director/director_content.gd`、`mods/gensokyo_director/director_engine.gd`、`mods/gensokyo_director/store.gd`、`mods/gensokyo_director/world.gd`。**新建**：`tests/v1_5_world_and_arrival.gd`。未触碰并行线 B（`world_signals.gd`/`public_locker.gd`/`writeback_gate.gd`）、UI 与 `pack_pck.py`。
+- **W-2 ~ W-6 黑盒验收**：`v1_5_world_and_arrival.gd` **6 组 / 65 校验 / 0 失败**全绿（W-2 未知新地图默认 open 入池；W-3 端到端中文私密词与 `private_sub_spot_keywords_extra`；Stage P3 反应层跨区门控；W-4 硬锁 P1 剔除且不调 add_future_roam_trip；W-5 追加模式到场、未确认精准回滚 `gd_visit` 与畸形 trip 0 写入；W-6 撞车不抢人零消耗；>20 字 `disabled_nodes` 长 ID 拉黑）。
+- **既有回归 0 新增失败**：batch_a_content 60/0、batch_a_world 106/0、batch_b_state 208/0、phase1 406/0、phase2 196/0、v1_3_r1_r9 115/0、v1_4_r1_r6 2474（R1–R5/B1/S1–S7/R6-1~3 全 PASS；仅 **R6-4 Git 历史隐私**为预存失败，与基线一致 557，非本波引入）。
+- **隐私**：本波文件 `privacy_hits=0`（`pack_pck.privacy_patterns` 权威规则）；重新打包 `dist/gensokyo_director.pck` 18 条目、SHA256 `595cc98b5933c239ee35c949102b979881c635d1d8e9994a6a3bfdd605f599d0`、`privacy_hits=0`。
+- **完整原始输出**：`research/_local_refs/wave1a_rework_test_output.txt`。
 
 ## 2026-12-18 | v1.5 Stage 1 终局只读探针：临时出行接口与当前子房间格式
 
