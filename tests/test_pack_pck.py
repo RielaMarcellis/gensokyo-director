@@ -82,4 +82,4 @@ class PackPckTest(unittest.TestCase):
         self.assertIn("mods/gensokyo_director/defaults/gensokyo_director_events.json", full_paths)
         self.assertEqual(len(lite_paths), len(pack_pck.FILES))
         self.assertIn(pack_pck.TEMPLATE_FILE, lite_paths, "轻量版仍须携带叙事模板")
-        self.assertFalse(any(p.startswith(pack_pck.DEFAULTS_PREFIX) and p != pack_pck.TEMPLATE_FILE for p in lite_paths))
+        self.assertFalse(any(p.startswith(pack_pck.DEFAULTS_PREFIX) and p not in pack_pck.RUNTIME_DEFAULT_FILES for p in lite_paths))

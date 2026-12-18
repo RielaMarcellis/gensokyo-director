@@ -4,15 +4,21 @@ extends RefCounted
 const Content = preload("res://mods/gensokyo_director/director_content.gd")
 const Spots = preload("res://mods/gensokyo_director/indoor_spots_v1_1.gd")
 # 精确子地点才认房主；自家主卧和只命中关键词的扩展房间均不猜人。
-const ROOM_OWNERS := {
-	"八云紫的方格天顶寝殿":"char_yukari_th07", "蓬莱山辉夜的深闺奥座敷":"char_kaguya_th08",
-	"幽幽子的本殿私室":"char_yuyuko_th07", "蕾米莉亚的馆主私室":"char_remilia_th06", "禁忌地下室":"char_flandre_th06",
-	"巫女后堂起居室":"char_reimu_th06", "铃仙的侍从居室":"char_reisen_th08", "妖梦的侍从居室":"char_youmu_th07",
-	"八云蓝的式神居室":"char_ran_th07", "咲夜的侍从室":"char_sakuya_th06", "美铃的休息室":"char_meiling_th06",
-	"八意永琳的私人书斋与秘药库":"char_eirin_th08", "映姬的彼岸静室":"char_eiki_th09",
-	"地灵殿·觉的书斋":"char_satori_th11", "地灵殿·恋的房间":"char_koishi_th11",
-	"稗田邸·阿求的卧室":"char_akyuu", "铃奈庵·小铃的卧室":"char_kosuzu",
-}
+# v1.5 Wave 0：17 项静态表已外置到 defaults/room_owners.json；未命中仍缺省返回 ""。
+const ROOM_OWNERS_PATH := "res://mods/gensokyo_director/defaults/room_owners.json"
+static var ROOM_OWNERS: Dictionary = _load_room_owners()
+
+static func _load_room_owners() -> Dictionary:
+	var file := FileAccess.open(ROOM_OWNERS_PATH, FileAccess.READ)
+	if file == null:
+		push_warning("room_owners.json 缺失，房主表退回空表")
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary:
+		return parsed
+	push_warning("room_owners.json 不可解析，房主表退回空表")
+	return {}
+
 
 static func _scene_type(spot: String) -> String:
 	if spot == "私宅主卧":

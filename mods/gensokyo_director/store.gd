@@ -29,7 +29,10 @@ const CLAUSE_MARKS := "。！？；，、,.!?;…"
 ## 逐键安全回退：缺键、类型或范围不符只回退该键；导演从不把这些键写回玩家文件（见 save_options）。
 ## remote 下的常数都是待拟合的初始值，由 card_tester.py 蒙特卡洛校准；cooldown_mins 以游戏分钟计。
 ## 注意：本字面量须保持 JSON 兼容（键加引号、无尾逗号、无注释），card_tester.py --store 会直接解析比对。
-const OPTION_DEFAULTS := {
+## v1.5 Wave 0：48 节点静态表已外置到 defaults/node_overrides.json，运行时合成为 OPTION_DEFAULTS["nodes"]。
+const NODE_OVERRIDES_PATH := DEFAULTS_DIR + "/node_overrides.json"
+static var OPTION_DEFAULTS: Dictionary = _build_option_defaults()
+const _OPTION_DEFAULTS_STATIC := {
 	"crowd_limit_public": 5,
 	"crowd_limit_private": 3,
 	"crowd_limit_total": 6,
@@ -80,56 +83,6 @@ const OPTION_DEFAULTS := {
 			"long": 2880,
 			"once": 0
 		}
-	},
-	"nodes": {
-		"human_village": {"access": "open", "max_tier": 5, "home_group": "village"},
-		"suzunaan": {"access": "open", "max_tier": 5, "home_group": "village"},
-		"thwiki_suzunaan": {"access": "open", "max_tier": 5, "home_group": "village"},
-		"thwiki_nitunting": {"access": "open", "max_tier": 5, "home_group": "village"},
-		"thwiki_ryuujin": {"access": "open", "max_tier": 5, "home_group": "village"},
-		"thwiki_aqshouse": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"], "local_mult": 2.6, "traveler_cap": 0.30},
-		"hieda_residence": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"], "local_mult": 2.6, "traveler_cap": 0.30},
-		"hakurei_shrine": {"access": "open", "max_tier": 5},
-		"kourindou": {"access": "open", "max_tier": 5},
-		"misty_lake": {"access": "open", "max_tier": 5},
-		"moriya_shrine": {"access": "open", "max_tier": 5},
-		"moriya_sando": {"access": "open", "max_tier": 5},
-		"thwiki_temple": {"access": "open", "max_tier": 5},
-		"thwiki_ropeway": {"access": "open", "max_tier": 5},
-		"beast_path": {"access": "open", "max_tier": 3},
-		"thwiki_kappasmarket": {"access": "open", "max_tier": 3},
-		"thwiki_setdownpool": {"access": "open", "max_tier": 3},
-		"old_hell_street": {"access": "open", "max_tier": 2, "cluster": "underworld"},
-		"thwiki_oldhell": {"access": "open", "max_tier": 2, "cluster": "underworld"},
-		"bamboo_forest_of_the_lost": {"access": "secluded", "max_tier": 3, "traveler_cap": 0.25},
-		"magic_forest": {"access": "secluded", "max_tier": 3},
-		"scarlet_devil_mansion_gate": {"access": "secluded", "max_tier": 3},
-		"youkai_mountain": {"access": "secluded", "max_tier": 3},
-		"nameless_hill": {"access": "secluded", "max_tier": 3},
-		"moriya_waterfall": {"access": "secluded", "max_tier": 3},
-		"scene_096d6n": {"access": "secluded", "max_tier": 3},
-		"thwiki_frogpool": {"access": "secluded", "max_tier": 3},
-		"thwiki_valley": {"access": "secluded", "max_tier": 3},
-		"thwiki_temple_graveyard": {"access": "secluded", "max_tier": 3},
-		"underground_cave": {"access": "secluded", "max_tier": 3, "cluster": "underworld"},
-		"eientei": {"access": "secluded", "max_tier": 2, "traveler_cap": 0.15},
-		"kasen_palace": {"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist", "allowed_visitors": ["char_komachi_th09", "char_reimu_th06"]},
-		"moriya_ex": {"access": "secluded", "max_tier": 2},
-		"scarlet_devil_mansion_interior": {"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist", "allowed_visitors": ["char_reimu_th06", "char_marisa_th06", "char_aya_th09", "char_alice_th07", "char_youmu_th07", "char_yuyuko_th07", "char_yukari_th07", "char_komachi_th09", "char_sanae_x1", "char_cirno_th06", "char_reisen_th08"]},
-		"sunflower_field": {"access": "secluded", "max_tier": 2},
-		"road_of_reconsideration": {"access": "secluded", "max_tier": 2},
-		"sanzu_river": {"access": "secluded", "max_tier": 2},
-		"hakugyokurou": {"access": "secluded", "max_tier": 2, "traveler_cap": 0.15},
-		"mayohiga": {"access": "secluded", "max_tier": 2},
-		"thwiki_scripturehall": {"access": "secluded", "max_tier": 2},
-		"thwiki_user_9edd3ea7c129a41e": {"access": "secluded", "max_tier": 2},
-		"chireiden": {"access": "secluded", "max_tier": 2, "cluster": "underworld", "visitor_mode": "whitelist", "allowed_visitors": ["char_reimu_th06", "char_marisa_th06"]},
-		"thwiki_chireipalace": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
-		"thwiki_blowhole": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
-		"thwiki_deep_road": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
-		"thwiki_blazing_ruins": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
-		"thwiki_reactor": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
-		"th16_backdoor": {"access": "secluded", "max_tier": 2, "cluster": "backdoor"}
 	},
 	"immersion": {
 		"enabled": true,
@@ -270,6 +223,29 @@ const OPTION_DEFAULTS := {
 		"hook_max": 70
 	}
 }
+
+static func _load_node_overrides() -> Dictionary:
+	var file := FileAccess.open(NODE_OVERRIDES_PATH, FileAccess.READ)
+	if file == null:
+		push_warning("node_overrides.json 缺失，节点白名单退回空表")
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary:
+		for node: Variant in parsed:
+			var entry: Variant = parsed[node]
+			if entry is Dictionary and entry.has("max_tier"):
+				var tier: Variant = entry["max_tier"]
+				if tier is int or tier is float:
+					entry["max_tier"] = int(tier)
+		return parsed
+	push_warning("node_overrides.json 不可解析，节点白名单退回空表")
+	return {}
+
+static func _build_option_defaults() -> Dictionary:
+	var d: Dictionary = _OPTION_DEFAULTS_STATIC.duplicate(true)
+	d["nodes"] = _load_node_overrides()
+	return d
+
 ## 整数配置的取值范围（闭区间）。
 const INT_RANGES := {"crowd_limit_public": [1, 20], "crowd_limit_private": [1, 20], "crowd_limit_total": [1, 20],
 	"custom_daily_cap": [-1, 1000], "custom_idle_turns": [0, 1000]}

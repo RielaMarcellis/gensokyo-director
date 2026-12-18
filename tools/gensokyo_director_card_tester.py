@@ -2837,7 +2837,19 @@ def natural_sync(taste_db_path):
     return True, diffs
 
 
+def _defaults_json(path, name):
+    """优先读同目录 defaults/<name>.json（v1.5 Wave 0 外置静态表）；不存在返回 None。"""
+    p = os.path.join(os.path.dirname(path), "defaults", name)
+    if not os.path.exists(p):
+        return None
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
 def load_taste_gd(path):
+    external = _defaults_json(path, "taste_fallback_db.json")
+    if external is not None:
+        return external
     src = open(path, encoding="utf-8").read()
     m = re.search(r"^const DB := (\{.*?^\})", src, re.M | re.S)
     return json.loads(m.group(1)) if m else None
@@ -2846,11 +2858,18 @@ def load_taste_gd(path):
 
 def store_sync(path):
     src = open(path, encoding="utf-8").read()
-    m = re.search(r"^const OPTION_DEFAULTS := (\{.*?^\})", src, re.M | re.S)
+    m = re.search(r"^const _OPTION_DEFAULTS_STATIC := (\{.*?^\})", src, re.M | re.S)
+    if not m:
+        m = re.search(r"^const OPTION_DEFAULTS := (\{.*?^\})", src, re.M | re.S)
     if not m:
         return ["store.gd 中找不到 OPTION_DEFAULTS 字面量"]
     got = json.loads(m.group(1))
-    return [] if got == STORE_DEFAULTS else [f"OPTION_DEFAULTS 不一致：store.gd {sorted(got)} vs 模拟器 {sorted(STORE_DEFAULTS)}"]
+    nodes = _defaults_json(path, "node_overrides.json")
+    if nodes is not None:
+        got["nodes"] = nodes
+    # STORE_DEFAULTS 只是被模拟器消费的键子集镜像，逐项比对而不要求整体相等。
+    bad = [k for k in STORE_DEFAULTS if got.get(k) != STORE_DEFAULTS[k]]
+    return [] if not bad else [f"OPTION_DEFAULTS 键不一致：{bad}"]
 
 
 def engine_sync(path):

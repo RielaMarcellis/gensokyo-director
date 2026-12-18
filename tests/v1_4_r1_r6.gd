@@ -40,6 +40,12 @@ const DEFAULT_SOURCES := [
 	"research/gensokyo_director_events_v1.1_public.json",
 ]
 const TEMPLATE_PATH := "mods/gensokyo_director/defaults/narrative_templates.json"
+const RUNTIME_DEFAULT_PATHS := [
+	"mods/gensokyo_director/defaults/taste_fallback_db.json",
+	"mods/gensokyo_director/defaults/indoor_spots.json",
+	"mods/gensokyo_director/defaults/node_overrides.json",
+	"mods/gensokyo_director/defaults/room_owners.json",
+]
 
 class ErrorCounter extends Logger:
 	var errors := 0
@@ -2044,7 +2050,7 @@ func _r6() -> void:
 		var meta_text := "-"
 		if parsed.get("ok", false) == true:
 			entries = parsed.get("entries", {})
-			check(entries.size() == 14, "R6-1 PCK 恰 14 条目")
+			check(entries.size() == 18, "R6-1 PCK 恰 18 条目")
 			for name: String in RUNTIME_FILES:
 				check(entries.has(name), "R6-1 PCK 含条目 " + name)
 				if name.ends_with(".gd"):
@@ -2069,6 +2075,16 @@ func _r6() -> void:
 			check(defaults_total == 2 and defaults_match == 2, "R6-1 两张公开默认表与公开源一致")
 			var tpb: PackedByteArray = entries.get(TEMPLATE_PATH, PackedByteArray())
 			check(not tpb.is_empty() and tpb.get_string_from_utf8() == _read_norm("res://" + TEMPLATE_PATH), "R6-1 叙事模板随包且与工作树一致")
+			var rd_match := 0
+			for rd: String in RUNTIME_DEFAULT_PATHS:
+				var rpb: PackedByteArray = entries.get(rd, PackedByteArray())
+				var pck_rd := rpb.get_string_from_utf8()
+				var disk_rd := _read_norm("res://" + rd)
+				if not pck_rd.is_empty() and pck_rd == disk_rd:
+					rd_match += 1
+				else:
+					print("FAIL R6-1 运行时默认表不一致: ", rd)
+			check(rd_match == RUNTIME_DEFAULT_PATHS.size(), "R6-1 四份运行时默认 JSON 随包且与工作树逐字节一致")
 			var mbytes: PackedByteArray = entries.get("modmeta/mod.json", PackedByteArray())
 			meta_text = mbytes.get_string_from_utf8()
 			var meta_v: Variant = JSON.parse_string(meta_text)
@@ -2081,7 +2097,7 @@ func _r6() -> void:
 			check(meta_ok, "R6-1 modmeta 保持 1.2.2 且带完整一键版标签")
 			pck_cache = {"ok": true, "entries": entries, "sha256": parsed.get("sha256", ""), "bytes": raw.size()}
 		scene(failures == before, "R6-1", "未压缩成品 PCK 结构与源码一致性",
-			"dist/gensokyo_director.pck（full 变体，13 条目）",
+			"dist/gensokyo_director.pck（full 变体，18 条目）",
 			"bytes=%d sha256=%s entries=%d runtime_match=%d/%d defaults_match=%d/%d modmeta=%s uncompressed=true" % [raw.size(), str(parsed.get("sha256", "")), entries.size(), runtime_match, runtime_total, defaults_match, defaults_total, meta_text])
 
 	# R6-2：源码与配置（含新增测试与验收报表）隐私扫描

@@ -17,9 +17,17 @@ OUTPUT_LITE = Path("dist/gensokyo_director_lite.pck")
 DEFAULTS_PREFIX = "mods/gensokyo_director/defaults/"
 # 叙事模板属运行时必需资源，两个变体都收（不属于「内置公开卡表」，lite 也允许）。
 TEMPLATE_FILE = "mods/gensokyo_director/defaults/narrative_templates.json"
+# v1.5 Wave 0：静态表外置为 JSON，属运行时必需资源，两个变体都收。
+RUNTIME_DEFAULT_FILES = (
+    TEMPLATE_FILE,
+    "mods/gensokyo_director/defaults/taste_fallback_db.json",
+    "mods/gensokyo_director/defaults/indoor_spots.json",
+    "mods/gensokyo_director/defaults/node_overrides.json",
+    "mods/gensokyo_director/defaults/room_owners.json",
+)
 # 显式清单：即使 mods/ 内有临时 .gd，也不能混入成品包。
 FILES = (
-    TEMPLATE_FILE,
+    *RUNTIME_DEFAULT_FILES,
     "mods/autoloads/GensokyoDirector.gd",
     "mods/gensokyo_director/director_content.gd",
     "mods/gensokyo_director/director_engine.gd",
@@ -152,7 +160,7 @@ def verify(raw: bytes, expected: dict[str, bytes], variant: str = "full") -> Non
     cursor = base
     seen_defaults: list[str] = []
     for target, source in expected.items():
-        if variant == "lite" and target.startswith(DEFAULTS_PREFIX) and target != TEMPLATE_FILE:
+        if variant == "lite" and target.startswith(DEFAULTS_PREFIX) and target not in RUNTIME_DEFAULT_FILES:
             raise ValueError(f"纯净轻量版禁止打入内置默认包：{target}")
         length, = unpack("<I")
         path = index.read(length)
