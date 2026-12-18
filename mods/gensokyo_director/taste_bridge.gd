@@ -81,6 +81,7 @@ func refresh(characters: Dictionary, rules: Dictionary, logger: Callable = Calla
 	external_skipped_not_in_roster = 0
 	external_skipped_unmatched = 0
 	external_skipped_invalid = 0
+	_last_skipped_samples = []
 	var doc: Variant = null
 	if FileAccess.file_exists(EXTERNAL):
 		var f := FileAccess.open(EXTERNAL, FileAccess.READ)
@@ -96,6 +97,7 @@ func refresh(characters: Dictionary, rules: Dictionary, logger: Callable = Calla
 			if cid is String and characters[cid] is Dictionary:
 				names[World.display_name(characters[cid], cid)] = cid
 		var aliases: Dictionary = Fallback.DB.id_alias_map
+		var skipped_samples: Array[String] = []
 		for key: Variant in chars:
 			var entry: Variant = chars[key]
 			var cid: String = ""
@@ -104,14 +106,17 @@ func refresh(characters: Dictionary, rules: Dictionary, logger: Callable = Calla
 			if cid.is_empty():
 				external_skipped += 1
 				external_skipped_unmatched += 1
+				_append_skip_sample(skipped_samples, "unmatched", str(key))
 				continue
 			if not characters.has(cid):
 				external_skipped += 1
 				external_skipped_not_in_roster += 1
+				_append_skip_sample(skipped_samples, "not_in_roster", cid)
 				continue
 			if not entry is Dictionary:
 				external_skipped += 1
 				external_skipped_invalid += 1
+				_append_skip_sample(skipped_samples, "invalid", cid)
 				continue
 			var base: Dictionary = _profiles.get(cid, _from_layer(_archetype(_tags.get(cid, [])), "archetype"))
 			var used := false
@@ -127,11 +132,26 @@ func refresh(characters: Dictionary, rules: Dictionary, logger: Callable = Calla
 			else:
 				external_skipped += 1
 				external_skipped_invalid += 1
+				_append_skip_sample(skipped_samples, "invalid", cid)
 		if external_mapped > 0:
 			mode = MODE_CONNECTED
+		_last_skipped_samples = skipped_samples
 	_loaded = true
 	if logger.is_valid():
-		logger.call("taste_bridge mode=%s mapped=%d skipped=%d skipped_not_in_roster=%d skipped_unmatched=%d skipped_invalid=%d fallback=%d" % [mode, external_mapped, external_skipped, external_skipped_not_in_roster, external_skipped_unmatched, external_skipped_invalid, Fallback.DB.profiles.size()])
+		var sample_suffix := "" if _last_skipped_samples.is_empty() else " skipped_samples=[%s]" % ",".join(_last_skipped_samples)
+		logger.call("taste_bridge mode=%s mapped=%d skipped=%d skipped_not_in_roster=%d skipped_unmatched=%d skipped_invalid=%d fallback=%d%s" % [mode, external_mapped, external_skipped, external_skipped_not_in_roster, external_skipped_unmatched, external_skipped_invalid, Fallback.DB.profiles.size(), sample_suffix])
+
+var _last_skipped_samples: Array[String] = []
+
+static func _append_skip_sample(samples: Array[String], reason: String, raw_key: String) -> void:
+	if samples.size() >= 5:
+		return
+	var cleaned := raw_key.strip_edges().replace(" ", "_").replace(",", "_").replace("[", "_").replace("]", "_").replace("\n", "_")
+	if cleaned.length() > 24:
+		cleaned = cleaned.substr(0, 24)
+	if cleaned.is_empty():
+		cleaned = "-"
+	samples.append("%s:%s" % [reason, cleaned])
 
 func is_ready() -> bool:
 	return _loaded

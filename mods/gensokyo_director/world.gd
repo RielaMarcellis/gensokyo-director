@@ -10,7 +10,7 @@ const ROOM_OWNERS := {
 	"巫女后堂起居室":"char_reimu_th06", "铃仙的侍从居室":"char_reisen_th08", "妖梦的侍从居室":"char_youmu_th07",
 	"八云蓝的式神居室":"char_ran_th07", "咲夜的侍从室":"char_sakuya_th06", "美铃的休息室":"char_meiling_th06",
 	"八意永琳的私人书斋与秘药库":"char_eirin_th08", "映姬的彼岸静室":"char_eiki_th09",
-	"地灵殿·觉的书斋":"char_satori_th11", "地灵殿·恋的房间":"char_koishi_th11",
+	"稗田邸·阿求的卧室":"char_akyuu", "铃奈庵·小铃的卧室":"char_kosuzu",
 }
 
 static func _scene_type(spot: String) -> String:
@@ -34,6 +34,80 @@ static func _time_slot(mins: int) -> String:
 	if mins < 17 * 60:
 		return "afternoon"
 	return "evening"
+
+const REST_SPOT_DEFAULT: Array[String] = ["客房", "卧室", "私室", "寝殿"]
+const REST_REASON_DEFAULT: Array[String] = ["歇息", "休息", "睡觉", "就寝"]
+
+## 原生 power_tier 是 `T{0..5}` 文本；显式配置另允许 0..5 整数。非法/缺失返回 -1（调用方按 pending=5）。
+static func power_tier_of(value: Variant) -> int:
+	if value is int:
+		return clampi(int(value), 0, 5) if 0 <= int(value) and int(value) <= 5 else -1
+	if value is float and is_finite(value) and value == floor(value) and 0 <= value and value <= 5:
+		return int(value)
+	if value is String:
+		var re := RegEx.create_from_string(r"^T\s*(\d{1,2})")
+		var m := re.search(value)
+		if m != null:
+			return clampi(m.get_string(1).to_int(), 0, 5)
+	return -1
+
+static func _active_roam(row: Variant, day: int, mins: int) -> bool:
+	if not row is Dictionary or not row.get("node") is String or row.node.is_empty():
+		return false
+	if row.get("concluded", false) == true or row.get("stood_up_settled", false) == true:
+		return false
+	var target: Variant = row.get("target_day")
+	if Content.finite(target) and int(target) != day:
+		return false
+	var start: Variant = row.get("start")
+	var end: Variant = row.get("end")
+	if not Content.finite(start) or not Content.finite(end):
+		return false
+	if not (0 <= start and start < end and end <= 1440):
+		return false
+	return int(start) <= mins and mins < int(end)
+
+static func _hits(text: String, words: Array) -> bool:
+	for word: Variant in words:
+		if word is String and not word.is_empty() and word in text:
+			return true
+	return false
+
+## 只读 daily_roam_plan：区分「在本节点」与「在别处/本图客房歇息」。
+## 返回 {roaming_here, roaming_elsewhere, resting_elsewhere}，均为 cid -> true。
+static func roaming_maps(plan: Variant, location: String, mins: int, day: int, spot: String,
+		rest_spot_keywords: Array = REST_SPOT_DEFAULT, rest_reason_keywords: Array = REST_REASON_DEFAULT) -> Dictionary:
+	var out := {"roaming_here": {}, "roaming_elsewhere": {}, "resting_elsewhere": {}}
+	if not plan is Dictionary or location.is_empty():
+		return out
+	for cid: Variant in plan:
+		if not Content.identifier(cid) or not plan[cid] is Array:
+			continue
+		for row: Variant in plan[cid]:
+			if not _active_roam(row, day, mins):
+				continue
+			var rec: Dictionary = row
+			if str(rec.node) != location:
+				out.roaming_elsewhere[str(cid)] = true
+				continue
+			var sub: String = str(rec.get("sub_spot", "")).strip_edges()
+			var reason: String = str(rec.get("reason", "")).strip_edges()
+			var here_spot: String = spot.strip_edges()
+			var rest_spot: bool = _hits(sub, rest_spot_keywords) and sub != here_spot
+			var rest_reason: bool = _hits(reason, rest_reason_keywords) and (sub.is_empty() or sub != here_spot)
+			if rest_spot or rest_reason:
+				out.resting_elsewhere[str(cid)] = true
+			else:
+				out.roaming_here[str(cid)] = true
+	return out
+
+static func _roaming_here(sm: Node, node_id: String, mins: int) -> Dictionary:
+	var plan: Variant = sm.get("daily_roam_plan") if sm != null else null
+	var day := 0
+	if sm != null and sm.get("day") != null and Content.finite(sm.get("day")):
+		day = int(sm.get("day"))
+	var maps := roaming_maps(plan, node_id, mins, day, "")
+	return maps.roaming_here
 
 static func identity(gs: Node) -> Dictionary:
 	if gs == null or not gs.get("character_created") is bool:
@@ -140,26 +214,6 @@ static func red_line(s: Dictionary, ai: Dictionary) -> String:
 	return ""
 
 # 与人物卡一起按抽签回合读取，不在每帧采样中扫描日程。
-static func _roaming_here(sm: Node, node_id: String, mins: int) -> Dictionary:
-	var here := {}
-	var plan: Variant = sm.get("daily_roam_plan") if sm != null else null
-	if not plan is Dictionary:
-		return here
-	for cid: Variant in plan:
-		if not Content.identifier(cid) or not plan[cid] is Array:
-			continue
-		for row: Variant in plan[cid]:
-			if not row is Dictionary or not row.get("node") is String or row.node != node_id:
-				continue
-			var start: Variant = row.get("start")
-			var end: Variant = row.get("end")
-			if not Content.finite(start) or not Content.finite(end) or not (0 <= start and start < end and end <= 1440):
-				continue
-			if int(start) <= mins and mins < int(end):
-				here[cid] = true
-				break
-	return here
-
 static func _partners(gs: Node) -> Dictionary:
 	var partners := {}
 	for key: String in ["lover_ids", "spouse_ids"]:
@@ -194,7 +248,7 @@ static func display_name(card: Dictionary, cid: String) -> String:
 			return full
 	return cid
 
-static func social(gs: Node, db: Node, rules: Dictionary) -> Dictionary:
+static func social(gs: Node, db: Node, rules: Dictionary, immersion: Dictionary = {}) -> Dictionary:
 	if gs == null or db == null or not db.get("characters") is Dictionary:
 		return {}
 	var exceptions: Variant = rules.get("characters", {})
@@ -231,16 +285,40 @@ static func social(gs: Node, db: Node, rules: Dictionary) -> Dictionary:
 				trait_mult = traits[tag]
 				break
 		var bind_node: Variant = cards[cid].get("bind_node", "")
+		var tier := power_tier_of(ex.get("power_tier"))
+		if tier < 0:
+			tier = power_tier_of(cards[cid].get("power_tier"))
+		if tier < 0:
+			var pending: Variant = immersion.get("pending_power_tier", 5)
+			tier = clampi(int(pending), 0, 5) if Content.finite(pending) else 5
 		people[cid] = {"name": display_name(cards[cid], cid), "known": cid in met or first.has(cid),
 			"enabled": ex.get("enabled", true), "gender": ex.get("gender", "female"), "close_to": ex.get("close_to", []).duplicate(),
 			"bind_node": bind_node if bind_node is String else "", "is_lover": partners.has(cid), "agenda": ex.get("agenda", []).duplicate(),
+			"exempt_nodes": ex.get("exempt_nodes", []).duplicate() if ex.get("exempt_nodes", []) is Array else [],
 			"affection": a, "memos": memories.size(), "deep": interactions.size() if interactions is Array else int(interactions > 0),
-			"tags": tags, "trait_mult": ex.get("trait_stay_mult", trait_mult)}
+			"tags": tags, "trait_mult": ex.get("trait_stay_mult", trait_mult), "power_tier": tier}
 	var sm := gs.get_node_or_null("/root/ScheduleManager") if gs.is_inside_tree() else null
 	var location: Variant = gs.get("current_node")
+	var spot: Variant = gs.get("current_sub_spot")
 	var time := clock(gs)
+	var roam := {"roaming_here": {}, "roaming_elsewhere": {}, "resting_elsewhere": {}}
+	if location is String and not time.is_empty():
+		var enabled: bool = immersion.get("enabled", true) == true
+		var rest_spots: Array = REST_SPOT_DEFAULT
+		var rest_reasons: Array = REST_REASON_DEFAULT
+		if enabled:
+			if immersion.get("rest_spot_keywords", null) is Array:
+				rest_spots = immersion.rest_spot_keywords
+			if immersion.get("rest_reason_keywords", null) is Array:
+				rest_reasons = immersion.rest_reason_keywords
+		else:
+			rest_spots = []
+			rest_reasons = []
+		roam = roaming_maps(sm.get("daily_roam_plan") if sm != null else null, location, time.mins, time.day,
+			spot if spot is String else "", rest_spots, rest_reasons)
 	return {"people": people, "hooks": gs.get("memory_hooks"), "present_npc_genders": _bath_genders(gs, exceptions),
-		"roaming_here": _roaming_here(sm, location, time.mins) if location is String and not time.is_empty() else {}}
+		"roaming_here": roam.roaming_here, "roaming_elsewhere": roam.roaming_elsewhere,
+		"resting_elsewhere": roam.resting_elsewhere}
 
 # ---------------------------------------------------------------------------
 # v1.2 Phase 1B · M1 世界状态只读感知
@@ -434,6 +512,6 @@ static func date_promise(gs: Node, sm: Node, cid: String, day: int, mins: int) -
 				place = shown.strip_edges()
 		if Content.finite(st):
 			@warning_ignore("integer_division")
-			return "今天%02d:%02d在%s与玩家有约" % [int(st) / 60 % 24, int(st) % 60, place.left(16)]
-		return "今天在%s与玩家有约" % place.left(16)
+			return "今天%02d:%02d在%s与你有约" % [int(st) / 60 % 24, int(st) % 60, place.left(16)]
+		return "今天在%s与你有约" % place.left(16)
 	return ""

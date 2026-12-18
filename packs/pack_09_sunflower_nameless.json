@@ -1,0 +1,82 @@
+{
+ "schema_version": "1.4-content",
+ "pack_id": "v14_region_09",
+ "region": "太阳花田与无名之丘",
+ "track": "signature",
+ "cards": [
+  {
+   "id": "char_yuuka_th06_c126",
+   "track": "signature",
+   "title": "太阳花田的传粉兼职与午后茶会",
+   "rarity_tier": "uncommon",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_yuuka_th06"
+    ],
+    "locations": [
+     "sunflower_field"
+    ],
+    "time_slots": [
+     "afternoon",
+     "morning",
+     "noon"
+    ]
+   },
+   "director_note": "幽香在向日葵花海正中摆开阳伞茶桌小憩，莉格露带着蜂蝶来传粉不小心惊扰花朵，玩家得在幽香“和善的微笑”下帮忙圆场并受邀喝花茶。若莉格露、梅蒂欣不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+   "optional_co_present": [
+    "char_wriggle_th08",
+    "char_medicine_th09"
+   ],
+   "variants": [
+    {
+     "title": "太阳花田的传粉兼职与午后茶会",
+     "director_note": "幽香在向日葵花海正中摆开阳伞茶桌小憩，同伴带着蜂蝶来传粉不小心惊扰花朵，玩家得在幽香“和善的微笑”下帮忙圆场并受邀喝花茶。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+     "soft_move": "solo_fallback"
+    }
+   ]
+  },
+  {
+   "id": "char_medicine_th09_c128",
+   "track": "signature",
+   "title": "无名之丘的危险采花客",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_medicine_th09"
+    ],
+    "locations": [
+     "nameless_hill"
+    ],
+    "time_slots": [
+     "morning",
+     "noon",
+     "afternoon"
+    ]
+   },
+   "director_note": "玩家误入满山遍野的铃兰花海，梅蒂欣抱着小人偶“苏珊”从花丛里蹦出来警告别乱踩花，同时跃跃欲试想给玩家下点“微量测试毒”。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_yuuka_th06_c129",
+   "track": "signature",
+   "title": "千万别踩到那株向日葵！",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_yuuka_th06"
+    ],
+    "locations": [
+     "sunflower_field"
+    ],
+    "time_slots": [
+     "morning",
+     "noon",
+     "afternoon"
+    ]
+   },
+   "director_note": "玩家穿过太阳花田时差点踩到一株刚抽芽的小向日葵，撑着阳伞的幽香刚好笑着转过头来；保持礼貌、夸赞花朵或帮忙除草浇水，就能见识到她意外绅士的一面。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  }
+ ]
+}

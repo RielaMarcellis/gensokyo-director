@@ -6,10 +6,23 @@ const Rules = preload("res://mods/gensokyo_director/director_engine.gd")
 const STATE: String = "gensokyo_director_state.json"
 const CONFIG: String = "gensokyo_director_config.json"
 const LOGFILE: String = "gensokyo_director_debug.log"
+const EXTERNAL_HOOKS: String = "gensokyo_director_external_hooks.json"
 const DEFAULTS_DIR: String = "res://mods/gensokyo_director/defaults"
 const LOG_LIMIT: int = 64 * 1024
 # 只用来读 v1.0 的旧分钟账，不参与新抽签。
 const LEGACY_SPANS := {360:8, 180:5, 90:3}
+
+## v1.4-engine-r3 配置单一真源（SSOT）：以下调参/限幅常量只在本文件定义，其余脚本只引用不复制。
+## PACE：[退场后有效空闲回合, 每日上限]；与 OPTION_DEFAULTS.pace_presets 保持同值（后者供玩家手写覆写）。
+const PACE := {"low": [8, 1], "medium": [5, 2], "high": [3, 3]}
+const NEW_DAY_IDLE := 5
+const CHAR_COOLDOWN := 180
+const W_FLOOR := 40.0
+const TIME_SLOTS := ["morning", "noon", "afternoon", "evening", "night"]
+const STAY_BUDGET := {"min": 2.0, "max": 8.0}
+const HOOK_WINDOW_SIZE := 16
+const PROMPT_LIMITS := {"budget": 650, "hook_max": 70, "arrival_max": 35}
+const CLAUSE_MARKS := "。！？；，、,.!?;…"
 
 ## v1.2 UX：crowd_limit_total = 舞台总立绘硬上限（含主角与同行）；arrival_draw = 到达新地点的回合允许抽签（false 回退旧行为）。
 ## v1.2 Phase 1A 配置默认值（单一真相源）。只能在 gensokyo_director_config.json 的 options 里手写，面板不显示。
@@ -22,6 +35,116 @@ const OPTION_DEFAULTS := {
 	"crowd_limit_total": 6,
 	"allow_intimacy_visitor": false,
 	"arrival_draw": true,
+	"signature_enabled": true,
+	"custom_daily_cap": 0,
+	"custom_idle_turns": 0,
+	"pace_presets": {
+		"low": [8, 1],
+		"medium": [5, 2],
+		"high": [3, 3]
+	},
+	"time_slots": ["morning", "noon", "afternoon", "evening", "night"],
+	"stay_budget": {
+		"min": 2,
+		"max": 8
+	},
+	"hook_window_size": 16,
+	"scoring_curves": {
+		"w_floor": 40.0
+	},
+	"prompt_limits": {
+		"budget": 650,
+		"hook_max": 70,
+		"arrival_max": 35,
+		"hook_label": ""
+	},
+	"reactive": {
+		"daily_cap": 1
+	},
+	"track_b": {
+		"min_global_idle": 2,
+		"revisit_away_turns": 3,
+		"nothing_weight": 120.0,
+		"rest_mult": 2.0,
+		"pity_div": 1.35,
+		"nothing_weight_floor": 10.0,
+		"rarity_weights": {
+			"common": 25.0,
+			"uncommon": 40.0,
+			"rare": 60.0,
+			"landmark": 85.0
+		},
+		"cadence_cooldown_mins": {
+			"short": 720,
+			"medium": 1440,
+			"long": 2880,
+			"once": 0
+		}
+	},
+	"nodes": {
+		"human_village": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"suzunaan": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"thwiki_suzunaan": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"thwiki_nitunting": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"thwiki_ryuujin": {"access": "open", "max_tier": 5, "home_group": "village"},
+		"thwiki_aqshouse": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"], "local_mult": 2.6, "traveler_cap": 0.30},
+		"hieda_residence": {"access": "secluded", "max_tier": 5, "home_group": "village", "residents": ["char_akyuu"], "local_mult": 2.6, "traveler_cap": 0.30},
+		"hakurei_shrine": {"access": "open", "max_tier": 5},
+		"kourindou": {"access": "open", "max_tier": 5},
+		"misty_lake": {"access": "open", "max_tier": 5},
+		"moriya_shrine": {"access": "open", "max_tier": 5},
+		"moriya_sando": {"access": "open", "max_tier": 5},
+		"thwiki_temple": {"access": "open", "max_tier": 5},
+		"thwiki_ropeway": {"access": "open", "max_tier": 5},
+		"beast_path": {"access": "open", "max_tier": 3},
+		"thwiki_kappasmarket": {"access": "open", "max_tier": 3},
+		"thwiki_setdownpool": {"access": "open", "max_tier": 3},
+		"old_hell_street": {"access": "open", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_oldhell": {"access": "open", "max_tier": 2, "cluster": "underworld"},
+		"bamboo_forest_of_the_lost": {"access": "secluded", "max_tier": 3, "traveler_cap": 0.25},
+		"magic_forest": {"access": "secluded", "max_tier": 3},
+		"scarlet_devil_mansion_gate": {"access": "secluded", "max_tier": 3},
+		"youkai_mountain": {"access": "secluded", "max_tier": 3},
+		"nameless_hill": {"access": "secluded", "max_tier": 3},
+		"moriya_waterfall": {"access": "secluded", "max_tier": 3},
+		"scene_096d6n": {"access": "secluded", "max_tier": 3},
+		"thwiki_frogpool": {"access": "secluded", "max_tier": 3},
+		"thwiki_valley": {"access": "secluded", "max_tier": 3},
+		"thwiki_temple_graveyard": {"access": "secluded", "max_tier": 3},
+		"underground_cave": {"access": "secluded", "max_tier": 3, "cluster": "underworld"},
+		"eientei": {"access": "secluded", "max_tier": 2, "traveler_cap": 0.15},
+		"kasen_palace": {"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist", "allowed_visitors": ["char_komachi_th09", "char_reimu_th06"]},
+		"moriya_ex": {"access": "secluded", "max_tier": 2},
+		"scarlet_devil_mansion_interior": {"access": "secluded", "max_tier": 2, "visitor_mode": "whitelist", "allowed_visitors": ["char_reimu_th06", "char_marisa_th06", "char_aya_th09", "char_alice_th07", "char_youmu_th07", "char_yuyuko_th07", "char_yukari_th07", "char_komachi_th09", "char_cirno_th06", "char_reisen_th08"]},
+		"sunflower_field": {"access": "secluded", "max_tier": 2},
+		"road_of_reconsideration": {"access": "secluded", "max_tier": 2},
+		"sanzu_river": {"access": "secluded", "max_tier": 2},
+		"hakugyokurou": {"access": "secluded", "max_tier": 2, "traveler_cap": 0.15},
+		"mayohiga": {"access": "secluded", "max_tier": 2},
+		"thwiki_scripturehall": {"access": "secluded", "max_tier": 2},
+		"thwiki_user_9edd3ea7c129a41e": {"access": "secluded", "max_tier": 2},
+		"chireiden": {"access": "secluded", "max_tier": 2, "cluster": "underworld", "visitor_mode": "whitelist", "allowed_visitors": ["char_reimu_th06", "char_marisa_th06"]},
+		"thwiki_chireipalace": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_blowhole": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_deep_road": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_blazing_ruins": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"thwiki_reactor": {"access": "secluded", "max_tier": 2, "cluster": "underworld"},
+		"th16_backdoor": {"access": "secluded", "max_tier": 2, "cluster": "backdoor"}
+	},
+	"immersion": {
+		"enabled": true,
+		"pending_power_tier": 5,
+		"curfew_min_tier": 5,
+		"nocturnal_tag": "夜行",
+		"secluded_traveler_mult": 0.25,
+		"secluded_local_mult": 2.3,
+		"secluded_invited_cap": 0.30,
+		"secluded_traveler_cap": 0.20,
+		"local_exempt_penalty_tags": ["宅居"],
+		"hide_nonlocal_agenda": true,
+		"rest_spot_keywords": ["客房", "卧室", "私室", "寝殿"],
+		"rest_reason_keywords": ["歇息", "休息", "睡觉", "就寝"]
+	},
 	"remote": {
 		"regions": {
 			"chireiden": "underworld",
@@ -35,8 +158,7 @@ const OPTION_DEFAULTS := {
 			"thwiki_reactor": "underworld",
 			"th16_backdoor": "backdoor"
 		},
-		"lore_mobility_floor": {
-			"char_koishi_th11": 1.0
+		"lore_mobility_floor": {: 1.0
 		},
 		"b_base": 0.35,
 		"m_floor": 0.1,
@@ -148,7 +270,8 @@ const OPTION_DEFAULTS := {
 	}
 }
 ## 整数配置的取值范围（闭区间）。
-const INT_RANGES := {"crowd_limit_public": [1, 20], "crowd_limit_private": [1, 20], "crowd_limit_total": [1, 20]}
+const INT_RANGES := {"crowd_limit_public": [1, 20], "crowd_limit_private": [1, 20], "crowd_limit_total": [1, 20],
+	"custom_daily_cap": [-1, 1000], "custom_idle_turns": [0, 1000]}
 const REMOTE_NUMBERS := {"b_base": [0.0, 1.0], "m_floor": [0.0, 1.0], "f_tags_min": [0.0, 10.0], "f_tags_max": [0.0, 10.0],
 	"cap_normal": [0.0, 0.95], "cap_incident": [0.0, 0.95], "related_mult": [0.0, 10.0]}
 const REASON_POOLS := ["normal", "incident", "related"]
@@ -162,6 +285,7 @@ const REASON_MAX := 35
 
 var directory: String = "user://mods"
 var defaults_dir: String = DEFAULTS_DIR
+var builtin_packs_dir: String = Content.BUILTIN_PACKS_DIR
 var worlds: Dictionary = {}
 var loaded: bool = false
 var dirty: bool = false
@@ -254,10 +378,10 @@ func content(name: String) -> Dictionary:
 					log_line("seed_default_pack_readonly file=" + name)
 					text = src_text
 	var doc: Variant = _decode(text) if (exists or not text.is_empty()) else null
-	var parsed := Content.load_event_packs(doc, packs_dir) if is_events else Content.characters(doc)
+	var parsed := Content.load_event_packs(doc, packs_dir, builtin_packs_dir) if is_events else Content.characters(doc)
 	if parsed.is_empty() or parsed.has("error"):
 		doc = Content.sample_events() if is_events else Content.sample_characters()
-		parsed = Content.load_event_packs(doc, packs_dir) if is_events else Content.characters(doc)
+		parsed = Content.load_event_packs(doc, packs_dir, builtin_packs_dir) if is_events else Content.characters(doc)
 		log_line("%s_fallback %s" % ["events" if is_events else "characters", "invalid" if exists else "missing"])
 		if not exists:
 			text = JSON.stringify(doc, "\t", false)
@@ -298,7 +422,31 @@ static func _options_from_doc(doc: Dictionary, schema: Array[Dictionary]) -> Dic
 	var result := {}
 	for item: Dictionary in schema:
 		result[item.key] = coerce_option(item.key, item.default, raw.get(item.key), item.get("values", []))
+	_merge_legacy_regions(result, raw)
 	return result
+
+## v1.3：旧 remote.regions 只在 nodes 未显式给 cluster 时补位；nodes 是新单一真源。
+static func _merge_legacy_regions(options: Dictionary, raw: Dictionary) -> void:
+	var nodes: Variant = options.get("nodes")
+	var remote: Variant = raw.get("remote")
+	if not nodes is Dictionary or not remote is Dictionary:
+		return
+	var regions: Variant = remote.get("regions")
+	if not regions is Dictionary:
+		return
+	var user_nodes: Variant = raw.get("nodes")
+	for node: Variant in regions:
+		var cluster: Variant = regions[node]
+		if not node is String or not nodes.has(node) or not cluster is String:
+			continue
+		var user_row: Variant = user_nodes.get(node) if user_nodes is Dictionary else null
+		if user_row is Dictionary and user_row.has("cluster"):
+			continue
+		var row: Dictionary = nodes[node]
+		if cluster.is_empty():
+			row.erase("cluster")
+		elif Content.identifier(cluster):
+			row["cluster"] = cluster
 
 ## GensokyoDirector 把这些项追加到自己的 OPT_META 之后。
 static func option_schema() -> Array[Dictionary]:
@@ -331,10 +479,18 @@ static func coerce_option(key: String, fallback: Variant, value: Variant, values
 			match key:
 				"remote":
 					return _coerce_remote(value)
+				"nodes":
+					return _coerce_nodes(value)
+				"immersion":
+					return _coerce_immersion(value)
 				"world":
 					return _coerce_block(value, OPTION_DEFAULTS.world, WORLD_NUMBERS, ["incident_card_tags"], ["incident_hooks"], ["rumor_prefix"])
 				"taste":
 					return _coerce_block(value, OPTION_DEFAULTS.taste, TASTE_NUMBERS, ["card_ids"], [], [])
+				"reactive":
+					return _coerce_reactive(value)
+				"track_b":
+					return _coerce_track_b(value)
 			return fallback.duplicate(true)
 	return fallback
 
@@ -430,6 +586,136 @@ static func _coerce_remote(raw: Variant) -> Dictionary:
 					slot[pool] = lines
 	return d
 
+## v1.3 节点单一表：逐节点合并默认档案；未知节点按 SPEC 默认 open / max_tier=5。
+static func _coerce_nodes(raw: Variant) -> Dictionary:
+	var d: Dictionary = OPTION_DEFAULTS.nodes.duplicate(true)
+	if not raw is Dictionary:
+		return d
+	for node: Variant in raw:
+		if not node is String or not Content.identifier(node):
+			continue
+		var value: Variant = raw[node]
+		if not value is Dictionary:
+			continue
+		var base: Dictionary = d.get(node, {"access": "open", "max_tier": 5}).duplicate(true)
+		var access: Variant = value.get("access")
+		if access is String and access in ["open", "secluded"]:
+			base.access = access
+		var tier: Variant = value.get("max_tier")
+		if Content.finite(tier) and float(tier) == floor(float(tier)) and 0 <= float(tier) and float(tier) <= 5:
+			base.max_tier = int(tier)
+		for field: String in ["cluster", "home_group"]:
+			if not value.has(field):
+				continue
+			var text: Variant = value[field]
+			if text is String and Content.identifier(text):
+				base[field] = text
+			elif text is String and text.is_empty():
+				base.erase(field)
+		if value.has("residents"):
+			var residents: Variant = value.residents
+			if residents is Array and not residents.is_empty() and residents.all(func(x: Variant) -> bool: return x is String and Content.identifier(x)):
+				base.residents = residents.duplicate()
+		var mode: Variant = value.get("visitor_mode")
+		if mode is String and mode in ["prob", "whitelist"]:
+			base.visitor_mode = mode
+		if value.has("allowed_visitors"):
+			var visitors: Variant = value.allowed_visitors
+			if visitors is Array and visitors.all(func(x: Variant) -> bool: return x is String and Content.identifier(x)):
+				base.allowed_visitors = visitors.duplicate()
+		var local_mult: Variant = value.get("local_mult")
+		if Content.finite(local_mult) and float(local_mult) >= 1.0 and float(local_mult) <= 5.0:
+			base.local_mult = float(local_mult)
+		for cap_key: String in ["invited_cap", "traveler_cap"]:
+			var cap: Variant = value.get(cap_key)
+			if Content.finite(cap) and float(cap) >= 0.0 and float(cap) <= 0.95:
+				base[cap_key] = float(cap)
+		d[node] = base
+	return d
+
+static func _keywords(v: Variant) -> Array:
+	var out: Array = []
+	if v is Array:
+		for item: Variant in v:
+			if item is String:
+				var text: String = item.strip_edges()
+				if not text.is_empty() and text.length() <= 20 and text not in out:
+					out.append(text)
+	return out
+
+static func _coerce_immersion(raw: Variant) -> Dictionary:
+	var d: Dictionary = OPTION_DEFAULTS.immersion.duplicate(true)
+	if not raw is Dictionary:
+		return d
+	for key: String in ["enabled", "hide_nonlocal_agenda"]:
+		if raw.get(key) is bool:
+			d[key] = raw[key]
+	for key: String in ["pending_power_tier", "curfew_min_tier"]:
+		var v: Variant = raw.get(key)
+		var hi: int = 5 if key == "pending_power_tier" else 6
+		if Content.finite(v) and float(v) == floor(float(v)) and 0 <= float(v) and float(v) <= hi:
+			d[key] = int(v)
+	var tag: Variant = raw.get("nocturnal_tag")
+	if tag is String and not tag.strip_edges().is_empty() and tag.length() <= 10:
+		d.nocturnal_tag = tag.strip_edges()
+	var mult: Variant = raw.get("secluded_traveler_mult")
+	if _in(mult, 0.0, 1.0):
+		d.secluded_traveler_mult = float(mult)
+	var local_mult: Variant = raw.get("secluded_local_mult")
+	if _in(local_mult, 1.0, 4.0):
+		d.secluded_local_mult = float(local_mult)
+	for cap_key: String in ["secluded_invited_cap", "secluded_traveler_cap"]:
+		var cap: Variant = raw.get(cap_key)
+		if _in(cap, 0.0, 0.6):
+			d[cap_key] = float(cap)
+	var exempt: Array = _keywords(raw.get("local_exempt_penalty_tags"))
+	if not exempt.is_empty():
+		d.local_exempt_penalty_tags = exempt
+	for key: String in ["rest_spot_keywords", "rest_reason_keywords"]:
+		var words: Array = _keywords(raw.get(key))
+		if not words.is_empty():
+			d[key] = words
+	return d
+
+static func _coerce_reactive(raw: Variant) -> Dictionary:
+	var d: Dictionary = OPTION_DEFAULTS.reactive.duplicate(true)
+	if not raw is Dictionary:
+		return d
+	var cap: Variant = raw.get("daily_cap")
+	if _in(cap, 0.0, 100.0) and float(cap) == floor(float(cap)):
+		d.daily_cap = int(cap)
+	return d
+
+static func _coerce_track_b(raw: Variant) -> Dictionary:
+	var d: Dictionary = OPTION_DEFAULTS.track_b.duplicate(true)
+	if not raw is Dictionary:
+		return d
+	for key: String in ["min_global_idle", "revisit_away_turns"]:
+		var v: Variant = raw.get(key)
+		if _in(v, 0.0, 100.0) and float(v) == floor(float(v)):
+			d[key] = int(v)
+	for key: String in ["nothing_weight", "nothing_weight_floor"]:
+		var v: Variant = raw.get(key)
+		if _in(v, 0.0, 100000.0):
+			d[key] = float(v)
+	for key: String in ["rest_mult", "pity_div"]:
+		var v: Variant = raw.get(key)
+		if _in(v, 1.0, 10.0):
+			d[key] = float(v)
+	var rarity: Variant = raw.get("rarity_weights")
+	if rarity is Dictionary:
+		for tier: String in d.rarity_weights:
+			var v: Variant = rarity.get(tier)
+			if _in(v, 0.0, 1000.0):
+				d.rarity_weights[tier] = float(v)
+	var cadence: Variant = raw.get("cadence_cooldown_mins")
+	if cadence is Dictionary:
+		for tier: String in d.cadence_cooldown_mins:
+			var v: Variant = cadence.get(tier)
+			if _in(v, 0.0, 1000000.0) and float(v) == floor(float(v)):
+				d.cadence_cooldown_mins[tier] = int(v)
+	return d
+
 func save_options() -> bool:
 	var doc := _config_doc.duplicate(true)
 	var raw: Dictionary = doc.get("options", doc)
@@ -452,7 +738,7 @@ static func _stamp_ok(v: Variant) -> bool:
 	return v is Dictionary and _whole(v.get("total_mins")) and _whole(v.get("hist_len"))
 
 static func _valid_ticks(ticks: Variant, day: int) -> bool:
-	if not ticks is Array or ticks.size() > int(Rules.PACE.low[0]):
+	if not ticks is Array or ticks.size() > int(INT_RANGES["custom_idle_turns"][1]):
 		return false
 	return ticks.all(func(t: Variant) -> bool: return _stamp_ok(t) and floori(t.total_mins / 1440.0) == day)
 
@@ -486,7 +772,7 @@ static func _valid_slot(s: Variant) -> bool:
 		if has_clock and not _valid_ticks(r.get("idle_ticks"), int(r.day)):
 			return false
 		for field: String in ["idle_base", "idle_turns"]:
-			if r.has(field) and (not _whole(r[field]) or r[field] > int(Rules.PACE.low[0])):
+			if r.has(field) and (not _whole(r[field]) or r[field] > int(INT_RANGES["custom_idle_turns"][1])):
 				return false
 		if r.has("migration") and (not _stamp_ok(r.migration) or not r.has("next_eligible_total_mins") or not has_clock):
 			return false
@@ -561,25 +847,80 @@ func load_state() -> bool:
 	if stored is Dictionary:
 		worlds = stored
 		for s: Dictionary in worlds.values():
-			if not s.has("card_until") or not s.has("char_until"):
+			if not s.has("card_until") or not s.has("char_until") or not s.has("card_triggers") or not s.has("consumed_hooks"):
 				dirty = true
 			_rebuild(s)
+			if s.has("card_triggers_corrupt") or s.has("consumed_hooks_corrupt"):
+				dirty = true
 		return not dirty or flush()
 	log_line("state_rebuilt " + ("invalid" if exists else "missing"))
 	return flush()
 
+func _has_corrupt() -> bool:
+	for s: Dictionary in worlds.values():
+		if s.get("card_triggers_corrupt", false) == true or s.get("consumed_hooks_corrupt", false) == true:
+			return true
+	return false
+
+## v1.4 P1：损坏账本的原始现场保留在磁盘，日常 flush（含 tick_idle）不把内存中清空后的空账本写回去；
+## 损坏标记照常落盘，R5 的粘性 pending 拦截不变。
+func _corrupt_safe_worlds() -> Dictionary:
+	var out: Dictionary = worlds.duplicate(true)
+	var prev_worlds: Variant = _read_worlds()
+	if not prev_worlds is Dictionary:
+		return out
+	for key: Variant in out.keys():
+		var s: Variant = out[key]
+		var prev: Variant = prev_worlds.get(key)
+		if not (s is Dictionary and prev is Dictionary):
+			continue
+		for field: String in ["card_triggers", "consumed_hooks"]:
+			if s.get(field + "_corrupt", false) == true and prev.has(field):
+				s[field] = prev[field]
+	return out
+
 func flush() -> bool:
-	dirty = not _write(STATE, JSON.stringify({"version": 1, "worlds": worlds}))
+	var doc := {"version": 1, "worlds": _corrupt_safe_worlds() if _has_corrupt() else worlds}
+	dirty = not _write(STATE, JSON.stringify(doc))
 	if dirty:
 		log_line("state_write_failed")
 	return not dirty
 
 func slot(key: String) -> Dictionary:
 	if not worlds.has(key):
-		worlds[key] = {"records": [], "visitors": {}}
+		worlds[key] = {"records": [], "visitors": {}, "card_triggers": {}, "consumed_hooks": {}}
 		_rebuild(worlds[key])
 		dirty = true
 	return worlds[key]
+
+static func _triggers_valid(v: Variant) -> bool:
+	if not v is Dictionary:
+		return false
+	for key: Variant in v:
+		if not Content.identifier(key):
+			return false
+		var arr: Variant = v[key]
+		if not arr is Array:
+			return false
+		for st: Variant in arr:
+			if not _stamp_ok(st):
+				return false
+	return true
+
+static func _consumed_valid(v: Variant) -> bool:
+	if not v is Dictionary:
+		return false
+	for key: Variant in v:
+		if not key is String or key.is_empty() or key.length() > 128:
+			return false
+		if not _stamp_ok(v[key]):
+			return false
+	return true
+
+static func _stamp_pair(stamp: Dictionary) -> Dictionary:
+	var tm: int = int(stamp.get("total_mins", stamp.get("total", 0)))
+	var hl: int = int(stamp.get("hist_len", stamp.get("hist", 0)))
+	return {"total_mins": tm, "hist_len": hl}
 
 static func _rebuild(s: Dictionary) -> void:
 	var recent: Array[String] = []
@@ -601,10 +942,50 @@ static func _rebuild(s: Dictionary) -> void:
 	s.card_until = cards
 	s.char_until = people
 	s.remote_until = remote_until  # M2 远客冷却：由记录推出，读档裁剪后自动回滚。
+	# v1.4 永久账本：老存档缺字段补空；字段存在但格式非法则保留损坏标记（fail-closed 拦截限次卡与外部钩子）。
+	if not s.has("card_triggers"):
+		s["card_triggers"] = {}
+	elif not _triggers_valid(s.card_triggers):
+		s["card_triggers_corrupt"] = true
+		s["card_triggers"] = {}
+	if not s.has("consumed_hooks"):
+		s["consumed_hooks"] = {}
+	elif not _consumed_valid(s.consumed_hooks):
+		s["consumed_hooks_corrupt"] = true
+		s["consumed_hooks"] = {}
+	var miss: Variant = s.get("track_b_miss")
+	if miss != null and not (miss is Dictionary and _whole(miss.get("streak")) and (miss.get("stamp", {}) is Dictionary)):
+		s["track_b_miss"] = {"streak": 0, "stamp": {}}
 
 static func _future(stamp: Dictionary, total: int, hist: int) -> bool:
+	if not (stamp.has("total_mins") and stamp.has("hist_len")):
+		return false
 	# 对话条数按地点各自计数，换地点后会变短，只能在同一分钟内当作回档证据。
-	return stamp.total_mins > total or (stamp.total_mins == total and stamp.hist_len > hist)
+	return int(stamp.total_mins) > total or (int(stamp.total_mins) == total and int(stamp.hist_len) > hist)
+
+static func _keep_ledger(st: Variant, total: int, hist: int) -> bool:
+	return st is Dictionary and not _future(st, total, hist)
+
+## v1.4-r3：signature 连续落空（CK3 保底）状态，随记录一起落盘，trim() 按全局时间回退。
+static func track_b_miss_streak(s: Dictionary) -> int:
+	var miss: Variant = s.get("track_b_miss")
+	return int(miss.streak) if miss is Dictionary and _whole(miss.get("streak")) else 0
+
+func mark_track_b_miss(s: Dictionary, streak: int, stamp: Dictionary) -> void:
+	s["track_b_miss"] = {"streak": maxi(0, streak), "stamp": _stamp_pair(stamp)}
+	dirty = true
+
+## 中文/英文标点边界智能截断：先回找最近标点，无标点才按字符上限截断，统一补中文省略号。
+static func smart_truncate(text: String, limit: int) -> String:
+	var clean: String = text.strip_edges()
+	if limit <= 0 or clean.length() <= limit:
+		return clean
+	var cut := -1
+	for i: int in range(mini(limit, clean.length()) - 1, -1, -1):
+		if CLAUSE_MARKS.contains(clean[i]):
+			cut = i
+			break
+	return (clean.left(limit) if cut < 0 else clean.left(cut + 1)) + "……"
 
 func trim(s: Dictionary, total: int, hist: int) -> void:
 	var past: Array = []
@@ -623,9 +1004,17 @@ func trim(s: Dictionary, total: int, hist: int) -> void:
 				opening.erase(day)
 			else:
 				opening[day] = kept
+	var restore_miss: Variant = null
+	var restore_key: Array = [-1, -1]
 	for r: Dictionary in s.records:
 		if _future(r, total, hist):
 			changed = true
+			var prev_miss: Variant = r.get("prev_track_b_miss")
+			if prev_miss is Dictionary and _whole(prev_miss.get("streak")) and _stamp_ok(prev_miss.get("stamp")) and not _future(prev_miss.stamp, total, hist):
+				var prev_key: Array = [int(prev_miss.stamp.total_mins), int(prev_miss.stamp.hist_len)]
+				if restore_miss == null or prev_key[0] > restore_key[0] or (prev_key[0] == restore_key[0] and prev_key[1] > restore_key[1]):
+					restore_miss = (prev_miss as Dictionary).duplicate(true)
+					restore_key = prev_key
 			continue
 		past.append(r)
 		for k: String in ["left", "opened", "agenda_used", "rumor_used", "taste_used", "migration"]:
@@ -643,6 +1032,38 @@ func trim(s: Dictionary, total: int, hist: int) -> void:
 			if kept.size() != r.idle_ticks.size():
 				r.idle_ticks = kept
 				changed = true
+	# v1.4 永久账本同步 SL 回退：删除满足 _future 的时间戳，不留未来记录。
+	var triggers: Variant = s.get("card_triggers")
+	if triggers is Dictionary:
+		for card_id: String in triggers.keys():
+			var arr: Variant = triggers[card_id]
+			if not arr is Array:
+				continue
+			var kept: Array = arr.filter(func(t: Variant) -> bool: return _keep_ledger(t, total, hist))
+			if kept.size() != arr.size():
+				changed = true
+				if kept.is_empty():
+					triggers.erase(card_id)
+				else:
+					triggers[card_id] = kept
+	var consumed: Variant = s.get("consumed_hooks")
+	if consumed is Dictionary:
+		for hook_id: String in consumed.keys():
+			var stamp: Variant = consumed[hook_id]
+			if stamp is Dictionary and _future(stamp, total, hist):
+				consumed.erase(hook_id)
+				changed = true
+	# v1.4-r3 CK3 空签保底状态随 SL 回退：仅在本条连空戳之前读档才清零连击。
+	# 被裁掉的未来 signature 记录带有命中前连败快照时，按时间戳校验后恢复最贴近切分点的有效状态（与 void_pending 对齐）。
+	var miss: Variant = s.get("track_b_miss")
+	var miss_future: bool = miss is Dictionary and miss.get("stamp") is Dictionary and (miss.stamp as Dictionary).has("total_mins") and _future(miss.stamp, total, hist)
+	var miss_missing: bool = not (miss is Dictionary) or not (miss.get("stamp") is Dictionary) or (miss.get("stamp") as Dictionary).is_empty()
+	if restore_miss != null and (miss_missing or miss_future):
+		s["track_b_miss"] = restore_miss
+		changed = true
+	elif miss_future:
+		s["track_b_miss"] = {"streak": 0, "stamp": {}}
+		changed = true
 	if changed:
 		s.records = past
 		_rebuild(s)
@@ -677,10 +1098,32 @@ func void_pending(s: Dictionary, cid: String) -> bool:
 			continue
 		if r.get("pending", false) != true or r.has("opened"):
 			return false
+		var removed: Dictionary = r
 		s.records.remove_at(i)
 		var visitors: Variant = s.get("visitors")
 		if visitors is Dictionary:
 			visitors.erase(cid)
+		# v1.4 永久账本同步撤回：回退该记录写入的 card_triggers 与 consumed_hooks，驻留锁与当日次数由 records 自然恢复。
+		var pair: Dictionary = _stamp_pair(removed)
+		var triggers: Variant = s.get("card_triggers")
+		if triggers is Dictionary and removed.get("card") is String:
+			var card_id: String = removed.card
+			var arr: Variant = triggers.get(card_id)
+			if arr is Array:
+				for j: int in range(arr.size() - 1, -1, -1):
+					if arr[j] is Dictionary and int(arr[j].total_mins) == int(pair.total_mins) and int(arr[j].hist_len) == int(pair.hist_len):
+						arr.remove_at(j)
+						break
+				if arr.is_empty():
+					triggers.erase(card_id)
+		var consumed: Variant = s.get("consumed_hooks")
+		if consumed is Dictionary and removed.get("hook_id") is String and not str(removed.hook_id).is_empty():
+			var hook_id: String = removed.hook_id
+			var stamp: Variant = consumed.get(hook_id)
+			if stamp is Dictionary and int(stamp.total_mins) == int(pair.total_mins) and int(stamp.hist_len) == int(pair.hist_len):
+				consumed.erase(hook_id)
+		if removed.get("prev_track_b_miss") is Dictionary:
+			s["track_b_miss"] = (removed.prev_track_b_miss as Dictionary).duplicate(true)
 		_rebuild(s)
 		dirty = true
 		return true
@@ -696,7 +1139,7 @@ func close_visit(s: Dictionary, cid: String, stamp: Dictionary) -> void:
 static func today(s: Dictionary, day: int) -> int:
 	var count: int = 0
 	for r: Dictionary in s.records:
-		if int(r.day) == day:
+		if int(r.day) == day and r.get("track", "ambient") == "ambient":
 			count += 1
 	return count
 
@@ -724,7 +1167,11 @@ static func idle_count(s: Dictionary, day: int, total: int, frequency: String) -
 	return threshold - ceili(threshold * clampf(float(r.next_eligible_total_mins - total) / span, 0.0, 1.0))
 
 static func _stamp(s: Dictionary) -> Dictionary:
-	return {"total_mins":s.total, "hist_len":s.hist}
+	var out := {"total_mins":s.total, "hist_len":s.hist}
+	# v1.4 移动轨迹：带地点的时间戳用于判断“离开当前地点满 N 回合再回”的驻留锁解除。
+	if s.get("location") is String and not str(s.location).is_empty():
+		out["location"] = s.location
+	return out
 
 func migrate_clock(s: Dictionary, stamp: Dictionary, frequency: String) -> void:
 	if s.records.is_empty():
@@ -739,8 +1186,13 @@ func migrate_clock(s: Dictionary, stamp: Dictionary, frequency: String) -> void:
 	dirty = true
 
 func tick_idle(s: Dictionary, stamp: Dictionary, idle: int) -> bool:
-	# 达到最长门槛后，再写空闲戳不会改变任何档位的门控或回档结果。
-	if Rules.idle_next(idle, "idle") > int(Rules.PACE.low[0]):
+	# 达到最长门槛后，空闲计数不再递增，任何档位的门控都不受影响；自定义空闲间隔可高于预设上限。
+	var cap: int = int(Rules.PACE.low[0])
+	var ci: Variant = options.get("custom_idle_turns", 0)
+	if (ci is int or ci is float) and is_finite(float(ci)) and int(ci) > cap:
+		cap = int(ci)
+	var full: bool = Rules.idle_next(idle, "idle") > cap
+	if full and cap <= 0:
 		return true
 	var opening: bool = s.records.is_empty() or int(s.records.back().day) != stamp.day
 	var ticks: Array
@@ -749,10 +1201,17 @@ func tick_idle(s: Dictionary, stamp: Dictionary, idle: int) -> bool:
 		ticks = days.get_or_add(str(stamp.day), [])
 	else:
 		ticks = s.records.back().idle_ticks
+	# v1.4 P0：满额不再增加条数，但改为滚动替换最旧一条，保留近期地点滑窗；
+	# 否则离开原地后 _signature_residence_locked() 永远统计不到 away >= revisit_away_turns。
+	var backup: Array = ticks.duplicate() if full else []
+	if full:
+		while ticks.size() >= cap:
+			ticks.pop_front()
 	ticks.append(_stamp(stamp))
 	if flush():
 		return true
-	ticks.pop_back()
+	ticks.clear()
+	ticks.append_array(backup)
 	if opening and ticks.is_empty():
 		s.opening_ticks.erase(str(stamp.day))
 	return false
@@ -812,9 +1271,29 @@ func presented(s: Dictionary, stamp: Dictionary, note: Dictionary) -> void:
 
 func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, idle: int, sources: Dictionary) -> bool:
 	var cid: String = pick.cid
-	s.records.append({"total_mins": stamp.total, "hist_len": stamp.hist, "day": stamp.day,
-		"card": pick.card.id, "cid": cid, "idle_base":Rules.idle_next(idle, "triggered"), "idle_ticks":[],
-		"card_until": stamp.total + int(pick.card.cooldown_mins)})
+	var card_id: String = str(pick.card.id)
+	var track: String = "ambient"
+	if pick.get("track") is String and not str(pick.track).is_empty():
+		track = str(pick.track)
+	var location: String = ""
+	if stamp.get("location") is String:
+		location = str(stamp.location)
+	elif pick.get("location") is String:
+		location = str(pick.location)
+	var hook_id: String = ""
+	if pick.get("hook_id") is String and not str(pick.hook_id).is_empty():
+		hook_id = str(pick.hook_id)
+	var cooldown_v: Variant = pick.get("cooldown_mins", pick.card.get("cooldown_mins", 0))
+	var cooldown: int = 0
+	if (cooldown_v is int or cooldown_v is float) and is_finite(float(cooldown_v)):
+		cooldown = int(cooldown_v)
+	var rec := {"total_mins": stamp.total, "hist_len": stamp.hist, "day": stamp.day,
+		"card": card_id, "cid": cid, "track": track, "location": location,
+		"idle_base": Rules.idle_next(idle, "triggered"), "idle_ticks": [],
+		"card_until": int(stamp.total) + cooldown}
+	if not hook_id.is_empty():
+		rec["hook_id"] = hook_id
+	s.records.append(rec)
 	if not cid.is_empty():
 		s.records.back()["presence"] = s.visitors[cid]
 		s.records.back()["pending"] = true
@@ -824,19 +1303,137 @@ func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, idle: int, sourc
 		if pick.get("remote", false) == true:
 			s.records.back()["remote"] = true
 			s.records.back()["remote_until"] = stamp.total + maxi(0, int(pick.get("remote_cooldown_mins", 0)))
+	# v1.4 永久账本：card_triggers 永不被长度窗口裁剪；consumed_hooks 记录已消费钩子（含外部信箱与单次钩子）。
+	var pair: Dictionary = _stamp_pair(stamp)
+	var triggers: Dictionary = s.get("card_triggers") if s.get("card_triggers") is Dictionary else {}
+	s["card_triggers"] = triggers
+	var had_triggers: bool = triggers.has(card_id)
+	var old_triggers: Variant = triggers.get(card_id)
+	var appended: bool = false
+	if had_triggers and old_triggers is Array:
+		old_triggers.append(pair)
+		appended = true
+	else:
+		triggers[card_id] = [pair]
+	var consumed: Dictionary = s.get("consumed_hooks") if s.get("consumed_hooks") is Dictionary else {}
+	s["consumed_hooks"] = consumed
+	var had_hook: bool = false
+	var old_hook: Variant = null
+	if not hook_id.is_empty():
+		had_hook = consumed.has(hook_id)
+		old_hook = consumed.get(hook_id)
+		consumed[hook_id] = pair
+	var had_miss: bool = false
+	var old_miss: Variant = null
+	if track == "signature" and s.has("track_b_miss"):
+		had_miss = true
+		var cur_miss: Variant = s.get("track_b_miss")
+		old_miss = (cur_miss as Dictionary).duplicate(true) if cur_miss is Dictionary else cur_miss
+		if old_miss is Dictionary:
+			rec["prev_track_b_miss"] = old_miss
+		s.erase("track_b_miss")
 	_rebuild(s)
 	if flush():
 		return true
 	s.records.pop_back()
+	if appended:
+		old_triggers.pop_back()
+	elif had_triggers:
+		triggers[card_id] = old_triggers
+	else:
+		triggers.erase(card_id)
+	if not hook_id.is_empty():
+		if had_hook:
+			consumed[hook_id] = old_hook
+		else:
+			consumed.erase(hook_id)
+	if had_miss:
+		s["track_b_miss"] = old_miss
 	_rebuild(s)
 	return false
 
-func log_turn(outcome: String, pool: Dictionary) -> void:
-	if pool.is_empty():
-		log_line(outcome + " pool=not_evaluated top3=[]")
+## v1.4 外部信箱只读解析：缺文件/JSON 损坏/schema_version != 1/结构非法一律静默跳过（返回空数组），绝不崩溃。
+func external_hooks() -> Array:
+	var path: String = _file(EXTERNAL_HOOKS)
+	if not FileAccess.file_exists(path):
+		return []
+	var doc: Variant = _decode(_read_text(EXTERNAL_HOOKS))
+	if not doc is Dictionary:
+		return []
+	var version: Variant = doc.get("schema_version")
+	if not ((version is int or version is float) and is_finite(float(version)) and float(version) == 1.0):
+		return []
+	var hooks: Variant = doc.get("hooks")
+	if not hooks is Array:
+		return []
+	var out: Array = []
+	for raw: Variant in hooks:
+		if not raw is Dictionary:
+			continue
+		var hook_id: Variant = raw.get("hook_id")
+		if not hook_id is String or str(hook_id).strip_edges().is_empty() or str(hook_id).length() > 128:
+			continue
+		var char_id: Variant = raw.get("char_id")
+		if not Content.identifier(char_id):
+			continue
+		var kind: Variant = raw.get("type")
+		if not kind is String or str(kind).strip_edges().is_empty() or str(kind).length() > 64:
+			continue
+		var summary: Variant = raw.get("summary")
+		if not summary is String:
+			continue
+		var nums := {}
+		var ok := true
+		for k: String in ["source_day", "expires_day"]:
+			var v: Variant = raw.get(k)
+			if not _whole(v):
+				ok = false
+				break
+			nums[k] = int(v)
+		if not ok:
+			continue
+		var total: Variant = raw.get("source_total_mins")
+		var hist: Variant = raw.get("hist_len")
+		var source_total: int = int(total) if _whole(total) else -1
+		var hist_len: int = int(hist) if _whole(hist) else 0
+		out.append({"hook_id": hook_id, "char_id": char_id, "type": kind, "summary": summary,
+			"source_day": nums.source_day, "expires_day": nums.expires_day,
+			"source_total_mins": source_total, "hist_len": hist_len})
+	return out
+
+static func _obs_suffix(pool: Dictionary, obs: Dictionary = {}) -> String:
+	var src: Dictionary = pool if obs.is_empty() else (obs if pool.is_empty() else pool.merged(obs, true))
+	var has_obs := false
+	for k: String in ["track", "location", "hook_id", "nothing_w", "miss_streak", "reactive_cap_reached"]:
+		if src.has(k):
+			has_obs = true
+			break
+	if not has_obs:
+		return ""
+	var trk := str(src.get("track", "-"))
+	if trk.is_empty():
+		trk = "-"
+	var loc := str(src.get("location", "-"))
+	if loc.is_empty():
+		loc = "-"
+	var hid := str(src.get("hook_id", "-"))
+	if hid.is_empty():
+		hid = "-"
+	var nw_val: float = float(src.get("nothing_w", -1.0)) if src.has("nothing_w") else -1.0
+	var nw := "-" if nw_val < 0.0 else ("%.3f" % nw_val)
+	var streak := int(src.get("miss_streak", 0))
+	var rcap := "reached" if src.get("reactive_cap_reached", false) == true else "ok"
+	return " track=%s location=%s hook_id=%s nothing_w=%s miss_streak=%d reactive_cap=%s" % [trk, loc, hid, nw, streak, rcap]
+
+func log_turn(outcome: String, pool: Dictionary, obs: Dictionary = {}) -> void:
+	var obs_str := _obs_suffix(pool, obs)
+	if pool.is_empty() or not pool.has("total"):
+		var skipped_v: Variant = pool.get("skipped", {})
+		var excl := " excluded=" + JSON.stringify(skipped_v) if skipped_v is Dictionary and not (skipped_v as Dictionary).is_empty() else ""
+		log_line(outcome + " pool=not_evaluated top3=[]" + obs_str + excl)
 		return
 	var top: Array[String] = []
 	for r: Dictionary in Rules.top_rows(pool):
 		top.append("%s/%s:w=%.3f,F=%.3f,hook=%d,recovery=%.3f,k=%d,decay=%.3f,relation=%s,scene_mult=%.3f,roam=%s,remote=%s,explore=%.3f" % [r.card.id, r.cid, r.weight, r.f, r.hooks, r.recovery, r.k, r.decay, r.relation, r.scene_mult, r.roam, r.get("remote", false), float(r.get("explore", 1.0))])
 	var arrival: String = pool.get("arrival", "")
-	log_line("%s pool=%.3f early_bonus=%.3f remote_scale=%.4f stranger_scale=%.6f p_roll=%.4f floor=%.3f top3=[%s] excluded=%s scene=%s" % [outcome, pool.total, pool.early_bonus, float(pool.get("remote_scale", 1.0)), pool.scale, pool.p_roll, pool.floor, ";".join(top), JSON.stringify(pool.skipped), pool.scene] + (" " + arrival if not arrival.is_empty() else ""))
+	log_line("%s pool=%.3f early_bonus=%.3f remote_scale=%.4f stranger_scale=%.6f p_roll=%.4f floor=%.3f top3=[%s] excluded=%s scene=%s" % [outcome, pool.total, pool.early_bonus, float(pool.get("remote_scale", 1.0)), pool.scale, pool.p_roll, pool.floor, ";".join(top), JSON.stringify(pool.skipped), pool.scene] + obs_str + (" " + arrival if not arrival.is_empty() else ""))

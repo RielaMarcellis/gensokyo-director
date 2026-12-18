@@ -1,0 +1,59 @@
+{
+ "schema_version": "1.4-content",
+ "pack_id": "v14_region_02",
+ "region": "香霖堂",
+ "track": "signature",
+ "cards": [
+  {
+   "id": "char_renko_c020",
+   "track": "signature",
+   "title": "秘封俱乐部的午夜咖啡厅",
+   "rarity_tier": "uncommon",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_renko"
+    ],
+    "locations": [
+     "human_village",
+     "kourindou"
+    ],
+    "time_slots": [
+     "night"
+    ]
+   },
+   "director_note": "两人在桌边摊开满桌手写笔记和照片，争论眼前这杯茶到底是现实的还是梦里的，邀请玩家当“当地人证人”。若玛艾露贝莉不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+   "optional_co_present": [
+    "char_merry"
+   ],
+   "variants": [
+    {
+     "title": "秘封俱乐部的午夜咖啡厅",
+     "director_note": "两人在桌边摊开满桌手写笔记和照片，争论眼前这杯茶到底是现实的还是梦里的，邀请玩家当“当地人证人”。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+     "soft_move": "solo_fallback"
+    }
+   ]
+  },
+  {
+   "id": "char_rinnosuke_th06_c023",
+   "track": "signature",
+   "title": "霖之助的“精准”外界鉴宝",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_rinnosuke_th06"
+    ],
+    "locations": [
+     "kourindou"
+    ],
+    "time_slots": [
+     "morning",
+     "noon",
+     "afternoon"
+    ]
+   },
+   "director_note": "霖之助戴着白手套端详一件刚捡到的外界物品（如吹风机或蓝牙耳机），推推眼镜向玩家发表长达三分钟的离谱民科演讲，玩家可选择顺着他吹牛还是当场揭穿。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  }
+ ]
+}

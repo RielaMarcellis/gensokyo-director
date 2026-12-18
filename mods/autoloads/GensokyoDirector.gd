@@ -53,6 +53,7 @@ var _turn_origin: Dictionary = {}
 var _ui: DirectorUI
 var _hidden_by_framework: bool = false
 var _tick: float = 0.0
+var _last_obs: Dictionary = {}
 ## v1.2.1：缺绘卷总线的提示窗每个进程最多弹一次（headless 与测试模式不创建）。
 static var _missing_framework_notified: bool = false
 
@@ -167,13 +168,13 @@ func get_ui_snapshot() -> Dictionary:
 		"character_created": created,
 		"frequency": cfg.frequency,
 		"today_count": Store.today(bucket, day) if not bucket.is_empty() else 0,
-		"daily_cap": Rules.pace_of(cfg.frequency)[1],
+		"daily_cap": Rules.pace_limits(cfg.frequency, cfg).cap,
 		"cur_day": day,
 		"cur_time_mins": mins,
 		"cur_total_mins": total,
 		"next_eligible_total_mins": next,
 		"cooldown_remaining_mins": maxi(0, next - total),
-		"cooldown_remaining_turns": Rules.idle_left(Store.idle_count(bucket, day, total, cfg.frequency), cfg.frequency) if created else 0,
+		"cooldown_remaining_turns": Rules.idle_left_cfg(Store.idle_count(bucket, day, total, cfg.frequency), cfg.frequency, cfg) if created else 0,
 		"next_eligible_day": next_day,
 		"next_eligible_time_mins": next % 1440,
 		"active_visitors": visitors,
@@ -408,7 +409,27 @@ func _arrival_draw_ok(s: Dictionary, ai: Dictionary) -> bool:
 
 func _remote_cfg() -> Dictionary:
 	var cfg: Variant = _store.options.get("remote")
-	return cfg if cfg is Dictionary else Store.OPTION_DEFAULTS.remote
+	var out: Dictionary = (cfg if cfg is Dictionary else Store.OPTION_DEFAULTS.remote).duplicate(true)
+	var regions: Dictionary = out.get("regions", {}).duplicate()
+	var nodes := _nodes_cfg()
+	for node: Variant in nodes:
+		var row: Variant = nodes[node]
+		if row is Dictionary and row.get("cluster") is String and not row.cluster.is_empty():
+			regions[str(node)] = row.cluster
+	out["regions"] = regions
+	return out
+
+func _nodes_cfg() -> Dictionary:
+	var cfg: Variant = _store.options.get("nodes")
+	return cfg if cfg is Dictionary else Store.OPTION_DEFAULTS.nodes
+
+func _immersion_cfg() -> Dictionary:
+	var cfg: Variant = _store.options.get("immersion")
+	return cfg if cfg is Dictionary else Store.OPTION_DEFAULTS.immersion
+
+## v1.3 总开关：关闭时不隐藏非本地角色的 {agenda}。
+static func agenda_hidden(immersion: Dictionary) -> bool:
+	return immersion.get("enabled", true) == true and immersion.get("hide_nonlocal_agenda", true) == true
 
 func _observe(s: Dictionary, move_signal: bool = false) -> String:
 	if not _store.load_state():
@@ -500,6 +521,7 @@ func _on_pb_turn(payload: Dictionary, _player_action: String) -> Dictionary:
 		ctx.memos = memos.get(cid, []) if memos is Dictionary else []
 		ctx.agenda = _store.content(Content.CHARACTERS).characters.get(cid, {}).get("agenda", [])
 		ctx.recent_agenda = Store.recent_agenda(_store.slot(_world_key), cid)
+		ctx.hide_nonlocal_agenda = agenda_hidden(_immersion_cfg())
 		ctx.hooks = gs.get("memory_hooks")
 		ctx.daily_roam_plan = sm.get("daily_roam_plan") if sm != null else null
 		if pick.get("soft_move", false) != true:
@@ -540,7 +562,12 @@ func _on_gs_turn(ai: Dictionary) -> void:
 			reason = "state_unwritable"
 	if not reason.is_empty():
 		_last_skip = reason
-		_store.log_turn("skip " + reason, {})
+		var skip_obs := {"location": str(s.get("location", "")), "miss_streak": 0}
+		if not _world_key.is_empty() and _store.worlds.has(_world_key):
+			var world_bucket: Variant = _store.worlds[_world_key]
+			if world_bucket is Dictionary:
+				skip_obs["miss_streak"] = Store.track_b_miss_streak(world_bucket)
+		_store.log_turn("skip " + reason, {}, skip_obs)
 		_sync_director_ui()
 		return
 	var flow: Variant = ai.get("chat_flow_control", {})
@@ -582,10 +609,12 @@ func _on_gs_turn(ai: Dictionary) -> void:
 	if _store.dirty and not _store.flush():
 		reason = "state_unwritable"
 	var trace := {}
+	_last_obs = {"track": "-", "location": str(s.get("location", "")), "hook_id": "-", "nothing_w": -1.0,
+		"miss_streak": Store.track_b_miss_streak(_store.slot(_world_key)) if not _world_key.is_empty() else 0, "reactive_cap_reached": false}
 	if reason.is_empty():
 		reason = _try_event(s, excluded, trace, intimate)
 	_last_skip = reason
-	_store.log_turn("skip " + reason if not reason.is_empty() else "trigger " + str(_pending_pick.card.id), trace)
+	_store.log_turn("skip " + reason if not reason.is_empty() else "trigger " + str(_pending_pick.card.id), trace, _last_obs)
 	_sync_director_ui()
 
 func _arrival_diagnostics(card: String, cid: String, returned: String) -> String:
@@ -757,21 +786,74 @@ func _arrival_reason(pick: Dictionary, s: Dictionary, ctx: Dictionary) -> String
 		return ""
 	return str(lines[posmod(("%s|%d|%s" % [pick.cid, s.day, pick.card.id]).hash(), lines.size())])
 
+func _layer_trace(rows: Array, snap: Dictionary) -> Dictionary:
+	var total := 0.0
+	var offstage := 0.0
+	for row: Dictionary in rows:
+		total += float(row.get("weight", 0.0))
+		if str(row.get("group", "")) == "offstage":
+			offstage += float(row.get("weight", 0.0))
+	return {"rows": rows, "known": 0.0, "strangers": 0.0, "scale": 1.0, "active": total, "offstage": offstage,
+		"scene": Rules.scene_of(snap), "quiet": 1.0, "early_bonus": 0.0, "gate_mult": 1.0, "p_roll": 1.0, "floor": 0.0,
+		"remote_weight": 0.0, "remote_scale": 1.0, "idle": 0.0, "idle_only": false, "total": total, "skipped": {}}
+
+## v1.4 双档同框：optional_co_present 的配角缺席时不拦截，给卡面补一句单人表现指令；同框者在场时点明可按双人展开。
+func _apply_co_present(pick: Dictionary) -> Dictionary:
+	var card: Variant = pick.get("card")
+	if not card is Dictionary:
+		return pick
+	var optional: Variant = card.get("optional_co_present")
+	if not optional is Array or optional.is_empty():
+		return pick
+	var present: Array = pick.co_present_ids if pick.get("co_present_ids") is Array else []
+	var shown: Array = optional if present.is_empty() else present
+	var names: Array[String] = []
+	for cid: Variant in shown:
+		if cid is String and not cid.is_empty():
+			var label: String = _name_for(cid).strip_escapes()
+			if not label.is_empty() and label not in names:
+				names.append(label)
+	if names.is_empty():
+		return pick
+	var host: String = str(pick.get("name", "")).strip_escapes()
+	var line: String = ""
+	if present.is_empty():
+		line = "同框：%s此刻不在场也未同行，只写%s一人的单人表现，不提缺席角色。" % ["、".join(names), host]
+	else:
+		line = "同框：%s此刻在场或同行，可依卡面展开双人互动。" % "、".join(names)
+	var out := pick.duplicate()
+	var c: Dictionary = card.duplicate(true)
+	var note: String = str(c.get("director_note", ""))
+	if not note.is_empty() and not note.ends_with("\n"):
+		note += "\n"
+	c["director_note"] = note + line
+	out["card"] = c
+	return out
+
+## 把 plan_turn 的分层跳过统计（reactive:/signature: 前缀）并入 trace.skipped，保留 build_pool 的 Track-A 计数。
+static func _merge_layer_skipped(trace: Dictionary, decision: Dictionary) -> void:
+	var layer_skips: Variant = decision.get("layer_skipped", {})
+	if not layer_skips is Dictionary or (layer_skips as Dictionary).is_empty():
+		return
+	var merged: Dictionary = {}
+	var base: Variant = trace.get("skipped", {})
+	if base is Dictionary:
+		merged = (base as Dictionary).duplicate()
+	merged.merge(layer_skips, true)
+	trace["skipped"] = merged
+
 ## intimate：亲密回合放行。只增加“伴侣到门外”这一种结果；没成功时不写空闲戳，开关开 / 关时非亲密回合的节奏账本完全一致。
 func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = false) -> String:
 	var bucket: Dictionary = _store.slot(_world_key)
 	var cfg: Dictionary = _store.options
+	_last_obs = {"track": "-", "location": str(s.get("location", "")), "hook_id": "-", "nothing_w": -1.0,
+		"miss_streak": Store.track_b_miss_streak(bucket), "reactive_cap_reached": false}
 	if _turn_had_visit or not _director_visitors.is_empty():
 		return "visitor_departed" if _director_visitors.is_empty() else "visitor_present"
-	var social := World.social(get_node_or_null("/root/GameState"), get_node_or_null("/root/CardDB"), _store.content(Content.CHARACTERS))
+	var social := World.social(get_node_or_null("/root/GameState"), get_node_or_null("/root/CardDB"), _store.content(Content.CHARACTERS), _immersion_cfg())
 	if social.is_empty():
 		return "R8 bad_social_state"
 	var idle := Store.idle_count(bucket, s.day, s.total, cfg.frequency)
-	var blocked := Rules.pace_block(idle, Store.today(bucket, s.day), cfg.frequency)
-	if not blocked.is_empty():
-		if intimate:
-			return "R5 partner_only " + blocked
-		return _settle_idle(bucket, s, idle, blocked)
 	var world := _world_snapshot(s, bucket, social.people.keys())
 	# M1 正式赴约保护：玩家正在未完成约定的地点与时间窗内，压制一切随机来访（不扣空闲，同红线）。
 	if world.date_window:
@@ -788,22 +870,59 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	snap.frequency = str(cfg.frequency)
 	snap.world = world.world
 	snap.ineligible = world.ineligible
+	snap.nodes = _nodes_cfg()
+	snap.immersion = _immersion_cfg()
+	snap.char_until = bucket.get("char_until", {})
+	snap.external_hooks = _store.external_hooks()
 	var remote_ctx := _remote_context(s, world.incident)
 	snap.remote = _remote_snapshot(bucket, remote_ctx)
-	var pool := Rules.build_pool(snap, bucket, _store.content(Content.EVENTS))
-	trace.merge(pool)
+	var events: Dictionary = _store.content(Content.EVENTS)
 	var native_seed := Rules.seed_for(s)
 	var forced: bool = cfg.debug_force_next
 	var requested: String = cfg.debug_card_id if forced else ""
-	var result := Rules.draw(pool, native_seed, forced, requested)
-	if result.has("reason"):
+	var decision: Dictionary = Rules.plan_turn(snap, bucket, events, cfg, idle, forced, requested)
+	if decision.has("miss_streak"):
+		_store.mark_track_b_miss(bucket, int(decision.miss_streak), s)
+	var layer: String = str(decision.get("layer", "ambient"))
+	_last_obs["track"] = layer
+	_last_obs["nothing_w"] = float(decision.get("w_nothing", -1.0))
+	_last_obs["miss_streak"] = Store.track_b_miss_streak(bucket)
+	_last_obs["reactive_cap_reached"] = bool(decision.get("reactive_cap_reached", false))
+	if layer == "blocked":
+		var reason: String = str(decision.get("reason", "track_b_buffer"))
+		trace["skipped"] = decision.get("layer_skipped", {})
+		trace["layer"] = layer
 		if intimate:
-			return "R5 partner_only " + str(result.reason)
-		return _settle_idle(bucket, s, idle, result.reason)
+			return "R5 partner_only " + reason
+		return _settle_idle(bucket, s, idle, reason)
+	var pool := {}
+	var result := {}
+	var layer_rows: Array = []
+	var pick := {}
+	if layer == "ambient":
+		var blocked := Rules.pace_block_cfg(idle, Store.today(bucket, s.day), cfg.frequency, cfg)
+		if not blocked.is_empty():
+			if intimate:
+				return "R5 partner_only " + blocked
+			return _settle_idle(bucket, s, idle, blocked)
+		pool = Rules.build_pool(snap, bucket, events)
+		trace.merge(pool)
+		_merge_layer_skipped(trace, decision)
+		result = Rules.draw(pool, native_seed, forced, requested)
+		if result.has("reason"):
+			if intimate:
+				return "R5 partner_only " + str(result.reason)
+			return _settle_idle(bucket, s, idle, str(result.reason))
+		pick = result.pick
+	else:
+		layer_rows = decision.get("rows", [])
+		pick = decision.pick
+		trace.merge(_layer_trace(layer_rows, snap))
+		trace["skipped"] = decision.get("skipped", {})
+		trace["layer"] = layer
 	# 先落实隐藏开关的一次性消费，再请求到场。宿主拒绝或记账失败则归还。
 	if forced and not _set_force(false):
 		return "config_unwritable"
-	var pick: Dictionary = result.pick
 	var cid: String = ""
 	var sources := {}
 	var diagnostics: Array[String] = []
@@ -824,13 +943,28 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 				_bind_entry(cid, table, sources[side])
 		if not sources.is_empty() or attempt == MAX_ARRIVAL_RETRIES:
 			break
-		# 同一次进池，不重建、不重开外门；所有卡一并剔除被拒者及宿主刚接管的人。
-		pool.rows = pool.rows.filter(func(r: Dictionary) -> bool: return r.cid != cid and not _has_presence(_bound_tables, r.cid))
-		result = Rules.draw(pool, native_seed + attempt + 1, forced, requested, true)
-		if not result.has("pick"):
-			break
-		pick = result.pick
+		if layer == "ambient":
+			# 同一次进池，不重建、不重开外门；所有卡一并剔除被拒者及宿主刚接管的人。
+			pool.rows = pool.rows.filter(func(r: Dictionary) -> bool: return r.cid != cid and not _has_presence(_bound_tables, r.cid))
+			result = Rules.draw(pool, native_seed + attempt + 1, forced, requested, true)
+			if not result.has("pick"):
+				break
+			pick = result.pick
+		else:
+			layer_rows = layer_rows.filter(func(r: Dictionary) -> bool: return r.cid != cid and not _has_presence(_bound_tables, r.cid))
+			if layer_rows.is_empty():
+				break
+			var next_row := Rules.pick_from_rows(layer_rows, snap, "retry_" + layer + "_" + str(attempt))
+			if next_row.is_empty():
+				break
+			if layer == "reactive":
+				next_row = Rules.inject_hook(next_row, str(next_row.get("hook_summary", "")), cfg)
+			pick = next_row
 	trace.arrival = " | ".join(diagnostics)
+	if not pick.is_empty():
+		pick = _apply_co_present(pick)
+		var chosen_hook := str(pick.get("hook_id", ""))
+		_last_obs["hook_id"] = "-" if chosen_hook.is_empty() else chosen_hook
 	if not cid.is_empty():
 		if sources.is_empty():
 			if forced and not _set_force(true):

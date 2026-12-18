@@ -2,35 +2,64 @@ extends RefCounted
 ## 只给下一次 PB 的临时镜头衔接；不碰立绘、对话历史或游戏记忆。
 
 const CONTEXT := "romance_and_memo_context"
-const HEADER := "【幻想乡动势·仅本回合】"
-const TONES := {"生面孔": "这是初次碰面。从一声招呼开始，不要虚构共同往事。", "一面之缘": "两人只打过照面，可以认得脸，不要写作相熟。", "熟人": "两人已有交集，可接续已有的话头，不凭空编旧事。"}
-const AFTER := "继续写眼前的人正在做什么。桌边空下的位置可以留着，不用为离开的人再补对白。若玩家接着上句发问，先写当前在场者能给的反应，把寻找或追上去的决定留给玩家。"
-const LINK := "把这件小事接到玩家眼下的动作上，用在场者能看见或听到的细节来写。有人迟疑，就让沉默留一会儿；不替玩家点头、回答，也不替不在场的人表态。让当事人自己决定要不要接着谈。保留原有的出场顺序，不用系统口吻播报，不显示事件名，不解释规则，不把这段镜头衔接写成长久记忆。"
-
-const SCENE_DETAIL := "沿用上一段的叙述视角；没人亲眼见到的事，只写能听到的动静，不替旁人说出心里话。"
-## M4 Soft Move：亲密回合命中伴侣时替换整张卡面，只给门外可婉拒的征兆。
-## 不用人称代词（伴侣可能是男性）；每条模板连同 SOFT_TAIL 渲染后 58–70 字（单字名～十字名）。
-const SOFT_CAST := "%s此刻在门外，还没进屋；在 cast_sync_cast 中列出 %s，但先只写门外的动静，进不进屋等玩家回应。"
-const SOFT_MOVES := [
-	"门外传来{name}熟悉的脚步声，在门前停住，指节轻轻叩了两下，没有推门。",
-	"隔着门，{name}压低声音唤了一句，问现在方不方便，说完便安静地等着。",
-	"走廊那头的脚步声停在门边，{name}轻咳了一声，迟疑着没有伸手推门。",
-	"门外有衣料轻擦的声响，{name}在门口停了停，像在犹豫要不要出声。",
-]
-const SOFT_TAIL := "应不应门、如何回应都留给玩家；不推门闯入，不替玩家写反应。"
-## M2：未探索偏远区来客的远行理由（由 GensokyoDirector 从配置理由池选好放进 pick.arrival_reason）。
-const ARRIVAL_LABEL := "这趟过来的由头："
-const ARRIVAL_MAX := 35
-## M1 {world_hook} / M3 饮食引子：各至多 1 行、各 ≤ 70 字，放在卡面句之后、收尾句之前；预算不够就整行省略，不截断。
-const HOOK_MAX := 70
-
-const BUDGET := 650
+const Store = preload("res://mods/gensokyo_director/store.gd")
+## v1.4-r3 Option B：叙事模板整段外置到只读资源，代码内不再写死整段文案。
+## 加载失败或键缺失时退回「安全极简自然句」并记一条告警，绝不阻塞出话。
+const TEMPLATES := "res://mods/gensokyo_director/defaults/narrative_templates.json"
+const BUDGET := Store.PROMPT_LIMITS["budget"]
+const HOOK_MAX := Store.PROMPT_LIMITS["hook_max"]
+const ARRIVAL_MAX := Store.PROMPT_LIMITS["arrival_max"]
 const Spots = preload("res://mods/gensokyo_director/indoor_spots_v1_1.gd")
-const LABELS := {"{agenda}":"手头的事：", "{last_memo}":"最近的备忘：", "{pending_promise}":"尚未了结的约定：", "{arrival_reason}":ARRIVAL_LABEL}
+const MIN_HEADER := "【本回合提示】"
+const MIN_AFTER := "接着写眼前的人正在做什么。"
+const MIN_ARRIVAL_LABEL := "这趟过来的由头："
+static var HEADER: String = MIN_HEADER
+static var TONES: Dictionary = {}
+static var AFTER: String = MIN_AFTER
+static var LINK: String = ""
+static var SCENE_DETAIL: String = ""
+static var SOFT_CAST: String = ""
+static var SOFT_MOVES: Array = []
+static var SOFT_TAIL: String = ""
+static var ARRIVAL_LABEL: String = MIN_ARRIVAL_LABEL
+static var LABELS: Dictionary = {"{agenda}":"手头的事：", "{last_memo}":"最近的备忘：", "{pending_promise}":"尚未了结的约定：", "{arrival_reason}":MIN_ARRIVAL_LABEL}
+static var _loaded := false
 static var _sentences := RegEx.create_from_string(r"(?s).+?(?:[。！？!?；;]+[”’」』）)]*|\.(?=\s|$)|\n+|$)")
 static var _date := RegEx.create_from_string(r"(?:明日|明天)\s*[（(]\s*第\s*(\d+)\s*天\s*[）)]")
 static var _done := RegEx.create_from_string(r"(?i)\[x\]|✅|【完成】|\[完成\]|已(?:完成|办结|履行|兑现|解决|取消|结束)")
 static var _tokens := RegEx.create_from_string(r"\{(?:char_name|agenda|last_memo|pending_promise|arrival_reason)\}")
+
+static func _pick_str(data: Dictionary, key: String, fallback: String) -> String:
+	var v: Variant = data.get(key)
+	return v if v is String and not str(v).strip_edges().is_empty() else fallback
+
+static func _ensure() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	var data := {}
+	var file := FileAccess.open(TEMPLATES, FileAccess.READ)
+	var parsed: Variant = JSON.parse_string(file.get_as_text()) if file else null
+	if parsed is Dictionary:
+		data = parsed
+	else:
+		push_warning("narrative_templates.json 缺失或不可解析，叙事模板退回极简兜底")
+	HEADER = _pick_str(data, "header", MIN_HEADER)
+	AFTER = _pick_str(data, "after", MIN_AFTER)
+	LINK = _pick_str(data, "link", "")
+	SCENE_DETAIL = _pick_str(data, "scene_detail", "")
+	SOFT_CAST = _pick_str(data, "soft_cast", "")
+	SOFT_TAIL = _pick_str(data, "soft_tail", "")
+	ARRIVAL_LABEL = _pick_str(data, "arrival_label", MIN_ARRIVAL_LABEL)
+	if data.get("tones") is Dictionary:
+		TONES = data.tones
+	if data.get("labels") is Dictionary:
+		for key: String in LABELS.keys():
+			if data.labels.get(key) is String and not str(data.labels[key]).strip_edges().is_empty():
+				LABELS[key] = data.labels[key]
+	LABELS["{arrival_reason}"] = ARRIVAL_LABEL
+	if data.get("soft_moves") is Array:
+		SOFT_MOVES = data.soft_moves.filter(func(x: Variant) -> bool: return x is String and not str(x).strip_edges().is_empty())
 
 static func _memo(raw: Variant) -> String:
 	if raw is Array:
@@ -136,10 +165,14 @@ static func _cue_lines(template: String, values: Dictionary) -> Array[Dictionary
 
 ## key 只用于在 4 条模板里稳定选一条，不读任何正文。
 static func soft_move_line(who: String, key: String) -> String:
+	_ensure()
+	if SOFT_MOVES.is_empty():
+		return ""
 	var line: String = SOFT_MOVES[posmod(key.hash(), SOFT_MOVES.size())]
 	return line.replace("{name}", who) + SOFT_TAIL
 
 static func compose(payload: Dictionary, pick: Dictionary, departed: Array, due: Dictionary, ctx: Dictionary = {}) -> Dictionary:
+	_ensure()
 	var result := {"payload":payload, "offered":[]}
 	var existing: Variant = payload.get(CONTEXT, [])
 	if not existing is Array or (pick.is_empty() and departed.is_empty() and due.is_empty()):
@@ -160,12 +193,13 @@ static func compose(payload: Dictionary, pick: Dictionary, departed: Array, due:
 		body += SOFT_CAST % [who, pick.cid]
 		body += soft_move_line(who, "%s|%s|%s" % [pick.cid, str(ctx.get("day", 0)), str(pick.card.get("id", ""))])
 	elif not pick.is_empty():
-		agenda = _agenda(ctx) if pick.cid != "" else ""
+		if pick.cid != "" and not (ctx.get("hide_nonlocal_agenda", false) == true and str(pick.get("presence", "local")) != "local"):
+			agenda = _agenda(ctx)
 		var memo := _memo(ctx.get("memos")) if pick.cid != "" else ""
 		var card := _variant(pick.card, ctx, agenda, memo)
 		if pick.cid != "":
 			body += "%s先开口，把全名和第一句对白放在一处，在 cast_sync_cast 中列出 %s。" % [pick.name.strip_escapes().left(28), pick.cid]
-			body += TONES[pick.tone]
+			body += TONES.get(pick.tone, "")
 			if pick.negative:
 				body += "关系有芥蒂，容许冷淡或保留，不写成亲昵。"
 			if pick.card.get("type", "visitor_arrival") == "visitor_arrival" and ctx.get("indoor_state") == "indoor":

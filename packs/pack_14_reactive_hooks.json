@@ -1,0 +1,795 @@
+{
+ "schema_version": 2,
+ "pack_id": "pack_14_reactive_hooks",
+ "track": "reactive",
+ "cards": [
+  {
+   "id": "v14_react_fallback_tease",
+   "track": "reactive",
+   "title": "提及未尽悬念",
+   "rarity_tier": "rare",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "hook_types": [
+     "unfinished_tease"
+    ]
+   },
+   "director_note": "本次碰面时，{char_name}自然想起了之前与玩家之间留有悬念的{hook_summary}。请完全遵循{char_name}本人的性格、社交距离与说话习惯来呈现她的反应（不强加外向拦路、客套或任何不符人设的动作），具体如何回应交由玩家决定。"
+  },
+  {
+   "id": "v14_react_fallback_grudge",
+   "track": "reactive",
+   "title": "记挂先前芥蒂",
+   "rarity_tier": "rare",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "hook_types": [
+     "grudge"
+    ]
+   },
+   "director_note": "本次碰面时，{char_name}仍记挂着先前由{hook_summary}留下的不快或芥蒂。请严格按{char_name}本人的性情、边界感与表达方式呈现她的态度（遵守幻想乡日常分寸，不造成数值惩罚，也不强加不符人设的举动），如何化解或应对由玩家决定。"
+  },
+  {
+   "id": "v14_react_fallback_promise",
+   "track": "reactive",
+   "title": "重提未竟口约",
+   "rarity_tier": "rare",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "hook_types": [
+     "untracked_promise"
+    ]
+   },
+   "director_note": "本次碰面时，{char_name}想起了先前尚未兑现的{hook_summary}。请完全依照{char_name}自身的脾气、姿态与口吻自然带出此事（不套用低姿态圆场或越权性格动作），是否履约、改期或作何回应全权留给玩家。"
+  },
+  {
+   "id": "v14_react_01_reimu",
+   "track": "reactive",
+   "title": "懒洋洋别开视线",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_reimu_th06"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}停在几步外，懒洋洋地别开视线不肯正眼瞧人。提及{hook_summary}时，她嘴硬地冲了两句“谁稀罕一直记着这种事”，可微微蹙起的眉梢却露了馅，摆出一副爱理不理又没真走开的架势。如何顺毛接话，全看玩家。"
+  },
+  {
+   "id": "v14_react_02_marisa",
+   "track": "reactive",
+   "title": "压低帽檐坏笑逼近",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_marisa_th06"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}风风火火地贴近半步，抬手压低帽檐露出一抹坏笑。她拍了拍衣摆，理直气壮地把{hook_summary}的旧茬翻了出来，语气轻快爽朗得像在讨一笔天经地义的彩头，眉眼间满是“这回可别想蒙混过去DA☆ZE”的劲头。接不接这番直球，由玩家定。"
+  },
+  {
+   "id": "v14_react_03_rumia",
+   "track": "reactive",
+   "title": "歪头晃脑迷糊重提",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_rumia_th06"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}晃悠着飘到近前，大咧咧地停在正对面歪了歪脑袋。她像是刚从迷糊里回过神，拖长尾音念叨起{hook_summary}那点事，神情天真又带着几分理所当然的惦记，一双眼睛直勾勾地等着下文。怎么哄住或打发她，全凭玩家。"
+  },
+  {
+   "id": "v14_react_04_daiyousei",
+   "track": "reactive",
+   "title": "捏着衣角轻声确认",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_daiyousei_th06"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}捏着衣角停在略显拘谨的距离外，轻手轻脚地探出身来。她微低着头，用温软却带点小执拗的嗓音轻声提起{hook_summary}，语气里既有几分怕被遗忘的委屈，又小心翼翼地留足了体面。如何回应这份温柔的试探，交由玩家。"
+  },
+  {
+   "id": "v14_react_05_cirno",
+   "track": "reactive",
+   "title": "叉腰扬脸不服叫板",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_cirno_th06"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}“呼”地停在正前方，双手叉腰扬起下巴，鼓着腮帮子瞪过来。她大嗓门地把{hook_summary}嚷嚷了一遍，神气活现地宣称本小姐记性好着呢，绝不许别人敷衍糊弄过去，周身透着一股孩子气的好胜劲头。怎么陪她收场，留给玩家。"
+  },
+  {
+   "id": "v14_react_06_meiling",
+   "track": "reactive",
+   "title": "抱臂笑眯眯随口追问",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_meiling_th06"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}步履散漫地走近两步，挠了挠后脑勺，脸上挂着一贯随和亲切的笑意。她像拉家常般顺口把{hook_summary}提了出来，既不急切也不咄咄逼人，只带着几分看热闹般的熟稔劲儿等着下文。聊不聊得下去，全看玩家心情。"
+  },
+  {
+   "id": "v14_react_07_koakuma",
+   "track": "reactive",
+   "title": "垂手微笑绵里藏锋",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_koakuma_th06"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}悄然停在身侧半步外，垂手立定，脸上摆出无可挑剔的恭谨微笑。可她轻声提及{hook_summary}时，尾音却微微上挑，话里透着几分使魔特有的腹黑与绵里藏针，客客气气地等人给个交代。如何接住这番软钉子，由玩家拿捏。"
+  },
+  {
+   "id": "v14_react_08_patchouli",
+   "track": "reactive",
+   "title": "轻喘抬眸冷静点破",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_patchouli_th06"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}罕见地停步在近处，微不可察地轻喘了口气才抬起略显倦怠的眼眸。她省去所有客套，以学者般冷静克制的语调直指{hook_summary}，眼神清冷而笃定，仿佛早已看穿推脱的借口，只静候一个合乎逻辑的答复。去留分寸由玩家自定。"
+  },
+  {
+   "id": "v14_react_09_sakuya",
+   "track": "reactive",
+   "title": "躬身保持完美距离",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_sakuya_th06"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}无声地落在恰好一步之外，身姿笔挺，行礼的弧度依旧挑不出半点瑕疵。她用波澜不惊的优雅声线重提{hook_summary}，礼貌的笑意底下却藏着不容置喙的审视意味，无形中将周围空气压紧了几分。怎么圆场应对，全看玩家。"
+  },
+  {
+   "id": "v14_react_10_remilia",
+   "track": "reactive",
+   "title": "微抬下巴傲娇审视",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_remilia_th06"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "grudge"
+    ]
+   },
+   "director_note": "{char_name}负手停在稍高一阶的位置上，微抬下巴用赤红眼眸睨了过来。她带着几分贵族式的骄矜口吻提起{hook_summary}，嘴上说着“吾不过是顺道留意罢了”，神态里却分明透着被吊胃口或失了面子的孩子气不满。捧场还是拆台，任由玩家。"
+  },
+  {
+   "id": "v14_react_11_flandre",
+   "track": "reactive",
+   "title": "侧头亮眼天真追问",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_flandre_th06"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}悄无声息地冒了出来，歪着脑袋停在让人捉摸不定的距离外。她晃了晃身子，眼眸亮晶晶地提起{hook_summary}，天真无邪的软糯嗓音里夹着一丝令人微凛的执拗，笑吟吟地追问今天是不是终于轮到下文了。如何哄着她顺毛，看玩家本事。"
+  },
+  {
+   "id": "v14_react_12_alice",
+   "track": "reactive",
+   "title": "别过脸颊口嫌体直",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_alice_th07"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}略显别扭地停在几步开外，抱着手臂故意把半张脸别向一旁。她轻咳一声才开口，把{hook_summary}当成“顺路才顺便问一句”的小事带了出来，语气冷淡矜持，耳尖却隐约透出几分认真等待的意思。顺毛还是逗她，全凭玩家。"
+  },
+  {
+   "id": "v14_react_13_rinnosuke",
+   "track": "reactive",
+   "title": "推正镜框叹气讲理",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_rinnosuke_th06"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}难得停下脚步，抬手缓缓推了推鼻梁，发出一声略显疏离的轻叹。他表面维持着店主般的冷静从容，说起{hook_summary}时却忍不住顺着自己的见解絮叨起一番道理来，眼神里透出掩不住的好奇与较真。如何接他话茬，由玩家决定。"
+  },
+  {
+   "id": "v14_react_14_letty",
+   "track": "reactive",
+   "title": "伴着微凉柔声轻问",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_letty_th07"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}伴着一阵沁凉微风停在近旁，神态端庄而从容。提及{hook_summary}时，她并未流露多少火气，只带着冬日般的淡淡疏离笑意轻问了两句，周身空气随之微凉了半分，像是无声地提醒着莫要轻慢。怎么暖回这气氛，留给玩家。"
+  },
+  {
+   "id": "v14_react_15_chen",
+   "track": "reactive",
+   "title": "晃着尾巴急切仰望",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_chen_th07"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}轻快地绕着步子停在身前，两条尾巴在身后一晃一晃。她仰起小脸，认真又带点急切地把{hook_summary}挂在嘴边，语气颇有几分“我已经独当一面了可不准敷衍”的稚气严肃。如何打发这只小猫的执着，全看玩家。"
+  },
+  {
+   "id": "v14_react_16_lily",
+   "track": "reactive",
+   "title": "转圈飞舞元气追问",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_lily_th07"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}哼着轻快小调飞到肩侧半空转了个圈，笑容灿烂得毫无阴霾。她单细胞的小脑袋居然牢牢记着{hook_summary}，歪着头用软糯元气的声音追问起来，一双眼睛扑闪扑闪地满是纯然的期待。顺着哄两句还是绕开，由玩家自便。"
+  },
+  {
+   "id": "v14_react_17_lunasa",
+   "track": "reactive",
+   "title": "按着眉心微沉开口",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_lunasa_th07"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}安静地停在两步开外，略微垂眸按了按太阳穴，神情透着一丝忧郁的倦意。她用平直冷静的语调提起{hook_summary}，虽然明确表示自己最讨厌无谓的争执，可眼神里的坚持分明在等着一个清晰的交代。怎么回应这份克制，由玩家自定。"
+  },
+  {
+   "id": "v14_react_18_merlin",
+   "track": "reactive",
+   "title": "亢奋凑近喧闹追讨",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_merlin_th07"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}几乎是一阵风般兴冲冲地贴到面前，浑身洋溢着不知疲倦的亢奋劲儿。她嗓门清亮地把{hook_summary}甩了出来，丝毫没觉得自己打断了清净，只顾着眉飞色舞地催促快点接着往下说。是配合热闹还是找借口脱身，全看玩家。"
+  },
+  {
+   "id": "v14_react_19_lyrica",
+   "track": "reactive",
+   "title": "狡黠眯眼笑算人情",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_lyrica_th07"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}悄无声息地绕到身侧拦住去路，脸上挂着精明又狡黠的笑意。她笑眯眯地将{hook_summary}翻出来权衡一番，言语间尽是稳赚不赔的小聪明，摆明不想白白吃亏，正打着算盘看能换回多少实惠。接不接这笔精明账，全凭玩家。"
+  },
+  {
+   "id": "v14_react_20_youmu",
+   "track": "reactive",
+   "title": "站姿笔挺认真核对",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_youmu_th07"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}快步走近并站得笔挺端正，神色严肃得甚至有些紧绷。她一板一眼地把{hook_summary}从头核对了一遍，生怕自己听岔了字面意思而误事，那股直球又认真的劲头让人实在不好意思随口糊弄。怎么给个准信，交由玩家。"
+  },
+  {
+   "id": "v14_react_21_yuyuko",
+   "track": "reactive",
+   "title": "掩嘴轻笑悠哉打哑谜",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_yuyuko_th07"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}轻飘飘地晃到近前，抬手掩住嘴角，弯起一双笑眯眯的眼眸。她绝口不提半句责怪，反而装作糊涂地把{hook_summary}揉进悠哉的玩笑里，言语软绵却暗藏捉摸不透的试探，静静看着这边如何接招。陪她打哑谜还是直言，全凭玩家。"
+  },
+  {
+   "id": "v14_react_22_ran",
+   "track": "reactive",
+   "title": "端庄颔首条理问询",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_ran_th07"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}仪态端庄地停在一步之外微微颔首，温和的眉宇间透着一丝不易察觉的无奈。她条理分明地将{hook_summary}摆了出来，虽始终保持着知书达礼的分寸，话里却带着“规矩不可废”的认真坚持。如何给这位严谨的贤妻式神交代，由玩家定。"
+  },
+  {
+   "id": "v14_react_23_yukari",
+   "track": "reactive",
+   "title": "摇扇似笑非笑试探",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_yukari_th07"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}神出鬼没地出现在近旁，闲适地摇着扇子，唇边噙着一抹似笑非笑的玩味弧度。她用那副慵懒又高深莫测的语调重提{hook_summary}，看似随口闲聊，实则字字都在试探玩家的底气与深浅。如何接下这番试探，留给玩家自己斟酌。"
+  },
+  {
+   "id": "v14_react_24_suika",
+   "track": "reactive",
+   "title": "大咧咧搭肩讨说法",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_suika_th075"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}晃悠着大步凑近，一副浑不在意的豪爽派头，眼神却透着鬼族特有的清明与锐利。她直白地翻出{hook_summary}，嘴上说着最烦扭扭捏捏的拖延与谎话，拍着胸脯要个坦荡痛快的态度。硬气回敬还是爽快服软，全看玩家。"
+  },
+  {
+   "id": "v14_react_25_komachi",
+   "track": "reactive",
+   "title": "懒散倚立直爽催问",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_komachi_th09"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}懒散地倚在一旁，见着面便露出一口爽朗笑意，像个偷闲逛街的老熟人般挥手招呼。她直爽地唠叨起{hook_summary}，抱怨着“可别把人晾在半空不上不下的”，神态亲切却颇有几分不听个准信不罢休的意思。怎么顺着聊下去，看玩家。"
+  },
+  {
+   "id": "v14_react_26_eiki",
+   "track": "reactive",
+   "title": "正色驻足温和劝诫",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_eiki_th09"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}负手正色停在身前，脸上挂着一贯严正却绝无刻薄的微微笑意。她望过来时目光澄明，把{hook_summary}当成桩不可轻忽的小过失提点了几句，苦口婆心地劝道凡事总得有个始末交代。是虚心受教还是开口申辩，全凭玩家。"
+  },
+  {
+   "id": "v14_react_27_wriggle",
+   "track": "reactive",
+   "title": "鼓脸跺脚不服气抗议",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_wriggle_th08"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}气呼呼地停在几步外，双手叉腰鼓起脸颊，脚尖烦躁地轻轻点地。她毫不掩饰对{hook_summary}的不满，语气颇有些好胜又不服气，扬言若再被轻慢敷衍可不会轻易善罢甘休。顺毛安抚还是继续逗她，任由玩家。"
+  },
+  {
+   "id": "v14_react_28_mystia",
+   "track": "reactive",
+   "title": "小跑凑近眼神亮晶晶",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_mystia_th08"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}哼着不成调的小曲轻快地小跑到身旁，歪着头把距离拉得很近。她亮晶晶地望着这边，兴致勃勃地把{hook_summary}重新挂在嘴边，语气热络得让人不忍扫兴，满脸都写着“今天总该轮到下文了吧”。如何接话打发，全看玩家。"
+  },
+  {
+   "id": "v14_react_29_keine",
+   "track": "reactive",
+   "title": "轻蹙眉梢师长般叮嘱",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_keine_th06"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}神色温和地走近并微微站定，话到嘴边却轻蹙起眉梢。她用宛如私塾师长般的端正口吻点出{hook_summary}，言辞并不严厉却透着不容含糊的督促意味，温和地提醒着做事总要有始有终。如何面对这份认真，由玩家自定。"
+  },
+  {
+   "id": "v14_react_30_tewi",
+   "track": "reactive",
+   "title": "纯良甜笑背后藏狡黠",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_tewi_th08"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}顶着一张纯良无害的甜美笑脸主动贴近，热情得反而叫人心里发毛。她嘴上甜甜地打趣起{hook_summary}，眉眼弯弯地说着毫不介意，可那股隐约闪烁的狡黠劲儿分明在盘算着怎么戏弄回敬一笔。陪她演戏还是拆穿把戏，全看玩家。"
+  },
+  {
+   "id": "v14_react_31_reisen",
+   "track": "reactive",
+   "title": "耳尖微垂小声求交代",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_reisen_th08"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}微垂着长耳停在几步外，先是客客气气地颔首致意，眼神却透着一丝焦急与窘迫。她压低声音试探着提起{hook_summary}，言语间小心翼翼却又实在放心不下，苦着脸盼着能听见个稳妥答复。安抚解围还是推脱过去，由玩家决定。"
+  },
+  {
+   "id": "v14_react_32_eirin",
+   "track": "reactive",
+   "title": "温言浅笑下淡淡疏离",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_eirin_th08"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}从容地停步打量过来，唇边虽维持着温雅浅笑，眼底却透出月之贤者特有的冷静与淡漠。她不紧不慢地提起{hook_summary}，语调平缓却暗藏居高临下的审视，仿佛正观察着这边还能找出什么说辞。坦白还是周旋，全凭玩家。"
+  },
+  {
+   "id": "v14_react_33_kaguya",
+   "track": "reactive",
+   "title": "百无聊赖娇矜讨下文",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_kaguya_th08"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}姿态闲适地停在优雅的距离外，唇角微弯，眼底带着几分养尊处优的骄矜与百无聊赖。她轻声提起{hook_summary}，半是撒娇半是任性地抱怨着实在最讨厌等人吊胃口，摆明拿这事当成了眼下的消遣。哄她开心还是反将一军，由玩家自便。"
+  },
+  {
+   "id": "v14_react_34_mokou",
+   "track": "reactive",
+   "title": "双手插兜冷哼直球问",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_mokou_th06"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}双手插兜懒散地站定，偏过半个身子淡淡瞥了过来。她轻哼一声，用一贯直率不耐的口吻把{hook_summary}直接挑明，话糙理不糙地表示有事痛快说清楚，最烦藏着掖着磨蹭不休。坦然接茬还是斗嘴两句，全看玩家。"
+  },
+  {
+   "id": "v14_react_35_medicine",
+   "track": "reactive",
+   "title": "垂眸赌气冷淡嘀咕",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_medicine_th09"
+    ],
+    "hook_types": [
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}站在花影边缘鼓起脸颊，垂着眸子不肯走近半步。提及{hook_summary}时，她用毫无波澜的童声冷淡嘀咕着“人类果然最爱欺骗人偶”，话尾却带着一丝等待被哄的别扭试探。是轻声安抚还是悄然退开，全看玩家。"
+  },
+  {
+   "id": "v14_react_36_yuuka",
+   "track": "reactive",
+   "title": "和善微笑隐隐立威",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_yuuka_th06"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}步履从容地踱到几步外，脸上挂着挑不出瑕疵的和善微笑。她语气慵懒随性地提起{hook_summary}，嘴上礼貌得如同闲聊近况，眼底却透着大妖怪特有的戏谑与隐隐威压，静静看着这边如何接招。去留分寸由玩家拿捏。"
+  },
+  {
+   "id": "v14_react_37_akyuu",
+   "track": "reactive",
+   "title": "温婉浅笑暗藏锋芒",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_akyuu"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}端庄地停步在恰当的社交距离外，唇边漾开温婉浅笑。她轻声提起{hook_summary}，语气温和客气，话里却透出史官特有的执着与暗藏锋芒的提醒，笑言若不补全可就要按传闻记下了。如何作答圆场，交由玩家。"
+  },
+  {
+   "id": "v14_react_38_kosuzu",
+   "track": "reactive",
+   "title": "眨眼竖指装作严肃",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_kosuzu"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}快步凑到近前，亮晶晶的眼睛眨了眨，随后竖起食指努力摆出严肃架势。她一口气把{hook_summary}翻出来念叨，语气里既有几分按捺不住的好奇，又带着小大人般的认真催促。顺着哄她还是接茬，全凭玩家。"
+  },
+  {
+   "id": "v14_react_40_aya",
+   "track": "reactive",
+   "title": "疾风拦路职业假笑",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_aya_th09"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "grudge",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}伴着一阵疾风悄然落定身前，脸上瞬间挂起彬彬有礼的职业假笑。她嘴上连声客套，步子却寸步不让地追问起{hook_summary}，半软磨硬泡半威胁地表示“再不给准信我可要自己编了”。怎么应付这番纠缠，由玩家定。"
+  },
+  {
+   "id": "v14_react_58_renko",
+   "track": "reactive",
+   "title": "快步走近执着求证",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_renko"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}压低帽檐快步走近，眼神亮闪闪地透着研究者般的执着与好奇。她几乎是连珠炮似地追问起{hook_summary}，兴奋地表示这事关系到自己对结界与异界规则的比对，今天非得求个明白不可。科普还是打哈哈绕开，全看玩家。"
+  },
+  {
+   "id": "v14_react_59_merry",
+   "track": "reactive",
+   "title": "轻蹙眉梢温柔重提",
+   "rarity_tier": "common",
+   "cadence_tier": "long",
+   "appointment": false,
+   "when": {
+    "ids": [
+     "char_merry"
+    ],
+    "hook_types": [
+     "unfinished_tease",
+     "untracked_promise"
+    ]
+   },
+   "director_note": "{char_name}步履温柔地停在近旁，微风拂动发丝时轻蹙起眉梢。她带着几分感性与温和的好奇提起{hook_summary}，轻声细语地说道自己总觉得好像漏掉了关键的一块拼图，不知今天方不方便听个真切。如何回答这份柔声试探，交由玩家。"
+  }
+ ]
+}

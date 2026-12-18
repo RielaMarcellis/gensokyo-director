@@ -1,0 +1,620 @@
+{
+ "schema_version": "1.4-content",
+ "pack_id": "v14_region_06",
+ "region": "人间之里",
+ "track": "signature",
+ "cards": [
+  {
+   "id": "char_chen_th07_c072",
+   "track": "signature",
+   "title": "油豆腐采购护卫战",
+   "rarity_tier": "uncommon",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_chen_th07"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "morning",
+     "noon",
+     "afternoon"
+    ]
+   },
+   "director_note": "陪八云家主仆买菜，橙盯着鱼摊走不动道，得帮忙把她哄回来。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}",
+   "required_co_present": [
+    "char_ran_th07"
+   ]
+  },
+  {
+   "id": "char_lunasa_th07_c073",
+   "track": "signature",
+   "title": "商演合同危机",
+   "rarity_tier": "uncommon",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_lunasa_th07"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "morning",
+     "noon",
+     "afternoon"
+    ]
+   },
+   "director_note": "露娜萨发现莉莉卡又擅自接了离谱的露天演出，正按着太阳穴准备发火，需要帮忙打圆场。若莉莉卡不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+   "optional_co_present": [
+    "char_lyrica_th07"
+   ],
+   "variants": [
+    {
+     "title": "商演合同危机",
+     "director_note": "露娜萨发现同伴又擅自接了离谱的露天演出，正按着太阳穴准备发火，需要帮忙打圆场。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+     "soft_move": "solo_fallback"
+    }
+   ]
+  },
+  {
+   "id": "char_merlin_th07_c074",
+   "track": "signature",
+   "title": "冷场宴会急救员",
+   "rarity_tier": "uncommon",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_merlin_th07"
+    ],
+    "locations": [
+     "hakurei_shrine",
+     "human_village"
+    ],
+    "time_slots": [
+     "night"
+    ]
+   },
+   "director_note": "宴会气氛突然尴尬冷场，梅露兰自告奋勇吹号救场，却差点把屋顶掀翻。若露娜萨不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+   "optional_co_present": [
+    "char_lunasa_th07"
+   ],
+   "variants": [
+    {
+     "title": "冷场宴会急救员",
+     "director_note": "宴会气氛突然尴尬冷场，梅露兰自告奋勇吹号救场，却差点把屋顶掀翻。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+     "soft_move": "solo_fallback"
+    }
+   ]
+  },
+  {
+   "id": "char_lyrica_th07_c075",
+   "track": "signature",
+   "title": "幻想乡露天音乐节筹备",
+   "rarity_tier": "uncommon",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_lyrica_th07"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "evening"
+    ]
+   },
+   "director_note": "莉莉卡正眉飞色舞地推销联合演出门票，拉人帮忙搬音箱和发传单。若米斯蒂娅不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+   "optional_co_present": [
+    "char_mystia_th08"
+   ],
+   "variants": [
+    {
+     "title": "幻想乡露天音乐节筹备",
+     "director_note": "莉莉卡正眉飞色舞地推销联合演出门票，拉人帮忙搬音箱和发传单。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+     "soft_move": "solo_fallback"
+    }
+   ]
+  },
+  {
+   "id": "char_youmu_th07_c076",
+   "track": "signature",
+   "title": "打工人茶话会",
+   "rarity_tier": "uncommon",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_youmu_th07"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "afternoon"
+    ]
+   },
+   "director_note": "两位刚跑完腿的苦命部下在茶屋偶遇，端着绿茶开始大倒苦水。若铃仙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+   "optional_co_present": [
+    "char_reisen_th08"
+   ],
+   "variants": [
+    {
+     "title": "打工人茶话会",
+     "director_note": "两位刚跑完腿的苦命部下在茶屋偶遇，端着绿茶开始大倒苦水。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+     "soft_move": "solo_fallback"
+    }
+   ]
+  },
+  {
+   "id": "char_komachi_th09_c077",
+   "track": "signature",
+   "title": "摸鱼死神大抓捕！快藏起来！",
+   "rarity_tier": "uncommon",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_komachi_th09"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "afternoon",
+     "morning",
+     "noon"
+    ]
+   },
+   "director_note": "翘班在茶屋喝茶嗑瓜子的小野塚小町突然看见拎着悔悟之棒满街查岗的四季映姬，一把拉住玩家帮她打掩护（玩家也可选向映姬告密）。若四季映姬不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+   "optional_co_present": [
+    "char_eiki_th09"
+   ],
+   "variants": [
+    {
+     "title": "摸鱼死神大抓捕！快藏起来！",
+     "director_note": "翘班在茶屋喝茶嗑瓜子的小野塚小町突然看见拎着悔悟之棒满街查岗的同伴，一把拉住玩家帮她打掩护（玩家也可选向映姬告密）。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+     "soft_move": "solo_fallback"
+    }
+   ]
+  },
+  {
+   "id": "char_kaguya_th08_c078",
+   "track": "signature",
+   "title": "嘘！别告诉永琳的微服私访",
+   "rarity_tier": "uncommon",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_kaguya_th08"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "night"
+    ]
+   },
+   "director_note": "辉夜穿着斗篷在妹红带路下偷偷溜进人里逛庙会，玩家撞见后可选择替她打掩护防着永琳抓包，或带她尝遍村里小吃。若藤原妹红不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+   "optional_co_present": [
+    "char_mokou_th06"
+   ],
+   "variants": [
+    {
+     "title": "嘘！别告诉永琳的微服私访",
+     "director_note": "辉夜穿着斗篷在妹红带路下偷偷溜进人里逛庙会，玩家撞见后可选择替她打掩护防着永琳抓包，或带她尝遍村里小吃。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+     "soft_move": "solo_fallback"
+    }
+   ]
+  },
+  {
+   "id": "char_akyuu_c079",
+   "track": "signature",
+   "title": "畅销作家“阿加莎克里斯Q”的卡文危机",
+   "rarity_tier": "uncommon",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_akyuu"
+    ],
+    "locations": [
+     "suzunaan",
+     "thwiki_suzunaan"
+    ],
+    "time_slots": [
+     "afternoon"
+    ]
+   },
+   "director_note": "新连载推理小说快到截稿日，小铃在一旁疯狂催稿，阿求急需玩家提供现实里的离奇见闻当破案灵感。若本居小铃不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
+   "optional_co_present": [
+    "char_kosuzu"
+   ],
+   "variants": [
+    {
+     "title": "畅销作家“阿加莎克里斯Q”的卡文危机",
+     "director_note": "新连载推理小说快到截稿日，小铃在一旁疯狂催稿，阿求急需玩家提供现实里的离奇见闻当破案灵感。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
+     "soft_move": "solo_fallback"
+    }
+   ]
+  },
+  {
+   "id": "char_rumia_th06_c083",
+   "track": "signature",
+   "title": "一块烤肉引发的停战协议",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_rumia_th06"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "night"
+    ]
+   },
+   "director_note": "露米娅拦路宣称要吃掉玩家，但肚子先咕咕叫了，玩家可以用零食/烤串收买她，或者趁她迷糊绕开。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_sakuya_th06_c084",
+   "track": "signature",
+   "title": "人里早市的精明采买",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_sakuya_th06"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "morning"
+    ]
+   },
+   "director_note": "咲夜提着装满食材的篮子在菜摊前挑挑拣拣，偶遇玩家，聊起今晚大小姐想吃偏淡的晚餐还是重口味点心。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_flandre_th06_c085",
+   "track": "signature",
+   "title": "伪装失败的夜市大冒险",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_flandre_th06"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "night"
+    ]
+   },
+   "director_note": "裹着宽大斗篷、七彩水晶翅膀却藏不住露在外面的芙兰正盯着糖人摊发呆，玩家得帮她打掩护别引起路人恐慌。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_alice_th07_c086",
+   "track": "signature",
+   "title": "人里广场的午后人偶剧",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_alice_th07"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "afternoon"
+    ]
+   },
+   "director_note": "爱丽丝在广场搭起小舞台给孩子们演人偶剧，突然有个人偶的线缠住了，她悄悄向旁边的玩家使眼色求帮忙打掩护。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_lyrica_th07_c087",
+   "track": "signature",
+   "title": "人间之里的街头采风",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_lyrica_th07"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "morning",
+     "noon",
+     "afternoon"
+    ]
+   },
+   "director_note": "撞见拿着小本子在路边偷听铁匠打铁、小贩叫卖并哼哼唧唧记谱的莉莉卡，帮她收集一段奇特的声音。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_youmu_th07_c088",
+   "track": "signature",
+   "title": "菜市场特价争夺战",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_youmu_th07"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "morning"
+    ]
+   },
+   "director_note": "提着满满两大篮食材的妖梦在特价蔬菜摊前犯难，帮她把沉重的菜篮子扛回冥界入口。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_ran_th07_c089",
+   "track": "signature",
+   "title": "豆腐店最后一份油豆腐",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_ran_th07"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "evening"
+    ]
+   },
+   "director_note": "在豆腐店收摊前撞见盯着最后一份油豆腐犹豫的蓝，可选择让给她并换取一份八云家的情报。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_suika_th075_c090",
+   "track": "signature",
+   "title": "雾气聚来的临时夜市",
+   "rarity_tier": "landmark",
+   "cadence_tier": "long",
+   "when": {
+    "ids": [
+     "char_suika_th075"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "night"
+    ]
+   },
+   "director_note": "萃香嫌今晚太冷清，偷偷用能力把附近的人全聚到广场上开了场即兴露天宴会。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}",
+   "max_triggers": 2
+  },
+  {
+   "id": "char_eiki_th09_c091",
+   "track": "signature",
+   "title": "净玻璃之镜的街头诊断",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_eiki_th09"
+    ],
+    "locations": [
+     "human_village",
+     "sunflower_field"
+    ],
+    "time_slots": [
+     "morning",
+     "noon",
+     "afternoon"
+    ]
+   },
+   "director_note": "休假散步的映姬拦住玩家，掏出镜子照出你最近偷懒或贪嘴的小毛病，开启一场长达半小时的善意劝诫。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_wriggle_th08_c092",
+   "track": "signature",
+   "title": "凌晨五点的多足闹钟",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_wriggle_th08"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "morning"
+    ]
+   },
+   "director_note": "莉格露兴冲冲重启“昆虫通知”服务，把一大群灶马和萤火虫塞进玩家或村民窗缝，玩家可选择硬着头皮给好评、拿烟熏赶虫，或顺势雇她帮忙找东西。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_mystia_th08_c093",
+   "track": "signature",
+   "title": "午夜爆音：鸟兽伎乐突击Live",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_mystia_th08"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "night"
+    ]
+   },
+   "director_note": "两只妖怪架起乐器在半夜狂飙朋克摇滚，周围妖精起哄乱跳，玩家可选择跟着嗨翻天、递上润喉茶，还是帮愤怒的村民去调解。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_keine_th06_c094",
+   "track": "signature",
+   "title": "寺子屋的突发历史抽考",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_keine_th06"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "morning"
+    ]
+   },
+   "director_note": "玩家路过寺子屋被慧音顺手抓去当助教或旁听生，顺便应付在窗外做鬼脸捣乱的妖精们。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_tewi_th08_c095",
+   "track": "signature",
+   "title": "真假幸运护符推销摊",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_tewi_th08"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "afternoon"
+    ]
+   },
+   "director_note": "帝摆了个花里胡哨的小摊叫卖“包治百病转运符”，玩家可测试眼力拆穿骗局，或者干脆赌一把她真附带的那点幸运力。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_reisen_th08_c096",
+   "track": "signature",
+   "title": "永远亭新药街头试吃会",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_reisen_th08"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "morning",
+     "noon",
+     "afternoon"
+    ]
+   },
+   "director_note": "铃仙满头大汗地背着沉重药箱推销新到的“提神健体丸”，声音忽远忽近让人听得迷糊，玩家可选择当小白鼠试药、帮她吆喝凑KPI，或顺手买瓶正经伤药。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_yuuka_th06_c097",
+   "track": "signature",
+   "title": "花店里的危险常客",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_yuuka_th06"
+    ],
+    "locations": [
+     "human_village"
+    ],
+    "time_slots": [
+     "morning"
+    ]
+   },
+   "director_note": "撞见风见幽香在人里花店优雅地挑选稀有花种，老板紧张得手心冒汗，玩家可选择自然地和她聊园艺经，帮店里缓和气氛。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_akyuu_c098",
+   "track": "signature",
+   "title": "〈幻想乡缘起〉补充取材",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_akyuu"
+    ],
+    "locations": [
+     "hieda_residence",
+     "thwiki_aqshouse"
+    ],
+    "time_slots": [
+     "morning",
+     "noon",
+     "afternoon"
+    ]
+   },
+   "director_note": "阿求正对着一摞草稿喝红茶发愁，拉住玩家核实某个妖怪的目击情报；玩家的口述甚至可能直接决定下一版《缘起》怎么写（小心别让她写错字记偏！）。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_kosuzu_c099",
+   "track": "signature",
+   "title": "刚收上来的“不祥古书”",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_kosuzu"
+    ],
+    "locations": [
+     "suzunaan",
+     "thwiki_suzunaan"
+    ],
+    "time_slots": [
+     "morning",
+     "noon",
+     "afternoon"
+    ]
+   },
+   "director_note": "小铃两眼放光地捧着一本刚收购、封皮还在微微发烫的怪书准备翻开，玩家得赶紧决定是抢先按住她、帮她找阿求/灵梦鉴定，还是陪她一起看个究竟。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_kosuzu_c100",
+   "track": "signature",
+   "title": "铃奈庵禁止白看书！",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_kosuzu"
+    ],
+    "locations": [
+     "suzunaan",
+     "thwiki_suzunaan"
+    ],
+    "time_slots": [
+     "afternoon"
+    ]
+   },
+   "director_note": "玩家在书架前站着翻书太久，被账台后的小铃笑眯眯地敲桌子提醒“要么办租书卡，要么帮忙整理新印的《幻想乡缘起》折页抵账”。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  },
+  {
+   "id": "char_aya_th09_c101",
+   "track": "signature",
+   "title": "头条？我自己来造！",
+   "rarity_tier": "common",
+   "cadence_tier": "medium",
+   "when": {
+    "ids": [
+     "char_aya_th09"
+    ],
+    "locations": [
+     "human_village",
+     "hakurei_shrine"
+    ],
+    "time_slots": [
+     "morning",
+     "noon",
+     "afternoon"
+    ]
+   },
+   "director_note": "射命丸文嫌今天太和平，正蹲在角落盘算怎么把一件鸡毛蒜皮的小事炒成头版头条，拉玩家当“目击证人”或配合摆拍。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+  }
+ ]
+}
