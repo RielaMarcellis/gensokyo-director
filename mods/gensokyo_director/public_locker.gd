@@ -1,0 +1,235 @@
+extends RefCounted
+## v1.5 Wave 1B：#6 纯 Variant 公共寄存柜（Engine meta Schema v1）。
+## 只允许内置纯 Variant；每次读写均深拷贝；监听器回调前校验存活并自动修剪。
+
+const META_KEY: StringName = &"gensokyo_director_v1"
+const LISTENER_GROUP: StringName = &"gensokyo_director_listeners"
+const SCHEMA_VERSION: int = 1
+const REQUIRED_KEYS: Array[String] = ["schema_version", "director_version", "owner_instance_id", "revision", "capabilities", "snapshot", "listeners"]
+
+static func is_pure_variant(value: Variant) -> bool:
+	match typeof(value):
+		TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_STRING, TYPE_STRING_NAME:
+			return true
+		TYPE_ARRAY:
+			for item: Variant in value:
+				if not is_pure_variant(item):
+					return false
+			return true
+		TYPE_DICTIONARY:
+			for key: Variant in (value as Dictionary).keys():
+				if typeof(key) != TYPE_STRING and typeof(key) != TYPE_STRING_NAME:
+					return false
+				if not is_pure_variant((value as Dictionary)[key]):
+					return false
+			return true
+	return false
+
+static func _default_capabilities() -> Dictionary:
+	return {"readonly_snapshot": true, "weight_hooks": false}
+
+static func _placeholder() -> Dictionary:
+	return {
+		"schema_version": SCHEMA_VERSION,
+		"director_version": "",
+		"owner_instance_id": 0,
+		"revision": 0,
+		"capabilities": _default_capabilities(),
+		"snapshot": {},
+		"listeners": {},
+	}
+
+static func validate_schema(locker: Variant) -> Array[String]:
+	var errors: Array[String] = []
+	if typeof(locker) != TYPE_DICTIONARY:
+		errors.append("locker:not_dictionary")
+		return errors
+	var data: Dictionary = locker
+	for key: String in REQUIRED_KEYS:
+		if not data.has(key):
+			errors.append("missing:" + key)
+	if errors.is_empty():
+		if typeof(data["schema_version"]) != TYPE_INT or int(data["schema_version"]) != SCHEMA_VERSION:
+			errors.append("schema_version:invalid")
+		if typeof(data["director_version"]) != TYPE_STRING:
+			errors.append("director_version:invalid")
+		if typeof(data["owner_instance_id"]) != TYPE_INT:
+			errors.append("owner_instance_id:invalid")
+		if typeof(data["revision"]) != TYPE_INT or int(data["revision"]) < 0:
+			errors.append("revision:invalid")
+		if typeof(data["capabilities"]) != TYPE_DICTIONARY:
+			errors.append("capabilities:invalid")
+		else:
+			for flag: String in ["readonly_snapshot", "weight_hooks"]:
+				var caps: Dictionary = data["capabilities"]
+				if not caps.has(flag) or typeof(caps[flag]) != TYPE_BOOL:
+					errors.append("capabilities:" + flag)
+		if typeof(data["snapshot"]) != TYPE_DICTIONARY:
+			errors.append("snapshot:invalid")
+		if typeof(data["listeners"]) != TYPE_DICTIONARY:
+			errors.append("listeners:invalid")
+		else:
+			for mod_id: Variant in (data["listeners"] as Dictionary).keys():
+				if typeof(mod_id) != TYPE_STRING and typeof(mod_id) != TYPE_STRING_NAME:
+					errors.append("listeners:bad_key")
+					continue
+				var entry: Variant = (data["listeners"] as Dictionary)[mod_id]
+				if typeof(entry) != TYPE_DICTIONARY:
+					errors.append("listeners:bad_entry")
+					continue
+				var row: Dictionary = entry
+				if typeof(row.get("target_id", null)) != TYPE_INT:
+					errors.append("listeners:target_id")
+				var method: Variant = row.get("method", null)
+				if typeof(method) != TYPE_STRING_NAME and typeof(method) != TYPE_STRING:
+					errors.append("listeners:method")
+	if errors.is_empty() and not is_pure_variant(data):
+		errors.append("locker:impure_variant")
+	return errors
+
+static func _read_locker() -> Dictionary:
+	if not Engine.has_meta(META_KEY):
+		return {}
+	var value: Variant = Engine.get_meta(META_KEY, null)
+	if typeof(value) != TYPE_DICTIONARY:
+		return {}
+	return (value as Dictionary).duplicate(true)
+
+static func _write_locker(locker: Dictionary) -> bool:
+	if not validate_schema(locker).is_empty():
+		return false
+	Engine.set_meta(META_KEY, locker.duplicate(true))
+	return true
+
+static func _merge_listeners(target: Dictionary, extra: Dictionary) -> void:
+	for mod_id: Variant in extra.keys():
+		var entry: Variant = extra[mod_id]
+		if typeof(entry) == TYPE_DICTIONARY:
+			target[mod_id] = (entry as Dictionary).duplicate(true)
+
+static func publish(owner_instance_id: int, director_version: String, snapshot: Dictionary, listeners: Dictionary = {}, revision: int = 1) -> Dictionary:
+	var locker := _placeholder()
+	locker["director_version"] = director_version
+	locker["owner_instance_id"] = owner_instance_id
+	locker["revision"] = revision
+	locker["snapshot"] = snapshot.duplicate(true)
+	var merged: Dictionary = {}
+	_merge_listeners(merged, listeners)
+	var existing := _read_locker()
+	if not existing.is_empty() and typeof(existing.get("listeners", null)) == TYPE_DICTIONARY:
+		_merge_listeners(merged, existing["listeners"])
+	locker["listeners"] = merged
+	var errors := validate_schema(locker)
+	if not errors.is_empty():
+		return {"ok": false, "errors": errors, "locker": {}}
+	Engine.set_meta(META_KEY, locker.duplicate(true))
+	return {"ok": true, "errors": [], "locker": locker.duplicate(true)}
+
+static func initialize(owner_instance_id: int, director_version: String, snapshot: Dictionary, tree: SceneTree = null, listeners: Dictionary = {}) -> Dictionary:
+	var result := publish(owner_instance_id, director_version, snapshot, listeners, 1)
+	if not bool(result.get("ok", false)):
+		return result
+	var notified := notify_listeners(tree)
+	var broadcast := broadcast_ready(tree)
+	result["notified"] = int(notified.get("notified", 0))
+	result["broadcast"] = broadcast
+	return result
+
+static func read_locker() -> Dictionary:
+	return _read_locker()
+
+static func read_snapshot() -> Dictionary:
+	var locker := _read_locker()
+	if locker.is_empty() or typeof(locker.get("snapshot", null)) != TYPE_DICTIONARY:
+		return {}
+	return (locker["snapshot"] as Dictionary).duplicate(true)
+
+static func register_listener(mod_id: String, target: Object, method: StringName) -> bool:
+	if target == null or not is_instance_valid(target):
+		return false
+	var locker := _read_locker()
+	if locker.is_empty():
+		locker = _placeholder()
+	var listeners: Dictionary = {}
+	if typeof(locker.get("listeners", null)) == TYPE_DICTIONARY:
+		listeners = (locker["listeners"] as Dictionary).duplicate(true)
+	listeners[mod_id] = {"target_id": target.get_instance_id(), "method": method}
+	locker["listeners"] = listeners
+	return _write_locker(locker)
+
+static func unregister_listener(mod_id: String) -> bool:
+	var locker := _read_locker()
+	if locker.is_empty() or typeof(locker.get("listeners", null)) != TYPE_DICTIONARY:
+		return false
+	var listeners: Dictionary = locker["listeners"]
+	if not listeners.has(mod_id):
+		return true
+	listeners.erase(mod_id)
+	locker["listeners"] = listeners
+	return _write_locker(locker)
+
+static func notify_listeners(tree: SceneTree = null) -> Dictionary:
+	var locker := _read_locker()
+	if locker.is_empty() or typeof(locker.get("listeners", null)) != TYPE_DICTIONARY:
+		return {"notified": 0, "pruned": 0, "errors": 0}
+	var listeners: Dictionary = (locker["listeners"] as Dictionary).duplicate(true)
+	var snapshot := read_snapshot()
+	var notified := 0
+	var pruned := 0
+	var changed := false
+	for mod_id: Variant in listeners.keys():
+		var entry: Variant = listeners[mod_id]
+		if typeof(entry) != TYPE_DICTIONARY:
+			listeners.erase(mod_id)
+			changed = true
+			pruned += 1
+			continue
+		var row: Dictionary = entry
+		var target_id: Variant = row.get("target_id", null)
+		if typeof(target_id) != TYPE_INT:
+			listeners.erase(mod_id)
+			changed = true
+			pruned += 1
+			continue
+		var target: Object = instance_from_id(int(target_id))
+		if target == null or not is_instance_valid(target):
+			listeners.erase(mod_id)
+			changed = true
+			pruned += 1
+			continue
+		var method: Variant = row.get("method", null)
+		if method == null or not target.has_method(String(method)):
+			listeners.erase(mod_id)
+			changed = true
+			pruned += 1
+			continue
+		target.call(method, snapshot.duplicate(true))
+		notified += 1
+	if changed:
+		locker["listeners"] = listeners
+		_write_locker(locker)
+	return {"notified": notified, "pruned": pruned, "errors": 0}
+
+static func broadcast_ready(tree: SceneTree) -> int:
+	if tree == null:
+		return 0
+	var locker := _read_locker()
+	if locker.is_empty():
+		return 0
+	var sent := 0
+	for node: Node in tree.get_nodes_in_group(LISTENER_GROUP):
+		if node.has_method("on_gensokyo_director_ready"):
+			node.call("on_gensokyo_director_ready", locker.duplicate(true))
+			sent += 1
+	return sent
+
+static func cleanup(owner_instance_id: int) -> bool:
+	var locker := _read_locker()
+	if locker.is_empty():
+		return false
+	if typeof(locker.get("owner_instance_id", null)) != TYPE_INT:
+		return false
+	if int(locker["owner_instance_id"]) != owner_instance_id:
+		return false
+	Engine.remove_meta(META_KEY)
+	return true
