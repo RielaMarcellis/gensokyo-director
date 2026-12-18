@@ -2,6 +2,7 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-18 | v1.5 Stage 1 终局只读探针：临时出行接口与当前子房间格式（隔离无头，两探项） | 待本人核验；隔离门禁因外部同步未通过（见报告） |
 | 2026-12-18 | v1.4 实机验收通关与正式收口（L3，28 条目完整包 + PT-106 实机核验通过） | 已验收收口（v1.4，本人批准 2026-12-18） |
 | 2026-12-17 | v1.4-engine-r3 可观测性补强（PT-106）与 `v1.4-r3-fix1` 合并全量验收（L2） | 已并入 v1.4 收口（本人批准 2026-12-18） |
 | 2026-12-16 | v1.4-engine-r3 底层根治（事件/状态解耦、全局时间坐标、CK3 单池空签槽）与 Option B 去硬编码（L3） | 已并入 v1.4 收口（本人批准 2026-12-18） |
@@ -25,6 +26,18 @@
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-18 | v1.5 Stage 1 终局只读探针：临时出行接口与当前子房间格式
+
+**本人批准：待本人核验。**
+
+- 唯一正式报告：`research/v1_5_stage1_trip_and_subspot_probe.md`。
+- 核心实锤：`add_future_roam_trip` 与 `apply_story_schedule_change` 均可在真实存档第 6 日 17:00 当场放行 3 名非漫游池样本（`char_remilia_th06` / `char_nitori_th09` / `char_yukari_th07`）；`can_npc_visit_player_here` 仍为 false，不能用它做唯一门禁。同日 `add_future_roam_trip(..., append_mode=true)` 保留原生日程；`apply_story_schedule_change(action="add")` 同样保留；默认/replace 会覆写目标当日日程，`action="cancel"` 会删除整段当日日程。次日行程经 `future_roam_plans["7"][cid]` 生效，第 8 日无 sentinel 残留；对照确认 `char_yukari_th07` 第 8 日原生在神社，不是残留。
+- 关键负面事实：`add_future_roam_trip` 对 `trip` 零校验（畸形行会进入计划表）；`conclude_active_trip_on_departure` 只截断到 `now-1` 并留 `concluded=true`，因约 ±60 分钟到达宽限，目标在 `now+59` 内仍可被 `try` 放行；故事行有独立故事层，`conclude` 不终止，须 `action="cancel"`；`GameState` 运行期无 `roam_plan` 属性（仅存档 JSON 键）。
+- 子房间：`current_sub_spot` 在本次所有样本中为中文显示名或空串；真实存档为 `神社偏院厢房`；本体私宅在 `house_level=3` 时返回 9 个中文房间名；静海离宫 MOD 写入 `静海离宫内殿`。`get_valid_sub_spots_for_node("junko_palace")` 仍只有 `[主区域]`；英文键经宿主解析器一律 `__NOOP__`；第三方中文名的 `find_owner_node_for_sub_spot`/`resolve_node_id` 会误判（如 `静海离宫内殿`→`eientei`），不可作隐私判定依据。
+- 任意位置私宅 MOD：`estate_game_state.gd` 在当前隔离宿主解析失败（`move_family_home` 签名不匹配），其运行期子地点注入确认不可加载；源码房间名仍为中文，真实游戏进程未运行（红线）。
+- 隔离门禁：真实存档 SHA256 在探针期间由 `8A5C3C71…3567DF` 变为 `8A5C3C71893ED2443D9A5F5A88A8CBFC2B2D022CBD455E76B34C3476AA3567DF`（外部同步替换，非探针写入；大小/mtime 未变；新旧关键状态字段一致）。按任务书红线，报告中该门禁标为**未通过**，不写成通过；所有用例使用开始快照 `8A5C…` 的隔离副本。
+- 本轮改动文件：`research/v1_5_stage1_trip_and_subspot_probe.md`、`LOG.md`；探针脚本与输出均在 `research/_local_refs/pt201_probe_20261218/trip_subspot_20261218/`（git 忽略区）。零运行时代码修改。
 
 ## 2026-12-18 | v1.4 实机验收通关与正式收口（L3）
 
