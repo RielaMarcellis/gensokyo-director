@@ -12,9 +12,28 @@ const LOG_LIMIT: int = 64 * 1024
 # 只用来读 v1.0 的旧分钟账，不参与新抽签。
 const LEGACY_SPANS := {360:8, 180:5, 90:3}
 
-## v1.4-engine-r3 配置单一真源（SSOT）：以下调参/限幅常量只在本文件定义，其余脚本只引用不复制。
-## PACE：[退场后有效空闲回合, 每日上限]；与 OPTION_DEFAULTS.pace_presets 保持同值（后者供玩家手写覆写）。
-const PACE := {"low": [8, 1], "medium": [5, 2], "high": [3, 3]}
+## v1.5-engine-r1 配置单一真源（SSOT）：以下调参/限幅常量只在本文件定义，其余脚本只引用不复制。
+## PACE 双轴节拍五元组：min_idle_turns 有效空闲回合门槛 / tau_mins 指数衰减时间常数 /
+## nothing_scale 张力放大空签系数 / relax_min_mins 成功后的温和 Relax 窗口 / pity_div 连空保底除数。
+## 具体拟合值由 tests/v1_5_sim_300d.gd 三画像定标后写回本表；每日硬上限已废除。
+static var PACE: Variant = {
+	"low": {"min_idle_turns": 8, "tau_mins": 360.0, "nothing_scale": 2.4, "relax_min_mins": 90, "pity_div": 1.35},
+	"medium": {"min_idle_turns": 5, "tau_mins": 240.0, "nothing_scale": 2.0, "relax_min_mins": 60, "pity_div": 1.35},
+	"high": {"min_idle_turns": 3, "tau_mins": 150.0, "nothing_scale": 1.5, "relax_min_mins": 40, "pity_div": 1.35}
+}
+## 时间轴 Relax 阈值与轨道张力增量（轨道增量按轨道可配置）。
+const RHYTHM := {
+	"tension_inc": {"ambient": 1.0, "reactive": 1.8, "signature": 1.3},
+	"relax_threshold": 2.5,
+	"relax_ambient_mult": 0.35,
+	"reactive_relax_mult": 0.8,
+	"nothing_boost_cap": 3.0,
+	"urgency": {"due": 2.5, "d1": 1.8, "d2": 1.45, "d3": 1.25, "undated": 1.5}
+}
+## PT-105：other_private 场景按房主关系分档（房主本人豁免至 1.0）。
+const PRIVATE_RELATIONS := {"owner": 1.0, "companion_close": 0.85, "acquaintance": 0.60, "stranger": 0.25, "high_affection": 30.0}
+## 未知第三方新地图默认档案（world.gd / _coerce_nodes / director_engine.node_profile 同读此真源）。
+const CATALOG_DEFAULT_OPEN := {"access": "open", "visitor_mode": "prob", "max_tier": 5, "local_mult": 1.0, "traveler_cap": 0.25}
 const NEW_DAY_IDLE := 5
 const CHAR_COOLDOWN := 180
 const W_FLOOR := 40.0
@@ -45,11 +64,6 @@ const _OPTION_DEFAULTS_STATIC := {
 	"signature_enabled": true,
 	"custom_daily_cap": 0,
 	"custom_idle_turns": 0,
-	"pace_presets": {
-		"low": [8, 1],
-		"medium": [5, 2],
-		"high": [3, 3]
-	},
 	"time_slots": ["morning", "noon", "afternoon", "evening", "night"],
 	"stay_budget": {
 		"min": 2,
@@ -65,15 +79,14 @@ const _OPTION_DEFAULTS_STATIC := {
 		"arrival_max": 35,
 		"hook_label": ""
 	},
-	"reactive": {
-		"daily_cap": 1
-	},
+	"reactive": {},
+	"rhythm": RHYTHM,
+	"private_relations": PRIVATE_RELATIONS,
 	"track_b": {
 		"min_global_idle": 2,
 		"revisit_away_turns": 3,
 		"nothing_weight": 120.0,
 		"rest_mult": 2.0,
-		"pity_div": 1.35,
 		"nothing_weight_floor": 10.0,
 		"rarity_weights": {
 			"common": 25.0,
@@ -247,6 +260,7 @@ static func _load_node_overrides() -> Dictionary:
 
 static func _build_option_defaults() -> Dictionary:
 	var d: Dictionary = _OPTION_DEFAULTS_STATIC.duplicate(true)
+	d["pace_presets"] = PACE.duplicate(true)
 	d["nodes"] = _load_node_overrides()
 	return d
 
@@ -254,6 +268,14 @@ static func _build_option_defaults() -> Dictionary:
 const INT_RANGES := {"crowd_limit_public": [1, 20], "crowd_limit_private": [1, 20], "crowd_limit_total": [1, 20],
 	"custom_daily_cap": [-1, 1000], "custom_idle_turns": [0, 1000],
 	"max_arrival_retries": [0, 20], "trip_window_mins": [1, 1440]}
+const PACE_NUMBERS := {"min_idle_turns": [0, 1000], "tau_mins": [1.0, 100000.0], "nothing_scale": [0.0, 100.0],
+	"relax_min_mins": [0, 100000], "pity_div": [1.0, 100.0]}
+const RHYTHM_NUMBERS := {"relax_threshold": [0.0, 100.0], "relax_ambient_mult": [0.0, 1.0], "reactive_relax_mult": [0.0, 1.0],
+	"nothing_boost_cap": [1.0, 100.0]}
+const URGENCY_NUMBERS := {"due": [0.0, 10.0], "d1": [0.0, 10.0], "d2": [0.0, 10.0], "d3": [0.0, 10.0], "undated": [1.0, 1.5]}
+const TENSION_NUMBERS := {"ambient": [0.0, 100.0], "reactive": [0.0, 100.0], "signature": [0.0, 100.0]}
+const PRIVATE_NUMBERS := {"owner": [0.0, 3.0], "companion_close": [0.0, 3.0], "acquaintance": [0.0, 3.0],
+	"stranger": [0.0, 3.0], "high_affection": [0.0, 100.0]}
 const REMOTE_NUMBERS := {"b_base": [0.0, 1.0], "m_floor": [0.0, 1.0], "f_tags_min": [0.0, 10.0], "f_tags_max": [0.0, 10.0],
 	"cap_normal": [0.0, 0.95], "cap_incident": [0.0, 0.95], "related_mult": [0.0, 10.0]}
 const REASON_POOLS := ["normal", "incident", "related"]
@@ -477,6 +499,12 @@ static func coerce_option(key: String, fallback: Variant, value: Variant, values
 					return _coerce_block(value, OPTION_DEFAULTS.world, WORLD_NUMBERS, ["incident_card_tags"], ["incident_hooks"], ["rumor_prefix"])
 				"taste":
 					return _coerce_block(value, OPTION_DEFAULTS.taste, TASTE_NUMBERS, ["card_ids"], [], [])
+				"pace_presets":
+					return _coerce_pace_presets(value)
+				"rhythm":
+					return _coerce_rhythm(value)
+				"private_relations":
+					return _coerce_private_relations(value)
 				"reactive":
 					return _coerce_reactive(value)
 				"track_b":
@@ -587,7 +615,7 @@ static func _coerce_nodes(raw: Variant) -> Dictionary:
 		var value: Variant = raw[node]
 		if not value is Dictionary:
 			continue
-		var base: Dictionary = d.get(node, {"access": "open", "max_tier": 5}).duplicate(true)
+		var base: Dictionary = d.get(node, CATALOG_DEFAULT_OPEN).duplicate(true)
 		var access: Variant = value.get("access")
 		if access is String and access in ["open", "secluded"]:
 			base.access = access
@@ -686,9 +714,58 @@ static func _coerce_reactive(raw: Variant) -> Dictionary:
 	var d: Dictionary = OPTION_DEFAULTS.reactive.duplicate(true)
 	if not raw is Dictionary:
 		return d
-	var cap: Variant = raw.get("daily_cap")
-	if _in(cap, 0.0, 100.0) and float(cap) == floor(float(cap)):
-		d.daily_cap = int(cap)
+	# v1.5：reactive.daily_cap 已废除，老存档中的该键读取后平滑忽略。
+	return d
+
+static func _coerce_pace_presets(raw: Variant) -> Dictionary:
+	var d: Dictionary = PACE.duplicate(true)
+	if not raw is Dictionary:
+		return d
+	for freq: String in d:
+		var row: Variant = (raw as Dictionary).get(freq)
+		if not row is Dictionary:
+			continue
+		for key: String in d[freq]:
+			var v: Variant = (row as Dictionary).get(key)
+			if not _in(v, PACE_NUMBERS[key][0], PACE_NUMBERS[key][1]):
+				continue
+			if d[freq][key] is int:
+				if float(v) == floor(float(v)):
+					d[freq][key] = int(v)
+			else:
+				d[freq][key] = float(v)
+	return d
+
+static func _coerce_rhythm(raw: Variant) -> Dictionary:
+	var d: Dictionary = RHYTHM.duplicate(true)
+	if not raw is Dictionary:
+		return d
+	for key: String in RHYTHM_NUMBERS:
+		var v: Variant = (raw as Dictionary).get(key)
+		if _in(v, RHYTHM_NUMBERS[key][0], RHYTHM_NUMBERS[key][1]):
+			d[key] = float(v)
+	var inc: Variant = (raw as Dictionary).get("tension_inc")
+	if inc is Dictionary:
+		for track: String in TENSION_NUMBERS:
+			var v: Variant = (inc as Dictionary).get(track)
+			if _in(v, TENSION_NUMBERS[track][0], TENSION_NUMBERS[track][1]):
+				d.tension_inc[track] = float(v)
+	var urg: Variant = (raw as Dictionary).get("urgency")
+	if urg is Dictionary:
+		for key: String in URGENCY_NUMBERS:
+			var v: Variant = (urg as Dictionary).get(key)
+			if _in(v, URGENCY_NUMBERS[key][0], URGENCY_NUMBERS[key][1]):
+				d.urgency[key] = float(v)
+	return d
+
+static func _coerce_private_relations(raw: Variant) -> Dictionary:
+	var d: Dictionary = PRIVATE_RELATIONS.duplicate(true)
+	if not raw is Dictionary:
+		return d
+	for key: String in PRIVATE_NUMBERS:
+		var v: Variant = (raw as Dictionary).get(key)
+		if _in(v, PRIVATE_NUMBERS[key][0], PRIVATE_NUMBERS[key][1]):
+			d[key] = float(v)
 	return d
 
 static func _coerce_track_b(raw: Variant) -> Dictionary:
@@ -740,7 +817,9 @@ static func _whole(n: Variant) -> bool:
 	return (n is int or n is float) and is_finite(float(n)) and n >= 0 and n == floor(n)
 
 static func _stamp_ok(v: Variant) -> bool:
-	return v is Dictionary and _whole(v.get("total_mins")) and _whole(v.get("hist_len"))
+	if not (v is Dictionary and _whole(v.get("total_mins")) and _whole(v.get("hist_len"))):
+		return false
+	return not v.has("location") or v.get("location") is String
 
 static func _valid_ticks(ticks: Variant, day: int) -> bool:
 	if not ticks is Array or ticks.size() > int(INT_RANGES["custom_idle_turns"][1]):
@@ -770,17 +849,22 @@ static func _valid_slot(s: Variant) -> bool:
 				return false
 		if floori(float(r.total_mins) / 1440.0) != int(r.day):
 			return false
-		var has_clock: bool = r.has("idle_base") or r.has("idle_turns")
+		var has_clock: bool = r.has("idle_base") or r.has("idle_turns") or r.has("idle_ticks")
 		if r.has("next_eligible_total_mins") or not has_clock:
 			if not _whole(r.get("next_eligible_total_mins")) or r.next_eligible_total_mins < r.total_mins:
 				return false
-		if has_clock and not _valid_ticks(r.get("idle_ticks"), int(r.day)):
+		if r.has("idle_ticks") and not _valid_ticks(r.get("idle_ticks"), int(r.day)):
 			return false
 		for field: String in ["idle_base", "idle_turns"]:
 			if r.has(field) and (not _whole(r[field]) or r[field] > int(INT_RANGES["custom_idle_turns"][1])):
 				return false
-		if r.has("migration") and (not _stamp_ok(r.migration) or not r.has("next_eligible_total_mins") or not has_clock):
-			return false
+		if r.has("migration"):
+			# v1.5：事件溯源记录以 idle_ticks 为迁移载体，不强制 next_eligible_total_mins；
+			# 旧式迁移记录仍要求 next_eligible_total_mins + 时钟字段。兼容历史误标记稳妥读回。
+			if not _stamp_ok(r.migration) or not has_clock:
+				return false
+			if not r.has("idle_ticks") and not _whole(r.get("next_eligible_total_mins")):
+				return false
 		if r.has("agenda_used") and (not _stamp_ok(r.agenda_used) or not _whole(r.agenda_used.get("tag"))):
 			return false
 		if r.has("rumor_used") and (not _stamp_ok(r.rumor_used) or not _whole(r.rumor_used.get("tag")) or r.cid.is_empty()):
@@ -839,7 +923,7 @@ func peek_slot(key: String) -> Dictionary:
 	if not stored is Dictionary or not stored.has(key):
 		return {}
 	var bucket: Dictionary = stored[key]
-	_rebuild(bucket)
+	_rebuild(bucket, options)
 	return bucket
 
 func load_state() -> bool:
@@ -854,7 +938,7 @@ func load_state() -> bool:
 		for s: Dictionary in worlds.values():
 			if not s.has("card_until") or not s.has("char_until") or not s.has("card_triggers") or not s.has("consumed_hooks"):
 				dirty = true
-			_rebuild(s)
+			_rebuild(s, options)
 			if s.has("card_triggers_corrupt") or s.has("consumed_hooks_corrupt"):
 				dirty = true
 		return not dirty or flush()
@@ -894,7 +978,7 @@ func flush() -> bool:
 func slot(key: String) -> Dictionary:
 	if not worlds.has(key):
 		worlds[key] = {"records": [], "visitors": {}, "card_triggers": {}, "consumed_hooks": {}}
-		_rebuild(worlds[key])
+		_rebuild(worlds[key], options)
 		dirty = true
 	return worlds[key]
 
@@ -925,9 +1009,13 @@ static func _consumed_valid(v: Variant) -> bool:
 static func _stamp_pair(stamp: Dictionary) -> Dictionary:
 	var tm: int = int(stamp.get("total_mins", stamp.get("total", 0)))
 	var hl: int = int(stamp.get("hist_len", stamp.get("hist", 0)))
-	return {"total_mins": tm, "hist_len": hl}
+	var out := {"total_mins": tm, "hist_len": hl}
+	var loc: String = str(stamp.get("location", ""))
+	if not loc.is_empty():
+		out["location"] = loc
+	return out
 
-static func _rebuild(s: Dictionary) -> void:
+static func _rebuild(s: Dictionary, options: Dictionary = {}) -> void:
 	var recent: Array[String] = []
 	var cards := {}
 	var people := {}
@@ -961,15 +1049,25 @@ static func _rebuild(s: Dictionary) -> void:
 	var miss: Variant = s.get("track_b_miss")
 	if miss != null and not (miss is Dictionary and _whole(miss.get("streak")) and (miss.get("stamp", {}) is Dictionary)):
 		s["track_b_miss"] = {"streak": 0, "stamp": {}}
+	# v1.5：事件折叠与节奏重建统一由调用方传入真实 options，仅在此重算一次，避免 low/high 误按 medium 衰减。
+	Rules.rebuild_rhythm(s, options)
 
-static func _future(stamp: Dictionary, total: int, hist: int) -> bool:
+static func _future(stamp: Dictionary, total: int, hist: int, location: String = "") -> bool:
 	if not (stamp.has("total_mins") and stamp.has("hist_len")):
 		return false
-	# 对话条数按地点各自计数，换地点后会变短，只能在同一分钟内当作回档证据。
-	return int(stamp.total_mins) > total or (int(stamp.total_mins) == total and int(stamp.hist_len) > hist)
+	# 同一分钟跨地点：局部历史长度不可比；当前快照所在地点以外的记录一律视为未来，防止漏裁。
+	# 同地点才按 hist_len 精确判未来，防止把本地点更早的记录误裁。
+	if int(stamp.total_mins) > total:
+		return true
+	if int(stamp.total_mins) < total:
+		return false
+	var stamp_loc: String = str(stamp.get("location", ""))
+	if not location.is_empty() and not stamp_loc.is_empty() and stamp_loc != location:
+		return true
+	return int(stamp.hist_len) > hist
 
-static func _keep_ledger(st: Variant, total: int, hist: int) -> bool:
-	return st is Dictionary and not _future(st, total, hist)
+static func _keep_ledger(st: Variant, total: int, hist: int, location: String = "") -> bool:
+	return st is Dictionary and not _future(st, total, hist, location)
 
 ## v1.4-r3：signature 连续落空（CK3 保底）状态，随记录一起落盘，trim() 按全局时间回退。
 static func track_b_miss_streak(s: Dictionary) -> int:
@@ -992,17 +1090,17 @@ static func smart_truncate(text: String, limit: int) -> String:
 			break
 	return (clean.left(limit) if cut < 0 else clean.left(cut + 1)) + "……"
 
-func trim(s: Dictionary, total: int, hist: int) -> void:
+func trim(s: Dictionary, total: int, hist: int, location: String = "") -> void:
 	var past: Array = []
 	var changed := false
 	var visited: Dictionary = s.get("visited_nodes", {})
 	for node: String in visited.keys():
-		if _future(visited[node], total, hist):
+		if _future(visited[node], total, hist, location):
 			visited.erase(node)
 			changed = true
 	var opening: Dictionary = s.get("opening_ticks", {})
 	for day: String in opening.keys():
-		var kept: Array = opening[day].filter(func(t: Dictionary) -> bool: return not _future(t, total, hist))
+		var kept: Array = opening[day].filter(func(t: Dictionary) -> bool: return not _future(t, total, hist, location))
 		if kept.size() != opening[day].size():
 			changed = true
 			if kept.is_empty():
@@ -1012,7 +1110,7 @@ func trim(s: Dictionary, total: int, hist: int) -> void:
 	var restore_miss: Variant = null
 	var restore_key: Array = [-1, -1]
 	for r: Dictionary in s.records:
-		if _future(r, total, hist):
+		if _future(r, total, hist, location):
 			changed = true
 			var prev_miss: Variant = r.get("prev_track_b_miss")
 			if prev_miss is Dictionary and _whole(prev_miss.get("streak")) and _stamp_ok(prev_miss.get("stamp")) and not _future(prev_miss.stamp, total, hist):
@@ -1023,18 +1121,18 @@ func trim(s: Dictionary, total: int, hist: int) -> void:
 			continue
 		past.append(r)
 		for k: String in ["left", "opened", "agenda_used", "rumor_used", "taste_used", "migration"]:
-			if r.has(k) and _future(r[k], total, hist):
+			if r.has(k) and _future(r[k], total, hist, location):
 				r.erase(k)
 				if k == "opened":
 					r.pending = true  # 回到到场与首次 PB 之间；本分支从未见到该访客。
 				if k == "migration":
 					r.erase("idle_turns")
 					r.erase("idle_base")
-					r.erase("idle_ticks")
+					# v1.5 PT-202：idle_ticks 是事件溯源真源，不随迁移戳回滚一起清空。
 				changed = true
-		if r.has("idle_ticks"):
-			var kept: Array = r.idle_ticks.filter(func(t: Dictionary) -> bool: return not _future(t, total, hist))
-			if kept.size() != r.idle_ticks.size():
+		if r.get("idle_ticks") is Array:
+			var kept: Array = (r.idle_ticks as Array).filter(func(t: Dictionary) -> bool: return not _future(t, total, hist, location))
+			if kept.size() != (r.idle_ticks as Array).size():
 				r.idle_ticks = kept
 				changed = true
 	# v1.4 永久账本同步 SL 回退：删除满足 _future 的时间戳，不留未来记录。
@@ -1044,7 +1142,7 @@ func trim(s: Dictionary, total: int, hist: int) -> void:
 			var arr: Variant = triggers[card_id]
 			if not arr is Array:
 				continue
-			var kept: Array = arr.filter(func(t: Variant) -> bool: return _keep_ledger(t, total, hist))
+			var kept: Array = arr.filter(func(t: Variant) -> bool: return _keep_ledger(t, total, hist, location))
 			if kept.size() != arr.size():
 				changed = true
 				if kept.is_empty():
@@ -1055,7 +1153,7 @@ func trim(s: Dictionary, total: int, hist: int) -> void:
 	if consumed is Dictionary:
 		for hook_id: String in consumed.keys():
 			var stamp: Variant = consumed[hook_id]
-			if stamp is Dictionary and _future(stamp, total, hist):
+			if stamp is Dictionary and _future(stamp, total, hist, location):
 				consumed.erase(hook_id)
 				changed = true
 	# v1.4-r3 CK3 空签保底状态随 SL 回退：仅在本条连空戳之前读档才清零连击。
@@ -1071,7 +1169,7 @@ func trim(s: Dictionary, total: int, hist: int) -> void:
 		changed = true
 	if changed:
 		s.records = past
-		_rebuild(s)
+		_rebuild(s, options)
 		log_line("trim_future")
 		dirty = true
 
@@ -1129,7 +1227,7 @@ func void_pending(s: Dictionary, cid: String) -> bool:
 				consumed.erase(hook_id)
 		if removed.get("prev_track_b_miss") is Dictionary:
 			s["track_b_miss"] = (removed.prev_track_b_miss as Dictionary).duplicate(true)
-		_rebuild(s)
+		_rebuild(s, options)
 		dirty = true
 		return true
 	return false
@@ -1148,6 +1246,18 @@ static func today(s: Dictionary, day: int) -> int:
 			count += 1
 	return count
 
+## custom_daily_cap 的口径：当日全轨道成功触发总数（ambient / reactive / signature 一并计入）。
+static func day_total(s: Dictionary, day: int) -> int:
+	var count: int = 0
+	for r: Dictionary in s.records:
+		if int(r.day) == day:
+			count += 1
+	return count
+
+static func _ticks(r: Dictionary) -> Array:
+	var t: Variant = r.get("idle_ticks", [])
+	return t if t is Array else []
+
 ## 当天首签之前用新日基数；触发后用该记录的基数。两段各自留时间戳，撤回首签也能恢复日初进度。
 static func idle_count(s: Dictionary, day: int, total: int, frequency: String) -> int:
 	if s.get("records", []).is_empty() or int(s.records.back().day) != day:
@@ -1159,16 +1269,17 @@ static func idle_count(s: Dictionary, day: int, total: int, frequency: String) -
 				base = 0
 		return base + s.get("opening_ticks", {}).get(str(day), []).size()
 	var r: Dictionary = s.records.back()
+	var ticks: int = _ticks(r).size()
 	if r.has("idle_base"):
-		return int(r.idle_base) + r.idle_ticks.size()
+		return int(r.idle_base) + ticks
 	if not r.has("next_eligible_total_mins"):
-		return r.idle_ticks.size()  # B 批的 idle_turns 是触发时的门槛，不是已走回合。
+		return ticks  # B 批的 idle_turns 是触发时的门槛，不是已走回合。
 	var span := int(r.next_eligible_total_mins) - int(r.total_mins)
 	if span <= 0:
-		return int(Rules.PACE.low[0])
-	var threshold := int(LEGACY_SPANS.get(span, Rules.pace_of(frequency)[0]))
+		return int(PACE.low.min_idle_turns)
+	var threshold := int(LEGACY_SPANS.get(span, Rules.pace_of(frequency).min_idle_turns))
 	if r.has("idle_turns"):  # B 批已折算的旧分钟档：迁移时尚欠的回合数固定。
-		return threshold - int(r.idle_turns) + r.idle_ticks.size()
+		return threshold - int(r.idle_turns) + ticks
 	return threshold - ceili(threshold * clampf(float(r.next_eligible_total_mins - total) / span, 0.0, 1.0))
 
 static func _stamp(s: Dictionary) -> Dictionary:
@@ -1182,17 +1293,19 @@ func migrate_clock(s: Dictionary, stamp: Dictionary, frequency: String) -> void:
 	if s.records.is_empty():
 		return
 	var r: Dictionary = s.records.back()
-	if r.has("idle_base") or r.has("idle_turns") or int(r.day) != stamp.day:
+	if int(r.day) != stamp.day or r.has("migration"):
 		return
-	# 只折算读档时尚未走完的部分；迁移后即使分钟不动，空闲回合也能走完。
-	r.idle_base = idle_count(s, stamp.day, stamp.total, frequency)
-	r.idle_ticks = []
+	# v1.5 PT-202：仅对仍以 next_eligible_total_mins / idle_base / idle_turns 形式存在的旧记录执行迁移并写入 migration；
+	# 使用 idle_ticks 的事件溯源记录已无需迁移，跳过写入以避免与 _valid_slot 的迁移校验冲突。
+	var legacy: bool = r.has("next_eligible_total_mins") or r.has("idle_base") or r.has("idle_turns")
+	if not legacy:
+		return
 	r.migration = _stamp(stamp)
 	dirty = true
 
 func tick_idle(s: Dictionary, stamp: Dictionary, idle: int) -> bool:
 	# 达到最长门槛后，空闲计数不再递增，任何档位的门控都不受影响；自定义空闲间隔可高于预设上限。
-	var cap: int = int(Rules.PACE.low[0])
+	var cap: int = int(PACE.low.min_idle_turns)
 	var ci: Variant = options.get("custom_idle_turns", 0)
 	if (ci is int or ci is float) and is_finite(float(ci)) and int(ci) > cap:
 		cap = int(ci)
@@ -1205,7 +1318,10 @@ func tick_idle(s: Dictionary, stamp: Dictionary, idle: int) -> bool:
 		var days: Dictionary = s.get_or_add("opening_ticks", {})
 		ticks = days.get_or_add(str(stamp.day), [])
 	else:
-		ticks = s.records.back().idle_ticks
+		var tick_v: Variant = s.records.back().get("idle_ticks")
+		ticks = tick_v if tick_v is Array else []
+		if not tick_v is Array:
+			s.records.back()["idle_ticks"] = ticks
 	# v1.4 P0：满额不再增加条数，但改为滚动替换最旧一条，保留近期地点滑窗；
 	# 否则离开原地后 _signature_residence_locked() 永远统计不到 away >= revisit_away_turns。
 	var backup: Array = ticks.duplicate() if full else []
@@ -1294,7 +1410,7 @@ func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, idle: int, sourc
 		cooldown = int(cooldown_v)
 	var rec := {"total_mins": stamp.total, "hist_len": stamp.hist, "day": stamp.day,
 		"card": card_id, "cid": cid, "track": track, "location": location,
-		"idle_base": Rules.idle_next(idle, "triggered"), "idle_ticks": [],
+		"idle_ticks": [],
 		"card_until": int(stamp.total) + cooldown}
 	if not hook_id.is_empty():
 		rec["hook_id"] = hook_id
@@ -1337,7 +1453,7 @@ func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, idle: int, sourc
 		if old_miss is Dictionary:
 			rec["prev_track_b_miss"] = old_miss
 		s.erase("track_b_miss")
-	_rebuild(s)
+	_rebuild(s, options)
 	if flush():
 		return true
 	s.records.pop_back()
@@ -1354,7 +1470,7 @@ func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, idle: int, sourc
 			consumed.erase(hook_id)
 	if had_miss:
 		s["track_b_miss"] = old_miss
-	_rebuild(s)
+	_rebuild(s, options)
 	return false
 
 ## v1.4 外部信箱只读解析：缺文件/JSON 损坏/schema_version != 1/结构非法一律静默跳过（返回空数组），绝不崩溃。

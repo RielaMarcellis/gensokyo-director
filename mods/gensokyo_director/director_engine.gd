@@ -31,7 +31,7 @@ const Store = preload("res://mods/gensokyo_director/store.gd")
 const VERSION := "1.2-ux"
 ## 节奏/权重/提示参数唯一真源在 store.gd；这里只保留只读引用，严禁再写死副本。
 ## [退场后有效空闲回合, 每日上限]。空闲回合计数规则见 idle_next()。
-const PACE := Store.PACE
+## 真实五元组单一真源在 Store.PACE；此处不再保留空的兼容桩，避免调用方拿到空字典抛运行期索引错误。
 ## v1.2 UX：频率档位的外门系数（乘在 P_roll 上后钳到 1）。未知档位或旧调用方不传频率时按 1.0。
 ## medium = 1.0 是校准锚点（v1.1 的五场景单抽率、medium 日均 / 首次 / 二次回合全部按它标定，不动）；
 ## high 1.25：「理想化校准 high 日均 ≤ 2.95、退场→下一位 6~8 回合」两条既有硬指标下留 0.02 余量的取值（1.35 时日均 2.955 越线）。
@@ -72,19 +72,64 @@ static func seed_for(s: Dictionary) -> int:
 # 全局节奏：退场后有效空闲回合计数（替代 v1.0 的分钟冷却）
 # ---------------------------------------------------------------------------
 
-static func pace_of(frequency: String) -> Array:
-	return PACE.get(frequency, PACE.medium)
+static func pace_of(frequency: String) -> Dictionary:
+	return Store.PACE.get(frequency, Store.PACE.medium)
+
+## 双轴节拍：只控制有效空闲回合门槛，不再有每日硬上限。
+static func pace_config(frequency: String, options: Dictionary = {}) -> Dictionary:
+	var d: Dictionary = Store.PACE.get(frequency, Store.PACE.medium).duplicate(true)
+	var raw: Variant = options.get("pace_presets")
+	if raw is Dictionary and (raw as Dictionary).get(frequency) is Dictionary:
+		var row: Dictionary = (raw as Dictionary)[frequency]
+		for key: String in d:
+			var v: Variant = row.get(key)
+			if _num(v) and float(v) >= 0.0:
+				d[key] = float(v) if d[key] is float else int(v)
+	return d
+
+static func rhythm_config(options: Dictionary = {}) -> Dictionary:
+	var d: Dictionary = Store.RHYTHM.duplicate(true)
+	var raw: Variant = options.get("rhythm")
+	if raw is Dictionary:
+		for key: String in ["relax_threshold", "relax_ambient_mult", "reactive_relax_mult", "nothing_boost_cap"]:
+			var v: Variant = raw.get(key)
+			if _num(v) and float(v) >= 0.0:
+				d[key] = float(v)
+		var inc: Variant = raw.get("tension_inc")
+		if inc is Dictionary:
+			for track: String in d.tension_inc:
+				var v: Variant = inc.get(track)
+				if _num(v) and float(v) >= 0.0:
+					d.tension_inc[track] = float(v)
+		var urg: Variant = raw.get("urgency")
+		if urg is Dictionary:
+			for key: String in d.urgency:
+				var v: Variant = urg.get(key)
+				if _num(v) and float(v) >= 0.0:
+					d.urgency[key] = float(v)
+	return d
+
+static func private_relations(options: Dictionary = {}) -> Dictionary:
+	var d: Dictionary = Store.PRIVATE_RELATIONS.duplicate(true)
+	var raw: Variant = options.get("private_relations")
+	if raw is Dictionary:
+		for key: String in d:
+			var v: Variant = raw.get(key)
+			if _num(v) and float(v) >= 0.0:
+				d[key] = float(v)
+	return d
 
 ## idle_turns：自上一位导演访客告辞结算（或无访客的场外动静结算 / 跨天）之后累计的有效空闲回合。
 static func pace_block(idle_turns: int, today: int, frequency: String) -> String:
 	var pace := pace_of(frequency)
-	if idle_turns < int(pace[0]):
+	if idle_turns < int(pace.get("min_idle_turns", 0)):
 		return "cooldown"
-	return "daily_limit" if today >= int(pace[1]) else ""
+	return ""
 
 ## 面板只读显示：全局剩余空闲回合。
 static func idle_left(idle_turns: int, frequency: String) -> int:
-	return maxi(0, int(pace_of(frequency)[0]) - idle_turns)
+	var pace := pace_of(frequency)
+	return maxi(0, int(pace.get("min_idle_turns", 0)) - idle_turns)
 
 # ---------------------------------------------------------------------------
 # v1.4 统一节奏配置（数值真源在 store.gd OPTION_DEFAULTS；纯引擎调用缺键时回退 SPEC 初始值）
@@ -94,6 +139,7 @@ static func _reactive_cfg(options: Dictionary) -> Dictionary:
 	var d: Dictionary = Store.OPTION_DEFAULTS.reactive.duplicate(true)
 	var raw: Variant = options.get("reactive")
 	if raw is Dictionary:
+		# v1.5：reactive.daily_cap 已废除；老配置键平滑忽略，不再产生日限。
 		for k: String in d:
 			var v: Variant = raw.get(k)
 			if _num(v) and float(v) == floor(float(v)) and float(v) >= 0.0:
@@ -112,7 +158,7 @@ static func _track_b_cfg(options: Dictionary) -> Dictionary:
 			var v: Variant = raw.get(k)
 			if _num(v) and float(v) >= 0.0:
 				d[k] = float(v)
-		for k: String in ["rest_mult", "pity_div"]:
+		for k: String in ["rest_mult"]:
 			var v: Variant = raw.get(k)
 			if _num(v) and float(v) >= 1.0:
 				d[k] = float(v)
@@ -130,11 +176,12 @@ static func _track_b_cfg(options: Dictionary) -> Dictionary:
 					d.cadence_cooldown_mins[tier] = int(v)
 	return d
 
-## 展开自定义节奏：custom_daily_cap（-1 不限次，>0 覆盖；0 按预设模板）；custom_idle_turns（>0 覆盖；0 按模板）。
+## 展开自定义节奏：custom_daily_cap（默认 0 无限制；>0 对全轨道当日总数生效；-1 亦为无限制）；
+## custom_idle_turns（>0 覆盖五元组里的 min_idle_turns）。
 static func pace_limits(frequency: String, options: Dictionary = {}) -> Dictionary:
-	var pace := pace_of(frequency)
-	var idle_req: int = int(pace[0])
-	var cap: int = int(pace[1])
+	var pace := pace_config(frequency, options)
+	var idle_req: int = int(pace.get("min_idle_turns", 0))
+	var cap: int = 0
 	var ci: Variant = options.get("custom_idle_turns", 0)
 	if _num(ci) and float(ci) == floor(float(ci)) and int(ci) > 0:
 		idle_req = int(ci)
@@ -151,7 +198,7 @@ static func pace_block_cfg(idle_turns: int, today: int, frequency: String, optio
 	var lim := pace_limits(frequency, options)
 	if idle_turns < int(lim.idle):
 		return "cooldown"
-	if int(lim.cap) >= 0 and today >= int(lim.cap):
+	if int(lim.cap) > 0 and today >= int(lim.cap):
 		return "daily_limit"
 	return ""
 
@@ -174,6 +221,115 @@ static func idle_next(idle_turns: int, kind: String) -> int:
 		"new_day":
 			return NEW_DAY_IDLE
 	return idle_turns
+
+# ---------------------------------------------------------------------------
+# v1.5 Wave 2B 双轴节奏：时间轴指数衰减张力 × 有效回合轴保底
+# ---------------------------------------------------------------------------
+
+## 纯函数：按 (total_mins, hist_len) 顺序从 s.records 确定性折叠重算张力与上次成功戳。
+## 冷却 / 空闲 / 连空由 records / idle_ticks / track_b_miss 在 Store 侧同步恢复。
+static func rebuild_rhythm(s: Dictionary, options: Dictionary = {}) -> void:
+	var records: Array = _list(s.get("records")).duplicate()
+	records.sort_custom(func(a: Variant, b: Variant) -> bool:
+		var ad: Dictionary = _dict(a)
+		var bd: Dictionary = _dict(b)
+		var at: int = int(ad.get("total_mins", 0))
+		var bt: int = int(bd.get("total_mins", 0))
+		return at < bt or (at == bt and int(ad.get("hist_len", 0)) < int(bd.get("hist_len", 0))))
+	var cfg := pace_config(_s(options.get("frequency")), options)
+	var rh := rhythm_config(options)
+	var tau: float = maxf(float(cfg.get("tau_mins", 240.0)), 1.0)
+	var tension := 0.0
+	var prev_total := -1
+	var prev_hist := -1
+	var last_track := ""
+	for rv: Variant in records:
+		var r: Dictionary = _dict(rv)
+		var total: int = int(r.get("total_mins", 0))
+		var hist: int = int(r.get("hist_len", 0))
+		if prev_total >= 0 and total > prev_total:
+			tension *= exp(-float(total - prev_total) / tau)
+		var track := _s(r.get("track"))
+		if track.is_empty():
+			track = "ambient"
+		var inc: Variant = _dict(rh.get("tension_inc")).get(track, 1.0)
+		tension += float(inc) if _num(inc) else 0.0
+		prev_total = total
+		prev_hist = hist
+		last_track = track
+	s["tension"] = maxf(tension, 0.0)
+	s["tension_stamp"] = {"total_mins": prev_total, "hist_len": prev_hist}
+	s["last_success_total"] = prev_total
+	s["last_success_hist"] = prev_hist
+	s["last_success_track"] = last_track
+	var miss: Variant = s.get("track_b_miss")
+	if not (miss is Dictionary and _num((miss as Dictionary).get("streak"))):
+		s["track_b_miss"] = {"streak": 0, "stamp": {}}
+
+## 当前时刻张力：只按时间轴指数衰减，跨夜睡眠跳时同样只衰减，不制造保底连击。
+static func tension_at(s: Dictionary, b: Dictionary, total: int, options: Dictionary = {}) -> float:
+	var cfg := pace_config(_s(s.get("frequency")), options)
+	var tau: float = maxf(float(cfg.get("tau_mins", 240.0)), 1.0)
+	var stamp: Dictionary = _dict(b.get("tension_stamp"))
+	var base_total: Variant = stamp.get("total_mins", -1)
+	if not _num(base_total) or int(base_total) < 0:
+		return 0.0
+	var base: float = float(b.get("tension", 0.0)) if _num(b.get("tension", 0.0)) else 0.0
+	return maxf(0.0, base * exp(-float(maxi(0, total - int(base_total))) / tau))
+
+## Relax 判定与空签放大倍率。
+static func pace_state(s: Dictionary, b: Dictionary, options: Dictionary = {}) -> Dictionary:
+	var cfg := pace_config(_s(s.get("frequency")), options)
+	var rh := rhythm_config(options)
+	var total: int = int(s.get("total", 0)) if _num(s.get("total", 0)) else 0
+	var tension := tension_at(s, b, total, options)
+	var last: Variant = b.get("last_success_total", -1)
+	var since: int = 1 << 30 if not _num(last) or int(last) < 0 else total - int(last)
+	var threshold: float = maxf(float(rh.get("relax_threshold", 2.5)), 0.001)
+	var relax: bool = tension >= threshold or (since < int(cfg.get("relax_min_mins", 0)))
+	var ratio: float = clampf(tension / threshold, 0.0, 1.0)
+	var boost_cap: float = maxf(float(rh.get("nothing_boost_cap", 3.0)), 1.0)
+	var boost: float = clampf(1.0 + float(cfg.get("nothing_scale", 0.0)) * ratio, 1.0, boost_cap)
+	return {"tension": tension, "relax": relax, "since_success": since, "w_nothing_mult": boost}
+
+## PT-104 紧急度：到期日越近权重越高；d_rem <= 0 触发临期旁路。
+static func urgency_for(hook: Dictionary, day: int, options: Dictionary = {}) -> Dictionary:
+	var rh := rhythm_config(options)
+	var urg: Dictionary = _dict(rh.get("urgency"))
+	var expires: Variant = hook.get("expires_day", hook.get("due_day"))
+	if _num(expires):
+		var d_rem: int = int(expires) - day
+		var mult: float = float(urg.get("due", 2.5))
+		if d_rem == 1:
+			mult = float(urg.get("d1", 1.8))
+		elif d_rem == 2:
+			mult = float(urg.get("d2", 1.45))
+		elif d_rem >= 3:
+			mult = float(urg.get("d3", 1.25))
+		return {"mult": mult, "d_rem": d_rem, "bypass": d_rem <= 0}
+	var source := _s(hook.get("source"))
+	var undated: float = 1.0
+	if source == "memory" or source == "native":
+		undated = float(urg.get("undated", 1.5))
+	return {"mult": undated, "d_rem": 1 << 30, "bypass": false}
+
+## PT-105：other_private 场景按房主关系分档。
+static func private_owner_mult(relation: String, affection: float, options: Dictionary = {}) -> float:
+	var cfg := private_relations(options)
+	match relation:
+		"owner":
+			return float(cfg.get("owner", 1.0))
+		"lover", "circle":
+			return float(cfg.get("companion_close", 0.85))
+		"known":
+			return float(cfg.get("companion_close", 0.85)) if affection >= float(cfg.get("high_affection", 30.0)) else float(cfg.get("acquaintance", 0.60))
+	return float(cfg.get("stranger", 0.25))
+
+static func scene_relation_mult(scene: String, relation: String, affection: float, options: Dictionary = {}) -> float:
+	if scene == "other_private":
+		return private_owner_mult(relation, affection, options)
+	var mults: Dictionary = SCENES.get(scene, SCENES.public)
+	return float(mults.get(relation, 1.0))
 
 # ---------------------------------------------------------------------------
 # v1.0 已验证内核（未改动）
@@ -218,6 +374,27 @@ static func _bounded(text: String, id: String) -> bool:
 		pos = text.find(id, end)
 	return false
 
+## v1.5 约定文本与记忆钩子 ID 的统一口径（_promise_entries / _expired_hooks / hook_bonuses 共用）。
+## 归一化：小写、Tab→空格、折叠连续空格、剥离完成标记、去首尾括号与首尾空白。
+const HOOK_DONE_MARKS: Array = ["[x]", "✅", "【完成】", "[完成]", "已完成", "已办结",
+	"已履行", "已兑现", "已解决", "已取消", "已结束"]
+
+static func normalize_promise_text(raw: Variant) -> Dictionary:
+	var text: String = _s(raw).strip_edges().to_lower().replace("\t", " ")
+	while text.contains("  "):
+		text = text.replace("  ", " ")
+	var done := false
+	for mark: String in HOOK_DONE_MARKS:
+		if mark in text:
+			done = true
+			text = text.replace(mark, "")
+	text = text.strip_edges().lstrip("【】[]（）():： ").rstrip("【】[]（）() ")
+	return {"text": text, "done": done}
+
+## 记忆钩子 ID：归一化文本 + 归属角色 md5 前 24 位（保证 _promise_entries 与过期催办同源同 ID）。
+static func memory_hook_id(normalized_text: String, cid: String) -> String:
+	return "memory_" + (normalized_text + "|" + cid).md5_text().left(24)
+
 static func hook_bonuses(hooks: Variant, people: Dictionary, window: int = -1) -> Dictionary:
 	var scores := {}
 	if not hooks is Array or hooks.is_empty():
@@ -228,15 +405,9 @@ static func hook_bonuses(hooks: Variant, people: Dictionary, window: int = -1) -
 	for raw: Variant in hooks.slice(maxi(0, hooks.size() - span)):
 		if not raw is String:
 			continue
-		var text: String = raw.strip_edges().to_lower().replace("\t", " ")
-		while text.contains("  "):
-			text = text.replace("  ", " ")
-		var done := false
-		for mark: String in ["[x]", "✅", "【完成】", "[完成]", "已完成", "已办结", "已履行", "已兑现", "已解决", "已取消", "已结束"]:
-			if mark in text:
-				done = true
-				text = text.replace(mark, "")
-		text = text.strip_edges().lstrip("【】[]（）():： ").rstrip("【】[]（）() ")
+		var normalized: Dictionary = normalize_promise_text(raw)
+		var text: String = str(normalized.text)
+		var done: bool = bool(normalized.done)
 		if done:
 			closed[text] = true
 		elif not text.is_empty():
@@ -357,7 +528,9 @@ static func bath_genders(s: Dictionary) -> Array:
 static func node_profile(s: Dictionary, node_id: String) -> Dictionary:
 	var rows := _dict(s.get("nodes"))
 	var raw := _dict(rows.get(node_id))
-	var out := {"access": "open", "max_tier": 5}
+	# 未知第三方节点按 CATALOG_DEFAULT_OPEN 兜底；已知节点保留旧档案缺省，避免把未声明的
+	# local_mult / traveler_cap 强行写成 1.0 / 0.25，破坏 immersion 的常规回退。
+	var out: Dictionary = ({"access": "open", "max_tier": 5} if rows.has(node_id) else Store.CATALOG_DEFAULT_OPEN.duplicate(true))
 	if _s(raw.get("access")) in ["open", "secluded"]:
 		out.access = _s(raw.get("access"))
 	if _num(raw.get("max_tier")):
@@ -617,20 +790,13 @@ static func _promise_entries(hooks: Variant, people: Dictionary, window: int = -
 	for raw: Variant in hooks.slice(maxi(0, hooks.size() - span)):
 		if not raw is String:
 			continue
-		var original: String = str(raw).strip_edges()
-		var text: String = original.to_lower().replace("\t", " ")
-		while text.contains("  "):
-			text = text.replace("  ", " ")
-		var done := false
-		for mark: String in ["[x]", "✅", "【完成】", "[完成]", "已完成", "已办结", "已履行", "已兑现", "已解决", "已取消", "已结束"]:
-			if mark in text:
-				done = true
-				text = text.replace(mark, "")
-		text = text.strip_edges().lstrip("【】[]（）():： ").rstrip("【】[]（）() ")
+		var normalized: Dictionary = normalize_promise_text(raw)
+		var text: String = str(normalized.text)
+		var done: bool = bool(normalized.done)
 		if done:
 			closed[text] = true
 		elif not text.is_empty() and not unique.has(text):
-			unique[text] = original
+			unique[text] = str(raw).strip_edges()
 	for item: String in unique:
 		if closed.has(item):
 			continue
@@ -655,7 +821,7 @@ static func _promise_entries(hooks: Variant, people: Dictionary, window: int = -
 				hits[owner] = true
 		for cid: String in hits:
 			var summary: String = Store.smart_truncate(str(unique[item]), Store.PROMPT_LIMITS.hook_max)
-			out.append({"hook_id": "memory_" + (item + "|" + cid).md5_text().left(24), "char_id": cid,
+			out.append({"hook_id": memory_hook_id(item, cid), "char_id": cid,
 				"types": ["memory_hook", "promise"], "summary": summary, "source": "memory", "is_promise": true})
 	return out
 
@@ -696,8 +862,72 @@ static func hook_bus(s: Dictionary, b: Dictionary, options: Dictionary = {}) -> 
 			continue
 		var summary := _s(h.get("summary"))
 		out.append({"hook_id": hook_id, "char_id": char_id, "types": [kind], "summary": summary,
-			"source": "external", "is_promise": kind == "untracked_promise"})
+			"source": "external", "is_promise": kind == "untracked_promise",
+			"expires_day": int(h.expires_day), "source_day": int(h.source_day)})
+	# v1.5 Wave 2B #4：world_signals 双轨过期催办并入同一只读总线；同 hook_id 合并到期元数据而非跳过。
+	var seen_idx := {}
+	for i: int in out.size():
+		var hid := _s(_dict(out[i]).get("hook_id"))
+		if not hid.is_empty() and not seen_idx.has(hid):
+			seen_idx[hid] = i
+	for raw: Variant in _list(s.get("expired_hooks")):
+		var e := _dict(raw)
+		var eid := _s(e.get("hook_id"))
+		if eid.is_empty() or consumed.has(eid):
+			continue
+		if not Content.identifier(_s(e.get("char_id"))):
+			continue
+		var etypes := _list(e.get("types"))
+		if etypes.is_empty():
+			continue
+		var exp_day: int = int(e.get("expires_day", 0)) if _num(e.get("expires_day")) else 0
+		var ov_days: int = int(e.get("overdue_days", 0)) if _num(e.get("overdue_days")) else 0
+		if seen_idx.has(eid):
+			var idx: int = int(seen_idx[eid])
+			var existing := _dict(out[idx]).duplicate(true)
+			var merged_types: Array = _list(existing.get("types")).duplicate()
+			for t: Variant in etypes:
+				if t not in merged_types:
+					merged_types.append(t)
+			existing["types"] = merged_types
+			if exp_day > 0:
+				existing["expires_day"] = exp_day
+			if ov_days > 0:
+				existing["overdue_days"] = ov_days
+			existing["is_promise"] = existing.get("is_promise", false) == true or e.get("is_promise", true) == true
+			out[idx] = existing
+			continue
+		seen_idx[eid] = out.size()
+		out.append({"hook_id": eid, "char_id": _s(e.get("char_id")), "types": etypes, "summary": _s(e.get("summary")),
+			"source": _s(e.get("source")), "is_promise": e.get("is_promise", true) == true,
+			"expires_day": exp_day,
+			"overdue_days": ov_days})
 	return out
+
+## 从钩子正文反推唯一归属角色；同句多人或重名返回空（保守不催办）。
+static func hook_owner(text: String, people: Dictionary) -> String:
+	var owner := ""
+	for split_mark: String in ["。", "！", "？", "；", ".", "!", "?", ";"]:
+		text = text.replace(split_mark, "\n")
+	for sentence: String in text.split("\n", false):
+		var hit := ""
+		for key: Variant in people:
+			var cid := _s(key)
+			if cid.is_empty():
+				continue
+			var full := _s(_dict(people[key]).get("name")).to_lower()
+			var low := sentence.to_lower()
+			if not ((full.length() >= 2 and full != cid.to_lower() and full in low) or _bounded(low, cid.to_lower())):
+				continue
+			if not hit.is_empty():
+				hit = ""
+				break
+			hit = cid
+		if not hit.is_empty():
+			if not owner.is_empty() and owner != hit:
+				return ""
+			owner = hit
+	return owner
 
 static func _hook_matches(card: Dictionary, hook: Dictionary, p: Dictionary) -> bool:
 	var cond: Dictionary = _dict(card.get("when"))
@@ -827,7 +1057,7 @@ static func _count_skip(skipped_out: Variant, why: String) -> void:
 
 static func _layer_row(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary, bus: Array,
 		pool_options: Dictionary, base_w: float, bypass_affection: bool, cooldown_mins: int, bypass_grudge: bool = false,
-		skipped_out: Variant = null, reactive: bool = false) -> Dictionary:
+		skipped_out: Variant = null, reactive: bool = false, game_options: Dictionary = {}) -> Dictionary:
 	var why := _blocked(s, b, card, cid, p, bath_genders(s), bus, bypass_grudge, reactive)
 	if not why.is_empty():
 		_count_skip(skipped_out, why)
@@ -924,9 +1154,10 @@ static func _layer_row(s: Dictionary, b: Dictionary, card: Dictionary, cid: Stri
 	var circle := owner_circle(s, scene)
 	var rel := relation_of(cid, p, owner, circle)
 	var co := _co_present_info(s, card)
+	var scene_mult := scene_relation_mult(scene, rel, a, game_options)
 	var row := {"card": card, "cid": cid, "name": p.get("name", ""), "group": group, "tone": relation,
 		"negative": a < 0, "f": ff, "hooks": hooks_score, "k": k, "recovery": recover, "decay": decay,
-		"roam": roaming, "relation": rel, "scene_mult": float(mults[rel]),
+		"roam": roaming, "relation": rel, "scene_mult": scene_mult,
 		"presence": presence, "char_tier": tier, "night_blocked": night, "traveler_mult": traveler_mult,
 		"remote": far.remote, "explore": far.mult, "cluster": far.cluster, "world_mult": wm,
 		"budget": stay_budget(card.base_turns, p.get("trait_mult", 1.0), relation), "weight": w,
@@ -936,20 +1167,10 @@ static func _layer_row(s: Dictionary, b: Dictionary, card: Dictionary, cid: Stri
 	return row
 
 static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, options: Dictionary, bus: Array = [], skipped_out: Variant = null) -> Array:
-	var cfg := _reactive_cfg(options)
-	var cap: int = int(cfg.get("daily_cap", 1))
-	if cap <= 0:
-		_count_skip(skipped_out, "reactive_cap")
-		return []
 	var day: int = int(s.get("day", 0)) if _num(s.get("day", 0)) else 0
-	var used := 0
-	for rv: Variant in _list(b.get("records")):
-		var r := _dict(rv)
-		if _s(r.get("track")) == "reactive" and int(r.get("day", -1)) == day:
-			used += 1
-	if used >= cap:
-		_count_skip(skipped_out, "reactive_cap")
-		return []
+	var pace := pace_state(s, b, options)
+	var rh := rhythm_config(options)
+	var reactive_relax: float = float(rh.get("reactive_relax_mult", 1.0)) if pace.relax else 1.0
 	var hooks: Array = bus if not bus.is_empty() else hook_bus(s, b, options)
 	if hooks.is_empty():
 		return []
@@ -996,7 +1217,7 @@ static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, opti
 				_count_skip(skipped_out, "hook_mismatch")
 				continue
 			var allow_grudge: bool = "grudge" in _list(hook.get("types"))
-			var row := _layer_row(s, b, card, hcid, p, hooks, pool_options, base_w, true, cd, allow_grudge, skipped_out, true)
+			var row := _layer_row(s, b, card, hcid, p, hooks, pool_options, base_w, true, cd, allow_grudge, skipped_out, true, options)
 			if row.is_empty():
 				continue
 			row["track"] = "reactive"
@@ -1005,6 +1226,15 @@ static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, opti
 			row["hook_source"] = _s(hook.get("source"))
 			row["hook_types"] = _list(hook.get("types"))
 			row["hook"] = hook
+			var urgency := urgency_for(hook, day, options)
+			# v1.5 PT-104：临期旁路须满足「距上次成功 >= 1 回合」硬门槛；否则降为普通加权项。
+			var due_bypass: bool = bool(urgency.get("bypass", false)) and int(pace.get("since_success", 0)) >= 1
+			var mult: float = float(urgency.get("mult", 1.0))
+			if not due_bypass and reactive_relax < 1.0:
+				mult *= reactive_relax
+			row["urgency"] = mult
+			row["due_bypass"] = due_bypass
+			row.weight = float(row.get("weight", 0.0)) * mult
 			rows.append(row)
 	return rows
 
@@ -1040,7 +1270,7 @@ static func signature_rows(s: Dictionary, b: Dictionary, events: Dictionary, opt
 		var cadence := _s(card.get("cadence_tier"))
 		var cc: Variant = _dict(cfg.get("cadence_cooldown_mins")).get(cadence, 0)
 		var cd: int = int(cc) if _num(cc) else 0
-		var row := _layer_row(s, b, card, cid, p, bus, pool_options, base_w, false, cd, false, skipped_out)
+		var row := _layer_row(s, b, card, cid, p, bus, pool_options, base_w, false, cd, false, skipped_out, false, options)
 		if row.is_empty():
 			continue
 		row["track"] = "signature"
@@ -1126,15 +1356,21 @@ static func plan_turn(s: Dictionary, b: Dictionary, events: Dictionary, options:
 	var records: Array = _list(b.get("records"))
 	var just_hit: bool = streak == 0 and not records.is_empty() and _s(_dict(records.back()).get("track")) == "signature"
 	var w0: float = float(tb.get("nothing_weight", 120.0))
+	var pace := pace_config(_s(s.get("frequency")), options)
+	var pity: float = maxf(float(pace.get("pity_div", 1.35)), 1.0001)
+	var pstate := pace_state(s, b, options)
 	var w_nothing: float = w0 * float(tb.get("rest_mult", 2.0)) if just_hit else maxf(
-		float(tb.get("nothing_weight_floor", 10.0)), w0 / pow(maxf(float(tb.get("pity_div", 1.35)), 1.0001), float(streak)))
+		float(tb.get("nothing_weight_floor", 10.0)), w0 / pow(pity, float(streak)))
+	w_nothing *= float(pstate.get("w_nothing_mult", 1.0))
 	var rows: Array = sig_rows.duplicate()
 	rows.append({"card": {"id": "nothing"}, "cid": "", "hook_id": "", "weight": w_nothing, "nothing": true})
 	var picked := _weighted_pick(rows, s, "track_b_draw")
 	if picked.is_empty() or picked.get("nothing", false) == true:
 		b["track_b_miss"] = {"streak": streak + 1, "stamp": _miss_stamp(s)}
-		return {"layer": "ambient", "miss_streak": streak + 1, "w_nothing": w_nothing, "reactive_cap_reached": react_cap_reached, "skipped": layer_skipped, "layer_skipped": layer_skipped}
-	return {"layer": "signature", "pick": picked, "rows": sig_rows, "w_nothing": w_nothing, "skipped": sig_skipped, "layer_skipped": layer_skipped, "reactive_cap_reached": react_cap_reached}
+		return {"layer": "ambient", "miss_streak": streak + 1, "w_nothing": w_nothing, "reactive_cap_reached": react_cap_reached, "skipped": layer_skipped, "layer_skipped": layer_skipped,
+			"relax": pstate.relax, "tension": pstate.tension}
+	return {"layer": "signature", "pick": picked, "rows": sig_rows, "w_nothing": w_nothing, "skipped": sig_skipped, "layer_skipped": layer_skipped, "reactive_cap_reached": react_cap_reached,
+		"relax": pstate.relax, "tension": pstate.tension}
 
 static func _miss_stamp(s: Dictionary) -> Dictionary:
 	return {"total_mins": int(s.get("total", 0)) if _num(s.get("total", 0)) else 0,
@@ -1392,6 +1628,10 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 	var options: Dictionary = events.pool
 	var scene := scene_of(s)
 	var mults: Dictionary = SCENES[scene]
+	var game_options := _dict(s.get("options"))
+	var rh := rhythm_config(game_options)
+	var pstate := pace_state(s, b, game_options)
+	var ambient_scale: float = float(rh.get("relax_ambient_mult", 1.0)) if pstate.relax else 1.0
 	var roam := _dict(s.get("roaming_here"))
 	var circle := owner_circle(s, scene)
 	var owner := _s(s.get("room_owner_id")) if scene == "other_private" else ""
@@ -1494,6 +1734,7 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 			w *= float(far.mult) * traveler_mult * local_mult
 			var wm := world_mult(card, cid, world)
 			w *= wm * taste_suppress(card, a, world)
+			w *= ambient_scale
 			if w <= 0.0:
 				_skip(skipped, "zero_weight")
 				continue
@@ -1501,7 +1742,7 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 			var rel := relation_of(cid, p, owner, circle)
 			var row := {"card": card, "cid": cid, "name": p.get("name", ""), "group": group, "tone": relation,
 				"negative": a < 0, "f": f, "hooks": hooks.get(cid, 0), "k": k, "recovery": recover, "decay": decay,
-				"roam": roaming, "relation": rel, "scene_mult": float(mults[rel]),
+				"roam": roaming, "relation": rel, "scene_mult": scene_relation_mult(scene, rel, a, game_options),
 				"presence": presence, "char_tier": tier, "night_blocked": night, "traveler_mult": traveler_mult,
 				"remote": far.remote, "explore": far.mult, "cluster": far.cluster, "world_mult": wm,
 				"budget": stay_budget(card.base_turns, p.get("trait_mult", 1.0), relation), "weight": w}
@@ -1602,6 +1843,7 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 	return {"rows": rows, "known": known, "strangers": strangers, "scale": scale, "active": active,
 		"offstage": offstage, "scene": scene, "quiet": mults.quiet, "early_bonus": bonus, "gate_mult": gate, "p_roll": p_roll, "floor": floor_w,
 		"remote_weight": remote_w * remote_scale, "remote_scale": remote_scale,
+		"relax": pstate.relax, "tension": pstate.tension, "ambient_scale": ambient_scale,
 		"idle": floor_w, "idle_only": p_roll <= 0.0, "total": active + floor_w, "skipped": skipped}
 
 ## CK3 外门：独立子流，不消耗池内抽签的随机数。

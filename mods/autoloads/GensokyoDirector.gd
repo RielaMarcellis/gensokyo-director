@@ -11,6 +11,7 @@ const Rules = preload("res://mods/gensokyo_director/director_engine.gd")
 const Content = preload("res://mods/gensokyo_director/director_content.gd")
 const DirectorUI = preload("res://mods/gensokyo_director/director_ui.gd")
 const TasteBridge = preload("res://mods/gensokyo_director/taste_bridge.gd")
+const WorldSignals = preload("res://mods/gensokyo_director/world_signals.gd")
 const OPT_META: Array[Dictionary] = [
 	{"key": "enabled", "title": "启用导演", "desc": "关闭后不介入回合。", "default": true},
 	{"key": "frequency", "title": "来访频率", "desc": "控制游戏内冷却与每日上限。", "default": "medium", "values": ["low", "medium", "high"]},
@@ -185,7 +186,7 @@ func set_director_enabled(value: bool) -> bool:
 	return _set_ui_option("enabled", value)
 
 func set_frequency(preset: String) -> bool:
-	return Rules.PACE.has(preset) and _set_ui_option("frequency", preset)
+	return Store.PACE.has(preset) and _set_ui_option("frequency", preset)
 
 func _set_ui_option(key: String, value: Variant) -> bool:
 	if not _framework_enabled():
@@ -207,6 +208,9 @@ func _save_option(key: String, value: Variant) -> bool:
 	return true
 
 func _presence_tables() -> Dictionary:
+	# 脱离场景树（如纯函数离线测试）时无宿主节点可读，直接返回空表，避免绝对路径取节点报错。
+	if not is_inside_tree():
+		return {}
 	var tables := {}
 	for side: String in ["sm", "gs"]:
 		var host := get_node_or_null("/root/ScheduleManager" if side == "sm" else "/root/GameState")
@@ -320,7 +324,7 @@ func _adopt_loaded(s: Dictionary, previous_tables: Dictionary, notify: bool) -> 
 	var prior := _director_visitors.keys()
 	for cid: String in prior:
 		_erase_owned(cid)
-	_store.trim(bucket, s.total, s.hist)
+	_store.trim(bucket, s.total, s.hist, s.location)
 	_store.migrate_clock(bucket, s, _store.options.get("frequency", "medium"))
 	_director_visitors = bucket.visitors
 	bucket.stays = {}
@@ -465,8 +469,12 @@ func _observe(s: Dictionary, move_signal: bool = false) -> String:
 		return "R1 not_created"
 	else:
 		var moved: bool = move_signal or s.location != _last.location
+		var table_swap: bool = _tables_replaced(previous_tables, _bound_tables)
+		var hist_break: bool = World.history_discontinuity(_last, s)
 		# 绝对时刻倒退一定是回档；正常换区可同时换表和重置局部历史。
-		if s.total < _last.total or (not moved and (World.history_discontinuity(_last, s) or _tables_replaced(previous_tables, _bound_tables))):
+		# v1.5 PT-202：仅在无移动信号时将「换地点且时刻未倒退」的快照变化判为读档，避免误伤正常同分钟移动。
+		var cross_loc_reload: bool = (not move_signal) and moved and s.total >= _last.total and (table_swap or hist_break)
+		if s.total < _last.total or cross_loc_reload or (not moved and (hist_break or table_swap)):
 			_departure = []
 			_offered = []
 			_adopt_loaded(s, previous_tables, true)
@@ -945,6 +953,68 @@ static func _merge_layer_skipped(trace: Dictionary, decision: Dictionary) -> voi
 	trace["skipped"] = merged
 
 ## intimate：亲密回合放行。只增加“伴侣到门外”这一种结果；没成功时不写空闲戳，开关开 / 关时非亲密回合的节奏账本完全一致。
+## v1.5 Wave 2B #4：world_signals 双轨过期催办 → 只读钩子条目（落地前不销账）。
+func _expired_hooks(s: Dictionary, ext_hooks: Array, people: Dictionary, gs_override: Variant = null) -> Array:
+	var gs: Variant = gs_override if gs_override != null else (get_node_or_null("/root/GameState") if is_inside_tree() else null)
+	var day: int = int(s.get("day", 0))
+	var ext_view: Array = []
+	for item: Variant in ext_hooks:
+		var h := item as Dictionary
+		if h == null:
+			continue
+		ext_view.append({"id": str(h.get("hook_id", "")), "due_day": int(h.get("expires_day", 0)), "text": str(h.get("summary", ""))})
+	var consumed: Dictionary = {}
+	if not _world_key.is_empty() and _store.worlds.has(_world_key):
+		var bucket: Variant = _store.worlds[_world_key]
+		if bucket is Dictionary and (bucket as Dictionary).get("consumed_hooks") is Dictionary:
+			consumed = (bucket as Dictionary).consumed_hooks
+	var scan: Dictionary = WorldSignals.scan_expired(gs, day, ext_view, consumed)
+	var out: Array = []
+	for item: Variant in scan.get("external", []):
+		var hit := item as Dictionary
+		if hit == null:
+			continue
+		var hook_id := str(hit.get("hook_id", ""))
+		var origin := {}
+		for raw: Variant in ext_hooks:
+			var row := raw as Dictionary
+			if row != null and str(row.get("hook_id", "")) == hook_id:
+				origin = row
+				break
+		if origin.is_empty():
+			continue
+		var types: Array = [str(origin.get("type", "untracked_promise"))]
+		if "promise" not in types:
+			types.append("promise")
+		types.append("expired")
+		out.append({"hook_id": hook_id, "char_id": str(origin.get("char_id", "")), "types": types,
+			"summary": str(origin.get("summary", "")), "source": "external", "is_promise": true,
+			"expires_day": int(hit.get("due_day", 0)), "overdue_days": int(hit.get("overdue_days", 0))})
+	for item: Variant in scan.get("native", []):
+		var hit := item as Dictionary
+		if hit == null:
+			continue
+		var text := str(hit.get("text", ""))
+		var owner: String = Rules.hook_owner(text, people)
+		if owner.is_empty():
+			continue
+		var normalized: Dictionary = Rules.normalize_promise_text(text)
+		if bool(normalized.get("done", false)):
+			continue
+		var key: String = str(normalized.text)
+		var memory_id: String = Rules.memory_hook_id(key, owner)
+		out.append({"hook_id": memory_id, "char_id": owner, "types": ["memory_hook", "promise", "expired"],
+			"summary": text, "source": "native", "is_promise": true,
+			"expires_day": int(hit.get("due_day", 0)), "overdue_days": int(hit.get("overdue_days", 0))})
+	return out
+
+func _restore_track_b_miss(bucket: Dictionary, previous: Variant, had: bool) -> void:
+	if had:
+		bucket["track_b_miss"] = (previous as Dictionary).duplicate(true) if previous is Dictionary else previous
+	else:
+		bucket.erase("track_b_miss")
+	_store.dirty = true
+
 func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = false) -> String:
 	var bucket: Dictionary = _store.slot(_world_key)
 	var cfg: Dictionary = _store.options
@@ -960,6 +1030,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	# M1 正式赴约保护：玩家正在未完成约定的地点与时间窗内，压制一切随机来访（不扣空闲，同红线）。
 	if world.date_window:
 		return "M1 player_date_window"
+	var gs := get_node_or_null("/root/GameState")
 	var sm := get_node_or_null("/root/ScheduleManager")
 	var snap := s.merged(social)
 	snap.departed = left
@@ -970,6 +1041,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	snap.can_arrive = not _bound_tables.is_empty() and sm != null and sm.has_method("try_sync_npc_arrival")
 	snap.intimacy_partner_only = intimate
 	snap.frequency = str(cfg.frequency)
+	snap.options = cfg
 	snap.world = world.world
 	snap.ineligible = world.ineligible
 	# v1.5 Wave 1A：真黑名单动态世界目录（拉黑 > 覆写 > 运行时动态发现默认开放）。
@@ -979,7 +1051,11 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	snap.hard_locked = _hard_locked_map(social.people.keys())
 	snap.immersion = _immersion_cfg()
 	snap.char_until = bucket.get("char_until", {})
-	snap.external_hooks = _store.external_hooks()
+	var ext_hooks: Array = _store.external_hooks()
+	snap.external_hooks = ext_hooks
+	# v1.5 Wave 2B #3 / #4：6 组原生存档信号只读适配 + 双轨过期催办并入钩子总线。
+	snap.signals = WorldSignals.collect_all(gs, sm)
+	snap.expired_hooks = _expired_hooks(s, ext_hooks, social.people)
 	var remote_ctx := _remote_context(s, world.incident)
 	snap.remote = _remote_snapshot(bucket, remote_ctx)
 	var events: Dictionary = _store.content(Content.EVENTS)
@@ -989,6 +1065,14 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	# SPEC §4.1：玩家拉黑节点整点禁用（干净空过，不消耗节奏、不记账）。
 	if snap.get("node_disabled", false) == true:
 		return "N node_disabled"
+	# v1.5：custom_daily_cap > 0 时对全轨道当日触发总数硬生效（reactive 也不得绕过）。
+	var daily_cap: int = int(cfg.get("custom_daily_cap", 0))
+	if daily_cap > 0 and Store.day_total(bucket, s.day) >= daily_cap:
+		if intimate:
+			return "R5 partner_only daily_limit"
+		return _settle_idle(bucket, s, idle, "daily_limit")
+	var miss_before: Variant = bucket.get("track_b_miss")
+	var had_miss: bool = bucket.has("track_b_miss")
 	var decision: Dictionary = Rules.plan_turn(snap, bucket, events, cfg, idle, forced, requested)
 	if decision.has("miss_streak"):
 		_store.mark_track_b_miss(bucket, int(decision.miss_streak), s)
@@ -1009,7 +1093,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	var layer_rows: Array = []
 	var pick := {}
 	if layer == "ambient":
-		var blocked := Rules.pace_block_cfg(idle, Store.today(bucket, s.day), cfg.frequency, cfg)
+		var blocked := Rules.pace_block_cfg(idle, Store.day_total(bucket, s.day), cfg.frequency, cfg)
 		if not blocked.is_empty():
 			if intimate:
 				return "R5 partner_only " + blocked
@@ -1031,6 +1115,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 		trace["layer"] = layer
 	# 先落实隐藏开关的一次性消费，再请求到场。宿主拒绝或记账失败则归还。
 	if forced and not _set_force(false):
+		_restore_track_b_miss(bucket, miss_before, had_miss)
 		return "config_unwritable"
 	var cid: String = ""
 	var sources := {}
@@ -1083,9 +1168,11 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	if not cid.is_empty():
 		if sources.is_empty():
 			if forced and not _set_force(true):
+				_restore_track_b_miss(bucket, miss_before, had_miss)
 				return "config_unwritable"
 			# 撞车与拒收零消耗铁律：到场未确认时本回合彻底作废——
 			# 不写 s.records、不扣冷却、不改 miss_streak、不消耗日上限、不销账 consumed_hooks、不推进空闲。
+			_restore_track_b_miss(bucket, miss_before, had_miss)
 			if intimate:
 				return "R5 partner_only arrival_unconfirmed"
 			return "arrival_unconfirmed"
@@ -1099,6 +1186,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 			pick["remote_cooldown_mins"] = int(snap.remote.get("cooldown_mins", 0))
 			pick["arrival_reason"] = _arrival_reason(pick, s, remote_ctx)
 	if not _store.record(bucket, s, pick, idle, sources):
+		_restore_track_b_miss(bucket, miss_before, had_miss)
 		if not cid.is_empty():
 			_release(cid, "write_rollback", s, false)
 		_store.flush()

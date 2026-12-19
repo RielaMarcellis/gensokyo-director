@@ -2,6 +2,7 @@ extends RefCounted
 ## GameState 只读适配。无角色槽位 API：身份键不含时刻；时刻和历史另作读档游标。
 
 const Content = preload("res://mods/gensokyo_director/director_content.gd")
+const Store = preload("res://mods/gensokyo_director/store.gd")
 const Spots = preload("res://mods/gensokyo_director/indoor_spots_v1_1.gd")
 # 精确子地点才认房主；自家主卧和只命中关键词的扩展房间均不猜人。
 # v1.5 Wave 0：17 项静态表已外置到 defaults/room_owners.json；未命中仍缺省返回 ""。
@@ -538,8 +539,8 @@ static func date_promise(gs: Node, sm: Node, cid: String, day: int, mins: int) -
 
 ## SPEC §4.2 默认中文私密词表（外置 JSON 可增删，见 store OPTION_DEFAULTS.private_sub_spot_keywords_extra）。
 const PRIVATE_SUB_SPOT_KEYWORDS_DEFAULT: Array[String] = ["卧室", "主卧", "寝室", "私室", "汤池", "浴室", "闺房", "寝殿"]
-## SPEC §4.1 未知第三方新地图默认档案：access=open / visitor_mode=prob / max_tier=5 / local_mult=1.0 / traveler_cap=0.25。
-const CATALOG_DEFAULT_OPEN := {"access": "open", "visitor_mode": "prob", "max_tier": 5, "local_mult": 1.0, "traveler_cap": 0.25}
+## SPEC §4.1 未知第三方新地图默认档案：单一真源在 Store.CATALOG_DEFAULT_OPEN。
+const CATALOG_DEFAULT_OPEN := Store.CATALOG_DEFAULT_OPEN
 
 ## 合并默认私密词与玩家额外词表（去重、去首尾空白、丢弃空串）。
 static func private_sub_spot_keywords(extra: Variant = null) -> Array[String]:

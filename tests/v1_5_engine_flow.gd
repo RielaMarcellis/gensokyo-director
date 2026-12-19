@@ -1,0 +1,511 @@
+extends SceneTree
+## v1.5 Wave 2AB 黑盒验收：SPEC_v1_5_ENGINE_FLOW.md §5 E-1 / E-2 / E-3。
+## 全部直接调用真实 Engine / Store 实现；逐场景输出人类可读明细。
+
+const Rules = preload("res://mods/gensokyo_director/director_engine.gd")
+const Store = preload("res://mods/gensokyo_director/store.gd")
+const Content = preload("res://mods/gensokyo_director/director_content.gd")
+
+const DAY := 5
+const CID := "char_reimu_th06"
+const OWNER := "char_owner_th06"
+const CLOSE := "char_close_th06"
+const KNOWN := "char_known_th06"
+const STRANGER := "char_stranger_th06"
+const PRES := "0123456789abcdef0123456789abcdef"
+
+var checks: int = 0
+var failures: int = 0
+var group_before: int = 0
+var groups: int = 0
+var scenes_pass: int = 0
+var scenes_fail: int = 0
+var suite_dir: String = ""
+var seq: int = 0
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func check(ok: bool, label: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		print("FAIL ", label)
+
+func scene(ok: bool, id: String, title: String, input_text: String, actual: String) -> void:
+	if ok:
+		scenes_pass += 1
+		print("SCENE %s PASS | %s | 输入: %s | 实测: %s" % [id, title, input_text, actual])
+	else:
+		scenes_fail += 1
+		print("SCENE %s FAIL | %s | 输入: %s | 实测: %s" % [id, title, input_text, actual])
+
+func group(label: String) -> void:
+	var delta: int = failures - group_before
+	groups += 1
+	print("%s %s (checks=%d, failures=%d)" % ["PASS" if delta == 0 else "FAIL", label, checks, delta])
+	group_before = failures
+
+func slot_of(mins: int) -> String:
+	if mins >= 1260 or mins < 360:
+		return "night"
+	if mins < 660:
+		return "morning"
+	if mins < 840:
+		return "noon"
+	if mins < 1020:
+		return "afternoon"
+	return "evening"
+
+func base_opts(frequency: String = "medium") -> Dictionary:
+	var o: Dictionary = Store.OPTION_DEFAULTS.duplicate(true)
+	o.frequency = frequency
+	return o
+
+func person(name: String, bind_node: String = "", extra: Dictionary = {}) -> Dictionary:
+	var p := {"name": name, "known": true, "enabled": true, "gender": "female", "close_to": [],
+		"bind_node": bind_node, "is_lover": false, "agenda": [], "exempt_nodes": [], "affection": 0,
+		"memos": 0, "deep": 0, "tags": [], "trait_mult": 1.0, "power_tier": 5, "domain_tags": [], "home_nodes": []}
+	p.merge(extra, true)
+	return p
+
+func snap(location: String = "hakurei_shrine", people: Dictionary = {}, day: int = DAY, mins: int = 480,
+		hist: int = 1, scene: String = "public", owner: String = "", opts: Dictionary = {}) -> Dictionary:
+	var o: Dictionary = opts if not opts.is_empty() else base_opts()
+	return {"key": "wave2ab", "day": day, "mins": mins, "total": day * 1440 + mins, "hist": hist,
+		"location": location, "spot": "私宅主卧" if scene == "other_private" else "", "indoor_state": "indoor",
+		"scene_type": scene, "room_owner_id": owner, "time_slot": slot_of(mins), "people": people,
+		"nodes": o.nodes.duplicate(true), "immersion": o.immersion.duplicate(true), "roaming_here": {},
+		"roaming_elsewhere": {}, "resting_elsewhere": {}, "played": "", "companions": [], "portraits": {},
+		"departed": [], "can_arrive": true, "reserved": {}, "intimacy_partner_only": false,
+		"frequency": str(o.get("frequency", "medium")), "hooks": [], "world": {}, "remote": {},
+		"char_until": {}, "external_hooks": [], "ineligible": {}, "options": o, "signals": {}, "expired_hooks": []}
+
+func bucket() -> Dictionary:
+	return {"records": [], "visitors": {}, "card_triggers": {}, "consumed_hooks": {},
+		"card_until": {}, "char_until": {}, "recent_cast": [], "remote_until": -1}
+
+func add_record(b: Dictionary, total: int, hist: int, location: String, card: String, cid: String = "",
+		track: String = "ambient", cooldown: int = 0, hook_id: String = "") -> Dictionary:
+	var day: int = floori(float(total) / 1440.0)
+	var r := {"total_mins": total, "hist_len": hist, "day": day, "card": card, "cid": cid,
+		"track": track, "location": location, "idle_ticks": [], "card_until": total + cooldown}
+	if not hook_id.is_empty():
+		r["hook_id"] = hook_id
+	if not cid.is_empty():
+		r["char_until"] = total + Store.CHAR_COOLDOWN
+		r["budget"] = 4.0
+	b.records.append(r)
+	Store._rebuild(b)
+	return r
+
+func events(cards: Array) -> Dictionary:
+	return Content.events_report({"cards": cards})
+
+func ambient_card(id: String, weight: float = 50.0) -> Dictionary:
+	return {"id": id, "title": "测试日常卡", "type": "visitor_arrival", "enabled": true, "appointment": false,
+		"base_weight": weight, "salience": 10, "base_turns": 3, "encounter": "purposeful",
+		"cooldown_mins": 0, "director_note": "测试卡。", "when": {}}
+
+func signature_card(id: String, cid: String, location: String) -> Dictionary:
+	return {"id": id, "title": "测试专属卡", "type": "visitor_arrival", "enabled": true, "appointment": false,
+		"salience": 10, "base_turns": 3,
+		"track": "signature", "rarity_tier": "rare", "cadence_tier": "once",
+		"director_note": "测试专属卡。", "when": {"ids": [cid], "locations": [location]}}
+
+func reactive_card(id: String, cid: String) -> Dictionary:
+	return {"id": id, "title": "测试反应卡", "type": "visitor_arrival", "enabled": true, "appointment": false,
+		"base_weight": 50.0, "salience": 10, "base_turns": 3, "cooldown_mins": 0,
+		"director_note": "测试反应卡。", "when": {"ids": [cid], "has_promise": true}}
+
+# ---------------------------------------------------------------------------
+# E-1：去硬上限 + 双轴张力/Relax + 空签放大
+# ---------------------------------------------------------------------------
+func e1() -> void:
+	var before := failures
+	var o := base_opts()
+	var lim: Dictionary = Rules.pace_limits("medium", o)
+	check(int(lim.cap) == 0, "E-1 默认 custom_daily_cap=0 → 无每日硬上限")
+	check(Rules.pace_block_cfg(999, 999, "medium", o) == "", "E-1 默认不产生 daily_limit")
+	var cap3: Dictionary = o.duplicate(true)
+	cap3.custom_daily_cap = 3
+	check(Rules.pace_block_cfg(999, 3, "medium", cap3) == "daily_limit", "E-1 custom_daily_cap=3 对全轨道总数生效")
+	check(Rules.pace_block_cfg(999, 2, "medium", cap3) == "", "E-1 custom_daily_cap=3 未达上限放行")
+	var bcap := bucket()
+	add_record(bcap, DAY * 1440 + 400, 1, "hakurei_shrine", "a1", "", "ambient")
+	add_record(bcap, DAY * 1440 + 410, 2, "hakurei_shrine", "r1", "", "reactive")
+	add_record(bcap, DAY * 1440 + 420, 3, "hakurei_shrine", "s1", "", "signature")
+	check(Store.today(bcap, DAY) == 1, "E-1 today 仍只数 ambient（兼容旧日志）")
+	check(Store.day_total(bcap, DAY) == 3, "E-1 day_total 统计全轨道 3 条")
+	check(int((Store.PACE.medium as Dictionary).get("min_idle_turns", -1)) == 5, "E-1 medium 五元组 min_idle_turns=5")
+	for freq: String in ["low", "medium", "high"]:
+		var row: Dictionary = Store.PACE[freq]
+		for key: String in ["min_idle_turns", "tau_mins", "nothing_scale", "relax_min_mins", "pity_div"]:
+			check(row.has(key), "E-1 %s 五元组含键 %s" % [freq, key])
+	check(not Store.OPTION_DEFAULTS.reactive.has("daily_cap"), "E-1 reactive.daily_cap 已从默认配置移除")
+	var s := snap("hakurei_shrine", {CID: person("灵梦", "hakurei_shrine")})
+	var tb := bucket()
+	add_record(tb, DAY * 1440 + 480, 1, "hakurei_shrine", "amb", "", "ambient")
+	var tau: float = float((Store.PACE.medium as Dictionary).get("tau_mins", 240.0))
+	var t0: float = Rules.tension_at(s, tb, DAY * 1440 + 480, o)
+	var t1: float = Rules.tension_at(s, tb, DAY * 1440 + 480 + int(tau), o)
+	check(is_equal_approx(t0, 1.0) or (t0 > 0.9 and t0 < 1.1), "E-1 单条 ambient 张力基准约 1.0")
+	check(t1 > 0.35 and t1 < 0.4, "E-1 经过一个 tau 后张力衰减到约 1/e（实测 %.3f）" % t1)
+	var recent := bucket()
+	recent["tension"] = 0.5
+	recent["tension_stamp"] = {"total_mins": DAY * 1440 + 480, "hist_len": 1}
+	recent["last_success_total"] = DAY * 1440 + 480
+	var st_recent: Dictionary = Rules.pace_state(s, recent, o)
+	check(st_recent.relax == true, "E-1 距上次成功不足 relax_min_mins → Relax")
+	var old := bucket()
+	old["tension"] = 0.1
+	old["tension_stamp"] = {"total_mins": DAY * 1440 + 100, "hist_len": 1}
+	old["last_success_total"] = DAY * 1440 + 100
+	var st_old: Dictionary = Rules.pace_state(s, old, o)
+	check(st_old.relax == false, "E-1 张力低且距上次成功足够久 → 退出 Relax")
+	var relax_s := snap("hakurei_shrine", {CID: person("灵梦", "hakurei_shrine")}, DAY, 480, 1)
+	var ev_amb := events([ambient_card("amb_a", 60.0), ambient_card("amb_b", 40.0)])
+	var normal := Rules.build_pool(relax_s, bucket(), ev_amb)
+	var relaxed := Rules.build_pool(relax_s, recent, ev_amb)
+	check(bool(relaxed.get("relax", false)) == true, "E-1 build_pool 识别 Relax")
+	check(float(relaxed.get("total", 0.0)) < float(normal.get("total", 0.0)), "E-1 Relax 温和压制 ambient 池权重")
+	var ev_sig := events([signature_card("sig_a", CID, "hakurei_shrine")])
+	var sig_opts := o.duplicate(true)
+	sig_opts.track_b.nothing_weight = 120.0
+	sig_opts.track_b.nothing_weight_floor = 10.0
+	sig_opts.track_b.rest_mult = 1.0
+	var plain_plan := Rules.plan_turn(relax_s, bucket(), ev_sig, sig_opts, 99)
+	var boost_plan := Rules.plan_turn(relax_s, recent, ev_sig, sig_opts, 99)
+	check(float(boost_plan.get("w_nothing", 0.0)) > float(plain_plan.get("w_nothing", 0.0)),
+		"E-1 张力放大 CK3 空签权重 W_nothing（%.2f > %.2f）" % [float(boost_plan.get("w_nothing", 0.0)), float(plain_plan.get("w_nothing", 0.0))])
+	var sleep_b := bucket()
+	add_record(sleep_b, DAY * 1440 + 1300, 1, "hakurei_shrine", "amb_sleep", "", "ambient")
+	sleep_b["track_b_miss"] = {"streak": 4, "stamp": {"total_mins": DAY * 1440 + 1200, "hist_len": 1}}
+	Store._rebuild(sleep_b)
+	var sleep_s := snap("hakurei_shrine", {CID: person("灵梦", "hakurei_shrine")}, DAY + 1, 500, 2)
+	var empty_s := snap("hakurei_shrine", {CID: person("灵梦", "hakurei_shrine")}, DAY + 1, 500, 2)
+	var empty_ev := events([])
+	Rules.plan_turn(sleep_s, sleep_b, empty_ev, o, 0)
+	check(Store.track_b_miss_streak(sleep_b) == 4, "E-1 跨夜跳时/空候选池不凭空增加保底连击")
+	# 第4项：PT-104 临期旁路 since_success >= 1 硬门槛
+	var gate_s := snap("hakurei_shrine", {CID: person("灵梦", "hakurei_shrine")})
+	var gate_ev := events([reactive_card("rxn_gate", CID)])
+	var gate_hook := {"hook_id": "ext_gate", "char_id": CID, "types": ["promise"], "summary": "约定今日归还",
+		"source": "external", "is_promise": true, "expires_day": DAY}
+	var gate_b0 := bucket()
+	gate_b0["tension"] = 9.0
+	gate_b0["tension_stamp"] = {"total_mins": gate_s.total, "hist_len": 1}
+	gate_b0["last_success_total"] = gate_s.total
+	var gate_rows0: Array = Rules.reactive_rows(gate_s, gate_b0, gate_ev, o, [gate_hook])
+	check(not gate_rows0.is_empty() and bool(gate_rows0[0].get("due_bypass", false)) == false, "E-1 since_success==0 临期钩子不触发 due_bypass")
+	var gate_b1 := bucket()
+	gate_b1["tension"] = 9.0
+	gate_b1["tension_stamp"] = {"total_mins": gate_s.total, "hist_len": 1}
+	gate_b1["last_success_total"] = gate_s.total - 5
+	var gate_rows1: Array = Rules.reactive_rows(gate_s, gate_b1, gate_ev, o, [gate_hook])
+	check(not gate_rows1.is_empty() and bool(gate_rows1[0].get("due_bypass", false)) == true, "E-1 since_success>=1 临期钩子触发 due_bypass")
+	scene(failures == before, "E-1", "去每日硬上限与双轴张力/Relax/空签放大",
+		"默认 cap=0；cap=3；tau 衰减；最近成功 Relax；空池跳夜",
+		"cap=%d cap3=%s t0=%.3f t1=%.3f relax=%s/%s wN=%.2f/%.2f miss=%d" % [int(lim.cap), Rules.pace_block_cfg(999, 3, "medium", cap3), t0, t1, str(st_recent.relax), str(st_old.relax), float(boost_plan.get("w_nothing", 0.0)), float(plain_plan.get("w_nothing", 0.0)), Store.track_b_miss_streak(sleep_b)])
+	group("E-1 双轴节奏与无硬上限")
+
+# ---------------------------------------------------------------------------
+# E-2：PT-202 读档纯重建（同分钟跨图 / 换地点非倒退 / 连续回档 3 次）
+# ---------------------------------------------------------------------------
+func state_view(b: Dictionary) -> String:
+	var picked := {}
+	for key: String in ["card_until", "char_until", "recent_cast", "remote_until", "tension", "tension_stamp", "last_success_total", "last_success_hist"]:
+		picked[key] = b.get(key)
+	return JSON.stringify(picked)
+
+func e2() -> void:
+	var before := failures
+	var st := Store.new()
+	seq += 1
+	st.directory = suite_dir.path_join("e2_%d" % seq)
+	st.options = base_opts()
+	var b := bucket()
+	add_record(b, DAY * 1440 + 480, 1, "hakurei_shrine", "past_a", "", "ambient", 0)
+	add_record(b, DAY * 1440 + 480, 2, "human_village", "future_b", "", "signature", 0)
+	var st2 := Store.new()
+	st2.directory = st.directory
+	st2.options = base_opts()
+	st2.trim(b, DAY * 1440 + 480, 1, "hakurei_shrine")
+	check(b.records.size() == 1 and str(b.records[0].card) == "past_a", "E-2 同分钟跨图 SL 精确裁掉未来地点记录")
+	check(not b.records[0].has("idle_base"), "E-2 新记录不再持久化独立 idle_base")
+	var reference := bucket()
+	add_record(reference, DAY * 1440 + 480, 1, "hakurei_shrine", "past_a", "", "ambient", 0)
+	check(state_view(b) == state_view(reference), "E-2 trim 后 _rebuild 字段与未发生未来事件时完全一致")
+	var before_view := state_view(b)
+	for i: int in range(3):
+		add_record(b, DAY * 1440 + 480, 2 + i, "human_village", "future_%d" % i, "", "signature", 0)
+		st2.trim(b, DAY * 1440 + 480, 1, "hakurei_shrine")
+		check(state_view(b) == before_view, "E-2 第 %d 次连续回档状态逐字段回到基线" % (i + 1))
+	var swap := bucket()
+	add_record(swap, DAY * 1440 + 500, 2, "hakurei_shrine", "old_a", "", "ambient", 0)
+	add_record(swap, DAY * 1440 + 700, 3, "hakurei_shrine", "future_a", "", "ambient", 0)
+	st2.trim(swap, DAY * 1440 + 700, 2, "human_village")
+	check(swap.records.size() == 1 and str(swap.records[0].card) == "old_a", "E-2 换地点且时刻前进（非倒退）SL 仍按未来裁剪")
+	check(not swap.get("card_until", {}).has("future_a"), "E-2 未来卡冷却不残留")
+	scene(failures == before, "E-2", "PT-202 纯事件溯源重建与同分钟跨图裁剪",
+		"同分钟 A/B 记录；连续回档 3 次；换地点非倒退",
+		"records=%d state_equal=%s future3=%s swap=%d" % [b.records.size(), str(state_view(b) == before_view), str(state_view(b) == before_view), swap.records.size()])
+	group("E-2 读档纯重建")
+
+# ---------------------------------------------------------------------------
+# E-3：PT-104 钩子临期 / PT-105 私宅关系分档
+# ---------------------------------------------------------------------------
+func e3() -> void:
+	var before := failures
+	var o := base_opts()
+	var due: Dictionary = Rules.urgency_for({"expires_day": DAY, "source": "external"}, DAY, o)
+	var d3: Dictionary = Rules.urgency_for({"expires_day": DAY + 3, "source": "external"}, DAY, o)
+	var undated: Dictionary = Rules.urgency_for({"source": "memory"}, DAY, o)
+	check(due.bypass == true and float(due.mult) > float(d3.mult), "E-3 当日到期钩子获得临期旁路与更高紧急度")
+	check(float(undated.mult) <= 1.5 and undated.bypass == false, "E-3 无到期日原生钩子温和提权上限 1.5x")
+	var relax_b := bucket()
+	relax_b["tension"] = 9.0
+	relax_b["tension_stamp"] = {"total_mins": DAY * 1440 + 480, "hist_len": 1}
+	# 距上次成功 10 分钟（>=1 有效回合），满足 PT-104 临期旁路的 since_success>=1 硬门槛。
+	relax_b["last_success_total"] = DAY * 1440 + 470
+	var s := snap("hakurei_shrine", {CID: person("灵梦", "hakurei_shrine")})
+	var ev := events([reactive_card("rxn_due", CID)])
+	var due_hook := {"hook_id": "ext_due", "char_id": CID, "types": ["promise"], "summary": "约定今日归还",
+		"source": "external", "is_promise": true, "expires_day": DAY}
+	var later_hook := {"hook_id": "ext_later", "char_id": CID, "types": ["promise"], "summary": "约定三日后归还",
+		"source": "external", "is_promise": true, "expires_day": DAY + 3}
+	var due_rows: Array = Rules.reactive_rows(s, relax_b, ev, o, [due_hook])
+	var later_rows: Array = Rules.reactive_rows(s, relax_b, ev, o, [later_hook])
+	check(not due_rows.is_empty() and bool(due_rows[0].get("due_bypass", false)) == true, "E-3 当日到期钩子穿透 Relax 进入第一层")
+	check(not due_rows.is_empty() and not later_rows.is_empty() and float(due_rows[0].weight) > float(later_rows[0].weight),
+		"E-3 到期钩子权重高于未到期钩子（%.2f > %.2f）" % [float(due_rows[0].weight), float(later_rows[0].weight)])
+	var pos: Dictionary = Rules.private_relations(o)
+	var owner_m: float = Rules.scene_relation_mult("other_private", "owner", 0.0, o)
+	var lover_m: float = Rules.scene_relation_mult("other_private", "lover", 0.0, o)
+	var circle_m: float = Rules.scene_relation_mult("other_private", "circle", 0.0, o)
+	var acquaintance_m: float = Rules.scene_relation_mult("other_private", "known", 0.0, o)
+	var close_m: float = Rules.scene_relation_mult("other_private", "known", 50.0, o)
+	var stranger_m: float = Rules.scene_relation_mult("other_private", "stranger", 0.0, o)
+	check(is_equal_approx(owner_m, 1.0), "E-3 房主本人反应卡豁免至 1.0")
+	check(close_m > acquaintance_m and acquaintance_m > stranger_m, "E-3 私宅三档严格排序 companion/close > acquaintance > stranger")
+	check(lover_m >= 0.85 and circle_m >= 0.85 and is_equal_approx(close_m, 0.85), "E-3 同行/高好感熟人 0.85")
+	check(is_equal_approx(acquaintance_m, 0.60) and is_equal_approx(stranger_m, 0.25), "E-3 普通相识 0.60 / 陌生人 0.25")
+	var people := {OWNER: person("房主", "hakurei_shrine", {"close_to": [CLOSE]}),
+		CLOSE: person("熟人", "hakurei_shrine", {"close_to": [OWNER], "affection": 60}),
+		KNOWN: person("相识", "hakurei_shrine", {"affection": 0}),
+		STRANGER: person("生人", "hakurei_shrine", {"known": false})}
+	var priv := snap("hakurei_shrine", people, DAY, 480, 1, "other_private", OWNER)
+	priv.spot = "私宅主卧"
+	var ev_priv := events([ambient_card("amb_priv", 100.0)])
+	var pool_priv := Rules.build_pool(priv, bucket(), ev_priv)
+	var by_cid := {}
+	for row: Dictionary in pool_priv.get("rows", []):
+		by_cid[str(row.cid)] = float(row.scene_mult)
+	check(float(by_cid.get(OWNER, 0.0)) > float(by_cid.get(STRANGER, 9.0)), "E-3 build_pool 私宅 owner 乘子高于陌生人")
+	check(float(by_cid.get(CLOSE, 0.0)) > float(by_cid.get(KNOWN, 9.0)) and float(by_cid.get(KNOWN, 0.0)) > float(by_cid.get(STRANGER, 9.0)), "E-3 build_pool 私宅关系档位逐级排序")
+	scene(failures == before, "E-3", "PT-104 临期旁路与 PT-105 私宅关系分档",
+		"relax 桶 + 当日/三日后钩子；owner/lover/close/known/stranger",
+		"due=%.2f/%s later=%.2f owner=%.2f close=%.2f known=%.2f stranger=%.2f" % [float(due.mult), str(due.bypass), float(later_rows[0].weight), owner_m, close_m, acquaintance_m, stranger_m])
+	group("E-3 临期钩子与私宅关系")
+
+func make_director(tag: String) -> Object:
+	seq += 1
+	var script = load("res://mods/autoloads/GensokyoDirector.gd")
+	var gd = script.new()
+	gd._store.directory = suite_dir.path_join("%s_%d" % [tag, seq])
+	gd._store.options = base_opts()
+	return gd
+
+# ---------------------------------------------------------------------------
+# 第1项：store.gd migrate_clock / _valid_slot 同日读档往返
+# ---------------------------------------------------------------------------
+func e1b_roundtrip() -> void:
+	var st := Store.new()
+	seq += 1
+	st.directory = suite_dir.path_join("roundtrip_%d" % seq)
+	st.options = base_opts()
+	var b: Dictionary = st.slot(PRES)
+	var stamp := {"total": DAY * 1440 + 480, "hist": 1, "day": DAY, "location": "hakurei_shrine"}
+	st.record(b, stamp, {"cid": "", "card": {"id": "roundtrip_card"}}, 0, {})
+	b = st.slot(PRES)
+	st.migrate_clock(b, stamp, "medium")
+	st.flush()
+	var st2 := Store.new()
+	st2.directory = st.directory
+	st2.options = base_opts()
+	var loaded: bool = st2.load_state()
+	check(loaded, "item1 同日 record→migrate_clock→flush→load_state 成功")
+	check(st2.worlds.has(PRES), "item1 worlds 完整读回（无 state_rebuilt invalid 清空）")
+	var recs: Array = st2.worlds.get(PRES, {}).get("records", [])
+	check(recs.size() == 1, "item1 记录未被清空（records=%d）" % recs.size())
+	check(recs.is_empty() or not (recs[0] as Dictionary).has("migration"), "item1 idle_ticks 事件溯源记录不写 migration")
+	# 历史误标记兼容：手工给 idle_ticks 记录加合法 migration（无 next_eligible_total_mins）仍稳妥读回。
+	if not recs.is_empty():
+		(recs[0] as Dictionary)["migration"] = {"total_mins": DAY * 1440 + 480, "hist_len": 1}
+		st2.dirty = true
+		st2.flush()
+		var st3 := Store.new()
+		st3.directory = st.directory
+		st3.options = base_opts()
+		check(st3.load_state(), "item1 历史误标记 migration 的 idle_ticks 记录可稳妥读回")
+	group("item1 migrate_clock/_valid_slot 同日读档往返")
+
+# ---------------------------------------------------------------------------
+# 第2项：_adopt_loaded 向 Store.trim 传 s.location，同分钟跨地点双向精确裁剪
+# ---------------------------------------------------------------------------
+func e2b_adopt_location() -> void:
+	var gd = make_director("adoptloc")
+	gd._world_key = PRES
+	var t := DAY * 1440 + 480
+	var b: Dictionary = gd._store.slot(PRES)
+	b.records = [
+		{"total_mins": t, "hist_len": 1, "day": DAY, "card": "atA", "cid": "", "track": "ambient", "location": "hakurei_shrine", "idle_ticks": [], "card_until": t},
+		{"total_mins": t, "hist_len": 1, "day": DAY, "card": "atB", "cid": "", "track": "ambient", "location": "human_village", "idle_ticks": [], "card_until": t}
+	]
+	Store._rebuild(b, gd._store.options)
+	var s_a: Dictionary = snap("hakurei_shrine", {}, DAY, 480, 1)
+	s_a.created = true
+	gd._adopt_loaded(s_a, {}, false)
+	check(b.records.size() == 1 and str(b.records[0].card) == "atA", "item2 同分钟跨地点读档按 s.location 精确裁剪（正向 records=%d）" % b.records.size())
+	b.records = [
+		{"total_mins": t, "hist_len": 1, "day": DAY, "card": "atA", "cid": "", "track": "ambient", "location": "hakurei_shrine", "idle_ticks": [], "card_until": t},
+		{"total_mins": t, "hist_len": 1, "day": DAY, "card": "atB", "cid": "", "track": "ambient", "location": "human_village", "idle_ticks": [], "card_until": t}
+	]
+	Store._rebuild(b, gd._store.options)
+	var s_b: Dictionary = snap("human_village", {}, DAY, 480, 1)
+	s_b.created = true
+	gd._adopt_loaded(s_b, {}, false)
+	check(b.records.size() == 1 and str(b.records[0].card) == "atB", "item2 同分钟跨地点读档按 s.location 精确裁剪（反向 records=%d）" % b.records.size())
+	gd.free()
+	group("item2 _adopt_loaded 传 s.location 双向裁剪")
+
+# ---------------------------------------------------------------------------
+# 第3项：_observe 换地点且 s.total >= _last.total、非 move_signal 进 _adopt_loaded
+# ---------------------------------------------------------------------------
+func e2c_observe_swap() -> void:
+	var gd = make_director("observeswap")
+	var s1: Dictionary = snap("hakurei_shrine", {}, DAY, 480, 5)
+	s1.key = PRES
+	s1.created = true
+	var r1: String = gd._observe(s1)
+	var s2: Dictionary = snap("human_village", {}, DAY, 520, 2)
+	s2.key = PRES
+	s2.created = true
+	var r2: String = gd._observe(s2, false)
+	check(r1 == "", "item3 首次观测正常接管（reason=%s）" % r1)
+	check(r2 == "R7 reload", "item3 跨地点且时刻未倒退、非 move_signal 进入 _adopt_loaded（reason=%s）" % r2)
+	check(gd._world_epoch >= 2, "item3 _adopt_loaded 触发换代（epoch=%d）" % gd._world_epoch)
+	# 正常同分钟带 move_signal=true 的换区不得误判为读档（应返回 R7 moved）。
+	var s3: Dictionary = snap("hakurei_shrine", {}, DAY, 520, 1)
+	s3.key = PRES
+	s3.created = true
+	var epoch_before: int = gd._world_epoch
+	var r3: String = gd._observe(s3, true)
+	check(r3 == "R7 moved" and gd._world_epoch == epoch_before, "item3 同分钟带 move_signal 换区走 R7 moved 不误判读档（reason=%s）" % r3)
+	gd.free()
+	group("item3 _observe 换地点读档识别")
+
+# ---------------------------------------------------------------------------
+# 第5项：备忘文本归一化与 hook_id 统一口径去重
+# ---------------------------------------------------------------------------
+func e5_promise() -> void:
+	var o := base_opts()
+	var s: Dictionary = snap("hakurei_shrine", {CID: person("灵梦", "hakurei_shrine")})
+	s.hooks = ["约定\t今日  归还灵梦", "约定 今日 归还灵梦", "【约定 今日 归还灵梦】"]
+	var bus: Array = Rules.hook_bus(s, bucket(), o)
+	var cnt := 0
+	for e: Variant in bus:
+		if str((e as Dictionary).get("char_id", "")) == CID:
+			cnt += 1
+	check(cnt == 1, "item5 含 Tab/连续空格/前导【 的备忘归一化去重为 1 条（实测 %d）" % cnt)
+	var na: Dictionary = Rules.normalize_promise_text("约定\t今日  归还灵梦")
+	var nb: Dictionary = Rules.normalize_promise_text("【约定 今日 归还灵梦】")
+	check(str(na.text) == str(nb.text), "item5 归一化口径一致（%s / %s）" % [str(na.text), str(nb.text)])
+	check(Rules.memory_hook_id(str(na.text), CID) == Rules.memory_hook_id(str(nb.text), CID), "item5 同文本同 hook_id")
+	# hook_bus 同 id 原生过期条目必须合并 types/expires_day/overdue_days，不得被 seen 吞掉。
+	var due_text := "约定明天(第%d天)找灵梦喝茶" % DAY
+	var due_norm: Dictionary = Rules.normalize_promise_text(due_text)
+	var due_id: String = Rules.memory_hook_id(str(due_norm.text), CID)
+	var s_exp: Dictionary = snap("hakurei_shrine", {CID: person("灵梦", "hakurei_shrine")}, DAY + 1, 480, 1)
+	s_exp.hooks = [due_text]
+	s_exp.expired_hooks = [{"hook_id": due_id, "char_id": CID, "types": ["memory_hook", "promise", "expired"],
+		"summary": due_text, "source": "native", "is_promise": true, "expires_day": DAY, "overdue_days": 1}]
+	var exp_bus: Array = Rules.hook_bus(s_exp, bucket(), o)
+	var exp_match: Dictionary = {}
+	for e: Variant in exp_bus:
+		if str((e as Dictionary).get("hook_id", "")) == due_id:
+			exp_match = e as Dictionary
+	check(not exp_match.is_empty() and "expired" in (exp_match.get("types", []) as Array) and int(exp_match.get("expires_day", 0)) == DAY and int(exp_match.get("overdue_days", 0)) == 1,
+		"item5 hook_bus 合并同 id 原生过期条目保留 expired 与 expires_day")
+	# _expired_hooks 原生轨必须跳过已带完成标记的备忘（并实测命中未完成原生过期条）。
+	var gd_exp = make_director("exphooks")
+	var done_text := "[x] 约定明天(第%d天)找灵梦喝茶" % DAY
+	var open_text := "约定明天(第%d天)找灵梦喝茶" % DAY
+	var s_done: Dictionary = snap("hakurei_shrine", {CID: person("灵梦", "hakurei_shrine")}, DAY + 1, 480, 1)
+	var expired_done: Array = gd_exp._expired_hooks(s_done, [], {CID: person("灵梦", "hakurei_shrine")}, {"memory_hooks": [done_text]})
+	var expired_open: Array = gd_exp._expired_hooks(s_done, [], {CID: person("灵梦", "hakurei_shrine")}, {"memory_hooks": [open_text]})
+	check(expired_done.is_empty(), "item5 _expired_hooks 跳过已完成标记 [x] 的备忘（实测 %d）" % expired_done.size())
+	check(expired_open.size() == 1 and int(expired_open[0].get("expires_day", 0)) == DAY,
+		"item5 _expired_hooks 未完成原生过期条正常产出（实测 %d）" % expired_open.size())
+	gd_exp.free()
+	group("item5 备忘归一化去重")
+
+# ---------------------------------------------------------------------------
+# 永久台账 stamp 含 location 时，同分钟跨地点 SL 精确裁剪 consumed_hooks / card_triggers
+# ---------------------------------------------------------------------------
+func e2d_ledger_location_trim() -> void:
+	var st := Store.new()
+	seq += 1
+	st.directory = suite_dir.path_join("ledgerloc_%d" % seq)
+	st.options = base_opts()
+	var b: Dictionary = st.slot(PRES)
+	var t := DAY * 1440 + 480
+	var stamp_a := {"total": t, "hist": 1, "day": DAY, "location": "hakurei_shrine"}
+	var stamp_b := {"total": t, "hist": 1, "day": DAY, "location": "human_village"}
+	b["consumed_hooks"] = {"hook_a": Store._stamp_pair(stamp_a), "hook_b": Store._stamp_pair(stamp_b)}
+	b["card_triggers"] = {"card_x": [Store._stamp_pair(stamp_a), Store._stamp_pair(stamp_b)]}
+	st.trim(b, t, 1, "hakurei_shrine")
+	check(b.consumed_hooks.has("hook_a") and not b.consumed_hooks.has("hook_b"), "ledger_loc consumed_hooks 同分钟跨地点精确裁剪")
+	check((b.card_triggers.get("card_x", []) as Array).size() == 1 and str(b.card_triggers.card_x[0].get("location", "")) == "hakurei_shrine",
+		"ledger_loc card_triggers 同分钟跨地点精确裁剪")
+	check(Store._stamp_ok(Store._stamp_pair(stamp_a)), "ledger_loc _stamp_ok 接受可选 location 字段")
+	group("ledger_loc 永久台账跨地点精确裁剪")
+
+# ---------------------------------------------------------------------------
+# 第7项：_rebuild 统一 options 后，low/high 下 void_pending 张力按对应 tau 折叠
+# ---------------------------------------------------------------------------
+func e7_void_tension() -> void:
+	for pair: Array in [["low", 360.0], ["high", 150.0]]:
+		var freq: String = str(pair[0])
+		var tau: float = float(pair[1])
+		var st := Store.new()
+		seq += 1
+		st.directory = suite_dir.path_join("e7_%s_%d" % [freq, seq])
+		st.options = base_opts(freq)
+		var b: Dictionary = st.slot(PRES)
+		var t0 := DAY * 1440 + 480
+		b.records = [
+			{"total_mins": t0, "hist_len": 1, "day": DAY, "card": "a", "cid": "", "track": "ambient", "location": "hakurei_shrine", "idle_ticks": [], "card_until": t0},
+			{"total_mins": t0 + 360, "hist_len": 2, "day": DAY, "card": "b", "cid": "", "track": "ambient", "location": "hakurei_shrine", "idle_ticks": [], "card_until": t0 + 360},
+			{"total_mins": t0 + 400, "hist_len": 3, "day": DAY, "card": "c", "cid": "pending_x", "track": "ambient", "location": "hakurei_shrine", "idle_ticks": [], "card_until": t0 + 400, "pending": true}
+		]
+		var removed: bool = st.void_pending(b, "pending_x")
+		var expected: float = 1.0 + exp(-360.0 / tau)
+		check(removed, "item7 %s void_pending 撤下未出场记录" % freq)
+		check(abs(float(b.get("tension", 0.0)) - expected) < 1e-4,
+			"item7 %s void_pending 后 tension 按 tau=%.0f 折叠（实测 %.4f 期望 %.4f）" % [freq, tau, float(b.get("tension", 0.0)), expected])
+	group("item7 _rebuild 统一 options 重算张力")
+
+func run() -> void:
+	suite_dir = "user://wave2ab_engine_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	e1()
+	e2()
+	e3()
+	e1b_roundtrip()
+	e2b_adopt_location()
+	e2c_observe_swap()
+	e2d_ledger_location_trim()
+	e5_promise()
+	e7_void_tension()
+	print("v1.5 Wave2AB engine_flow: %d groups, %d checks, %d failures, scenes %d pass / %d fail" % [groups, checks, failures, scenes_pass, scenes_fail])
+	quit(0 if failures == 0 else 1)
