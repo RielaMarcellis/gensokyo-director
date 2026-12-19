@@ -393,12 +393,14 @@ func e2c_observe_swap() -> void:
 	var s1: Dictionary = snap("hakurei_shrine", {}, DAY, 480, 5)
 	s1.key = PRES
 	s1.created = true
+	s1["history"] = [1, 2, 3, 4, 5]
 	var r1: String = gd._observe(s1)
 	# 模拟真实 load_from_slot() 重建替换 scene_presence_overrides（table_swap=true）的跨地点非倒退读档。
 	gs.scene_presence_overrides = {}
 	var s2: Dictionary = snap("human_village", {}, DAY, 520, 2)
 	s2.key = PRES
 	s2.created = true
+	s2["history"] = [1, 2]
 	var r2: String = gd._observe(s2, false)
 	check(r1 == "", "item3 首次观测正常接管（reason=%s）" % r1)
 	check(r2 == "R7 reload", "item3 跨地点换表且时刻未倒退、非 move_signal 进入 _adopt_loaded（reason=%s）" % r2)
@@ -407,6 +409,7 @@ func e2c_observe_swap() -> void:
 	var s_walk: Dictionary = snap("bridge", {}, DAY, 520, 1)
 	s_walk.key = PRES
 	s_walk.created = true
+	s_walk["history"] = [6]
 	var walk_epoch: int = gd._world_epoch
 	var r_walk: String = gd._observe(s_walk, false)
 	check(r_walk == "R7 moved" and gd._world_epoch == walk_epoch, "item3 手动换区（未换表、hist 缩短）走 R7 moved 不换代（reason=%s）" % r_walk)
@@ -414,6 +417,7 @@ func e2c_observe_swap() -> void:
 	var s3: Dictionary = snap("hakurei_shrine", {}, DAY, 520, 1)
 	s3.key = PRES
 	s3.created = true
+	s3["history"] = [7]
 	var epoch_before: int = gd._world_epoch
 	var r3: String = gd._observe(s3, true)
 	check(r3 == "R7 moved" and gd._world_epoch == epoch_before, "item3 同分钟带 move_signal 换区走 R7 moved 不误判读档（reason=%s）" % r3)
