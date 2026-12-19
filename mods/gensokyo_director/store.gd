@@ -1113,7 +1113,7 @@ func trim(s: Dictionary, total: int, hist: int, location: String = "") -> void:
 		if _future(r, total, hist, location):
 			changed = true
 			var prev_miss: Variant = r.get("prev_track_b_miss")
-			if prev_miss is Dictionary and _whole(prev_miss.get("streak")) and _stamp_ok(prev_miss.get("stamp")) and not _future(prev_miss.stamp, total, hist):
+			if prev_miss is Dictionary and _whole(prev_miss.get("streak")) and _stamp_ok(prev_miss.get("stamp")) and not _future(prev_miss.stamp, total, hist, location):
 				var prev_key: Array = [int(prev_miss.stamp.total_mins), int(prev_miss.stamp.hist_len)]
 				if restore_miss == null or prev_key[0] > restore_key[0] or (prev_key[0] == restore_key[0] and prev_key[1] > restore_key[1]):
 					restore_miss = (prev_miss as Dictionary).duplicate(true)
@@ -1159,7 +1159,7 @@ func trim(s: Dictionary, total: int, hist: int, location: String = "") -> void:
 	# v1.4-r3 CK3 空签保底状态随 SL 回退：仅在本条连空戳之前读档才清零连击。
 	# 被裁掉的未来 signature 记录带有命中前连败快照时，按时间戳校验后恢复最贴近切分点的有效状态（与 void_pending 对齐）。
 	var miss: Variant = s.get("track_b_miss")
-	var miss_future: bool = miss is Dictionary and miss.get("stamp") is Dictionary and (miss.stamp as Dictionary).has("total_mins") and _future(miss.stamp, total, hist)
+	var miss_future: bool = miss is Dictionary and miss.get("stamp") is Dictionary and (miss.stamp as Dictionary).has("total_mins") and _future(miss.stamp, total, hist, location)
 	var miss_missing: bool = not (miss is Dictionary) or not (miss.get("stamp") is Dictionary) or (miss.get("stamp") as Dictionary).is_empty()
 	if restore_miss != null and (miss_missing or miss_future):
 		s["track_b_miss"] = restore_miss
@@ -1414,9 +1414,14 @@ func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, idle: int, sourc
 		"card_until": int(stamp.total) + cooldown}
 	if not hook_id.is_empty():
 		rec["hook_id"] = hook_id
+	var group_id: String = str(pick.get("group_id", ""))
+	if not group_id.is_empty():
+		rec["group_id"] = group_id
+	var group_members: Variant = pick.get("group_members")
+	var member_recs: Array[Dictionary] = []
 	s.records.append(rec)
 	if not cid.is_empty():
-		s.records.back()["presence"] = s.visitors[cid]
+		s.records.back()["presence"] = s.visitors.get(cid, "")
 		s.records.back()["pending"] = true
 		s.records.back()["presence_sources"] = sources
 		s.records.back()["budget"] = pick.budget
@@ -1424,6 +1429,25 @@ func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, idle: int, sourc
 		if pick.get("remote", false) == true:
 			s.records.back()["remote"] = true
 			s.records.back()["remote_until"] = stamp.total + maxi(0, int(pick.get("remote_cooldown_mins", 0)))
+	# v1.5 #2：多人 Saga 全员落盘，确保读档重挂与单角冷却不漏次成员。
+	if group_members is Array:
+		for mraw: Variant in (group_members as Array):
+			if not mraw is Dictionary:
+				continue
+			var mcid := str((mraw as Dictionary).get("cid", ""))
+			if mcid.is_empty() or mcid == cid:
+				continue
+			var msources: Dictionary = (mraw as Dictionary).get("sources", {})
+			var mrec := {"total_mins": stamp.total, "hist_len": stamp.hist, "day": stamp.day,
+				"card": card_id, "cid": mcid, "track": track, "location": location,
+				"idle_ticks": [], "card_until": int(stamp.total) + cooldown,
+				"presence": s.visitors.get(mcid, ""), "pending": true,
+				"presence_sources": msources, "budget": pick.budget,
+				"char_until": stamp.total + Rules.CHAR_COOLDOWN}
+			if not group_id.is_empty():
+				mrec["group_id"] = group_id
+			s.records.append(mrec)
+			member_recs.append(mrec)
 	# v1.4 永久账本：card_triggers 永不被长度窗口裁剪；consumed_hooks 记录已消费钩子（含外部信箱与单次钩子）。
 	var pair: Dictionary = _stamp_pair(stamp)
 	var triggers: Dictionary = s.get("card_triggers") if s.get("card_triggers") is Dictionary else {}
@@ -1456,6 +1480,8 @@ func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, idle: int, sourc
 	_rebuild(s, options)
 	if flush():
 		return true
+	for _mr: Dictionary in member_recs:
+		s.records.pop_back()
 	s.records.pop_back()
 	if appended:
 		old_triggers.pop_back()
@@ -1507,6 +1533,8 @@ func external_hooks() -> Array:
 		var ok := true
 		for k: String in ["source_day", "expires_day"]:
 			var v: Variant = raw.get(k)
+			if k == "expires_day" and v == null and _whole(raw.get("due_day")):
+				v = raw.get("due_day")
 			if not _whole(v):
 				ok = false
 				break
@@ -1517,9 +1545,12 @@ func external_hooks() -> Array:
 		var hist: Variant = raw.get("hist_len")
 		var source_total: int = int(total) if _whole(total) else -1
 		var hist_len: int = int(hist) if _whole(hist) else 0
-		out.append({"hook_id": hook_id, "char_id": char_id, "type": kind, "summary": summary,
+		var entry := {"hook_id": hook_id, "char_id": char_id, "type": kind, "summary": summary,
 			"source_day": nums.source_day, "expires_day": nums.expires_day,
-			"source_total_mins": source_total, "hist_len": hist_len})
+			"source_total_mins": source_total, "hist_len": hist_len}
+		if _whole(raw.get("due_day")):
+			entry["due_day"] = int(raw.get("due_day"))
+		out.append(entry)
 	return out
 
 static func _obs_suffix(pool: Dictionary, obs: Dictionary = {}) -> String:

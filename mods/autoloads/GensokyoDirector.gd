@@ -900,11 +900,20 @@ func _run_multi_arrival_saga(sm: Node, targets: Array[String], s: Dictionary, tr
 	for table: Dictionary in _presence_tables().values():
 		for existing_cid: Variant in table.keys():
 			pre_existing[str(existing_cid)] = true
+	var hard_locked := _hard_locked_map(targets)
 	var staged: Array[Dictionary] = []
 	var failed_cid := ""
 	var failed_ret := ""
-	# Phase 1：STAGING 顺序逐人单元素 [cid] 入场并逐人核验。
+	# Phase 1：STAGING 顺序逐人单元素 [cid] 入场并逐人核验（先过 P1 硬锁与已在场预检，绝不绕过）。
 	for target_cid: String in targets:
+		if hard_locked.has(target_cid):
+			failed_cid = target_cid
+			failed_ret = "hard_locked"
+			diagnostics.append(_arrival_diagnostics(card_id, target_cid, failed_ret))
+			break
+		if pre_existing.has(target_cid):
+			diagnostics.append(_arrival_diagnostics(card_id, target_cid, "pre_existing"))
+			continue
 		var channel := _safe_arrival(sm, target_cid, s, trip_window)
 		_bound_tables = _presence_tables()
 		var ret := str(channel.get("ret", "Nil"))
@@ -921,7 +930,11 @@ func _run_multi_arrival_saga(sm: Node, targets: Array[String], s: Dictionary, tr
 			break
 		staged.append({"cid": target_cid, "sources": target_sources, "trip": channel.get("trip", {})})
 	# Phase 2：全员成功或逆序全量回滚。
-	if failed_cid.is_empty() and staged.size() == targets.size():
+	var expected_staged := 0
+	for target_cid: String in targets:
+		if not pre_existing.has(target_cid):
+			expected_staged += 1
+	if failed_cid.is_empty() and staged.size() == expected_staged:
 		_saga_seq += 1
 		return {"ok": true, "staged": staged, "group_id": "saga_%d_%d" % [int(s.get("total", 0)), _saga_seq]}
 	for i: int in range(staged.size() - 1, -1, -1):
@@ -1228,7 +1241,9 @@ func _expired_hooks(s: Dictionary, ext_hooks: Array, people: Dictionary, gs_over
 		var h := item as Dictionary
 		if h == null:
 			continue
-		ext_view.append({"id": str(h.get("hook_id", "")), "due_day": int(h.get("expires_day", 0)), "text": str(h.get("summary", ""))})
+		var due_val: Variant = h.get("due_day", h.get("expires_day", 0))
+		var due_int: int = int(due_val) if (due_val is int or due_val is float) and is_finite(float(due_val)) else 0
+		ext_view.append({"id": str(h.get("hook_id", "")), "due_day": due_int, "text": str(h.get("summary", ""))})
 	var consumed: Dictionary = {}
 	if not _world_key.is_empty() and _store.worlds.has(_world_key):
 		var bucket: Variant = _store.worlds[_world_key]
@@ -1385,6 +1400,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 		return "config_unwritable"
 	var cid: String = ""
 	var sources := {}
+	var solo_trip := {}
 	var staged_group: Array[Dictionary] = []
 	var group_id: String = ""
 	var saga_fallback_used := false
@@ -1408,6 +1424,12 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 				if not staged_group.is_empty():
 					sources = (staged_group[0] as Dictionary).get("sources", {})
 					cid = str((staged_group[0] as Dictionary).get("cid", cid))
+					pick = pick.duplicate()
+					pick["cid"] = cid
+					var extra_members: Array[Dictionary] = []
+					for item: Dictionary in staged_group:
+						extra_members.append({"cid": str(item.get("cid", "")), "sources": item.get("sources", {})})
+					pick["group_members"] = extra_members
 				break
 			var failed_cid := str(saga.get("failed_cid", ""))
 			if not failed_cid.is_empty():
@@ -1442,6 +1464,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 			continue
 		# 安全临时来访通道：已在当前节点直接 try_sync；否则强校验 trip 后 add_future_roam_trip(..., true)。
 		var channel := _safe_arrival(sm, cid, s, trip_window)
+		solo_trip = channel.get("trip", {}) if channel.get("trip") is Dictionary else {}
 		_bound_tables = _presence_tables()
 		# 返回值只用于诊断；不把宿主回执的正文、数值或对象写进日志。
 		diagnostics.append(_arrival_diagnostics(pick.card.id, cid, str(channel.get("ret", "Nil"))))
@@ -1509,9 +1532,15 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 		_restore_track_b_miss(bucket, miss_before, had_miss)
 		if not staged_group.is_empty():
 			for item: Dictionary in staged_group:
-				_release(str(item.get("cid", "")), "write_rollback", s, false)
+				var mcid := str(item.get("cid", ""))
+				_release(mcid, "write_rollback", s, false)
+				var mtrip: Variant = item.get("trip")
+				if mtrip is Dictionary and not (mtrip as Dictionary).is_empty():
+					_rollback_trip(sm, mcid, mtrip as Dictionary)
 		elif not cid.is_empty():
 			_release(cid, "write_rollback", s, false)
+			if not solo_trip.is_empty():
+				_rollback_trip(sm, cid, solo_trip)
 		_store.flush()
 		if forced:
 			_set_force(true)

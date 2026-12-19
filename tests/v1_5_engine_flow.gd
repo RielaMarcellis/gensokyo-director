@@ -202,8 +202,18 @@ func e1() -> void:
 	gate_b1["tension"] = 9.0
 	gate_b1["tension_stamp"] = {"total_mins": gate_s.total, "hist_len": 1}
 	gate_b1["last_success_total"] = gate_s.total - 5
+	gate_b1["last_success_hist"] = 0
 	var gate_rows1: Array = Rules.reactive_rows(gate_s, gate_b1, gate_ev, o, [gate_hook])
 	check(not gate_rows1.is_empty() and bool(gate_rows1[0].get("due_bypass", false)) == true, "E-1 since_success>=1 临期钩子触发 due_bypass")
+	# 同分钟推进有效回合（total 相等但 hist 增加 >= 1）也必须放行 due_bypass。
+	var gate_b_same := bucket()
+	gate_b_same["tension"] = 9.0
+	gate_b_same["tension_stamp"] = {"total_mins": gate_s.total, "hist_len": 1}
+	gate_b_same["last_success_total"] = gate_s.total
+	gate_b_same["last_success_hist"] = 0
+	var gate_s_next := snap("hakurei_shrine", {CID: person("灵梦", "hakurei_shrine")}, DAY, 480, 1)
+	var gate_rows_same: Array = Rules.reactive_rows(gate_s_next, gate_b_same, gate_ev, o, [gate_hook])
+	check(not gate_rows_same.is_empty() and bool(gate_rows_same[0].get("due_bypass", false)) == true, "E-1 同分钟推进 1 回合（hist 差>=1）触发 due_bypass")
 	scene(failures == before, "E-1", "去每日硬上限与双轴张力/Relax/空签放大",
 		"默认 cap=0；cap=3；tau 衰减；最近成功 Relax；空池跳夜",
 		"cap=%d cap3=%s t0=%.3f t1=%.3f relax=%s/%s wN=%.2f/%.2f miss=%d" % [int(lim.cap), Rules.pace_block_cfg(999, 3, "medium", cap3), t0, t1, str(st_recent.relax), str(st_old.relax), float(boost_plan.get("w_nothing", 0.0)), float(plain_plan.get("w_nothing", 0.0)), Store.track_b_miss_streak(sleep_b)])
@@ -393,14 +403,16 @@ func e2c_observe_swap() -> void:
 	var s1: Dictionary = snap("hakurei_shrine", {}, DAY, 480, 5)
 	s1.key = PRES
 	s1.created = true
-	s1["history"] = [1, 2, 3, 4, 5]
+	s1["history"] = ["1", "2", "3", "4", "5"]
+	s1["tail"] = "5"
 	var r1: String = gd._observe(s1)
 	# 模拟真实 load_from_slot() 重建替换 scene_presence_overrides（table_swap=true）的跨地点非倒退读档。
 	gs.scene_presence_overrides = {}
 	var s2: Dictionary = snap("human_village", {}, DAY, 520, 2)
 	s2.key = PRES
 	s2.created = true
-	s2["history"] = [1, 2]
+	s2["history"] = ["1", "2"]
+	s2["tail"] = "2"
 	var r2: String = gd._observe(s2, false)
 	check(r1 == "", "item3 首次观测正常接管（reason=%s）" % r1)
 	check(r2 == "R7 reload", "item3 跨地点换表且时刻未倒退、非 move_signal 进入 _adopt_loaded（reason=%s）" % r2)
@@ -409,7 +421,8 @@ func e2c_observe_swap() -> void:
 	var s_walk: Dictionary = snap("bridge", {}, DAY, 520, 1)
 	s_walk.key = PRES
 	s_walk.created = true
-	s_walk["history"] = [6]
+	s_walk["history"] = ["6"]
+	s_walk["tail"] = "6"
 	var walk_epoch: int = gd._world_epoch
 	var r_walk: String = gd._observe(s_walk, false)
 	check(r_walk == "R7 moved" and gd._world_epoch == walk_epoch, "item3 手动换区（未换表、hist 缩短）走 R7 moved 不换代（reason=%s）" % r_walk)
@@ -417,7 +430,8 @@ func e2c_observe_swap() -> void:
 	var s3: Dictionary = snap("hakurei_shrine", {}, DAY, 520, 1)
 	s3.key = PRES
 	s3.created = true
-	s3["history"] = [7]
+	s3["history"] = ["7"]
+	s3["tail"] = "7"
 	var epoch_before: int = gd._world_epoch
 	var r3: String = gd._observe(s3, true)
 	check(r3 == "R7 moved" and gd._world_epoch == epoch_before, "item3 同分钟带 move_signal 换区走 R7 moved 不误判读档（reason=%s）" % r3)
@@ -682,6 +696,47 @@ func e5_saga_and_integration() -> void:
 	gd._writeback.spawn_rumor(sm, {"text": "f1"})
 	gd._writeback.spawn_rumor(sm, {"text": "f2"})
 	check(gd._writeback.state_of("spawn_rumor") == "OPEN", "E-5 #5 连续失败 2 次自动熔断 OPEN")
+	# Helium 盲审修复回归：脏 listeners 篡改后 publish 净化不崩、dirty owner cleanup 兜底删除 meta。
+	var dirty_locker := locker.duplicate(true)
+	dirty_locker["listeners"] = {"bad_mod": {"target_id": "not_int", "method": 123}}
+	Engine.set_meta(&"gensokyo_director_v1", dirty_locker)
+	var pub_ok: Dictionary = gd.PublicLocker.publish(gd.get_instance_id(), gd.DIRECTOR_VERSION, gd._build_locker_snapshot(), {}, 99)
+	check(bool(pub_ok.get("ok", false)) == true, "E-5 #6 脏 listeners 被白名单净化后 publish 成功")
+	var dirty_owner := (Engine.get_meta(&"gensokyo_director_v1") as Dictionary).duplicate(true)
+	dirty_owner["owner_instance_id"] = "corrupt"
+	Engine.set_meta(&"gensokyo_director_v1", dirty_owner)
+	check(gd.PublicLocker.cleanup(gd.get_instance_id()) == true and not Engine.has_meta(&"gensokyo_director_v1"),
+		"E-5 #6 owner_instance_id 类型损坏时 cleanup 兜底删 meta")
+	# 恢复一次合法 meta 以继续测试正常 _exit_tree 清理。
+	gd.PublicLocker.publish(gd.get_instance_id(), gd.DIRECTOR_VERSION, gd._build_locker_snapshot(), {}, 100)
+	# Helium 盲审修复回归：仅含 due_day 缺 expires_day 的外部信箱条目放行并保留 due_day。
+	var ext_path: String = gd._store._file(Store.EXTERNAL_HOOKS)
+	DirAccess.make_dir_recursive_absolute(ext_path.get_base_dir())
+	var f := FileAccess.open(ext_path, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"schema_version": 1, "hooks": [
+			{"hook_id": "due_only", "char_id": "char_a", "type": "untracked_promise", "summary": "仅 due_day", "source_day": DAY, "due_day": DAY}
+		]}))
+		f.close()
+	var parsed_ext: Array = gd._store.external_hooks()
+	check(parsed_ext.size() == 1 and int(parsed_ext[0].get("due_day", -1)) == DAY and int(parsed_ext[0].get("expires_day", -1)) == DAY,
+		"E-5 #4 仅含 due_day 的外部信箱条目放行并透传")
+	# Helium 盲审修复回归：track_b_miss 同分钟跨地点 SL 精确裁剪。
+	var mb: Dictionary = gd._store.slot(PRES)
+	mb["track_b_miss"] = {"streak": 3, "stamp": Rules._miss_stamp({"total": DAY * 1440 + 480, "hist": 1, "location": "human_village"})}
+	gd._store.trim(mb, DAY * 1440 + 480, 1, "hakurei_shrine")
+	check(Store.track_b_miss_streak(mb) == 0, "E-5 PT-202 track_b_miss 同分钟跨地点 SL 精确清零")
+	# Helium 盲审修复回归：多人 Saga record() 全员落盘且含 group_id。
+	var g_pick := {"cid": "char_a", "card": {"id": "duo_rec"}, "budget": 3, "group_id": "saga_test",
+		"group_members": [{"cid": "char_a", "sources": {"sm": "sa"}}, {"cid": "char_c", "sources": {"sm": "sc"}}]}
+	mb.visitors["char_a"] = "sa"
+	mb.visitors["char_c"] = "sc"
+	var rec_ok: bool = gd._store.record(mb, {"total": DAY * 1440 + 500, "hist": 2, "day": DAY, "location": "hakurei_shrine"}, g_pick, 0, {"sm": "sa"})
+	var found_c := false
+	for r: Dictionary in mb.records:
+		if str(r.get("cid", "")) == "char_c" and str(r.get("group_id", "")) == "saga_test":
+			found_c = true
+	check(rec_ok and found_c, "E-5 #2 record() 落盘 group_id 与次成员 char_c")
 	tree.root.remove_child(gd)
 	check(not Engine.has_meta(&"gensokyo_director_v1"), "E-5 #6 _exit_tree 自动清理公共寄存柜")
 	gd.free()

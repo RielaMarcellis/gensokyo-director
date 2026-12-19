@@ -101,11 +101,30 @@ static func _write_locker(locker: Dictionary) -> bool:
 	Engine.set_meta(META_KEY, locker.duplicate(true))
 	return true
 
+static func _sanitize_listeners(raw: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if typeof(raw) != TYPE_DICTIONARY:
+		return out
+	for mod_id: Variant in (raw as Dictionary).keys():
+		if typeof(mod_id) != TYPE_STRING and typeof(mod_id) != TYPE_STRING_NAME:
+			continue
+		var entry: Variant = (raw as Dictionary)[mod_id]
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var row: Dictionary = entry
+		var target_id: Variant = row.get("target_id", null)
+		var method: Variant = row.get("method", null)
+		if typeof(target_id) != TYPE_INT:
+			continue
+		if typeof(method) != TYPE_STRING_NAME and typeof(method) != TYPE_STRING:
+			continue
+		out[mod_id] = {"target_id": int(target_id), "method": method}
+	return out
+
 static func _merge_listeners(target: Dictionary, extra: Dictionary) -> void:
-	for mod_id: Variant in extra.keys():
-		var entry: Variant = extra[mod_id]
-		if typeof(entry) == TYPE_DICTIONARY:
-			target[mod_id] = (entry as Dictionary).duplicate(true)
+	var clean := _sanitize_listeners(extra)
+	for mod_id: Variant in clean.keys():
+		target[mod_id] = (clean[mod_id] as Dictionary).duplicate(true)
 
 static func publish(owner_instance_id: int, director_version: String, snapshot: Dictionary, listeners: Dictionary = {}, revision: int = 1) -> Dictionary:
 	var locker := _placeholder()
@@ -224,12 +243,14 @@ static func broadcast_ready(tree: SceneTree) -> int:
 	return sent
 
 static func cleanup(owner_instance_id: int) -> bool:
-	var locker := _read_locker()
-	if locker.is_empty():
+	if not Engine.has_meta(META_KEY):
 		return false
-	if typeof(locker.get("owner_instance_id", null)) != TYPE_INT:
-		return false
-	if int(locker["owner_instance_id"]) != owner_instance_id:
+	var raw: Variant = Engine.get_meta(META_KEY, null)
+	if typeof(raw) != TYPE_DICTIONARY or not validate_schema(raw).is_empty():
+		Engine.remove_meta(META_KEY)
+		return true
+	var locker: Dictionary = raw
+	if int(locker.get("owner_instance_id", -1)) != owner_instance_id:
 		return false
 	Engine.remove_meta(META_KEY)
 	return true

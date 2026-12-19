@@ -282,15 +282,25 @@ static func pace_state(s: Dictionary, b: Dictionary, options: Dictionary = {}) -
 	var cfg := pace_config(_s(s.get("frequency")), options)
 	var rh := rhythm_config(options)
 	var total: int = int(s.get("total", 0)) if _num(s.get("total", 0)) else 0
+	var hist: int = int(s.get("hist", 0)) if _num(s.get("hist", 0)) else 0
 	var tension := tension_at(s, b, total, options)
 	var last: Variant = b.get("last_success_total", -1)
+	var last_hist: Variant = b.get("last_success_hist", -1)
 	var since: int = 1 << 30 if not _num(last) or int(last) < 0 else total - int(last)
+	var since_turns: int = 1 << 30
+	if _num(last) and int(last) >= 0:
+		if total > int(last):
+			since_turns = maxi(1, hist - int(last_hist)) if (_num(last_hist) and int(last_hist) >= 0 and hist > int(last_hist)) else 1
+		elif _num(last_hist) and int(last_hist) >= 0:
+			since_turns = maxi(0, hist - int(last_hist))
+		else:
+			since_turns = 0
 	var threshold: float = maxf(float(rh.get("relax_threshold", 2.5)), 0.001)
 	var relax: bool = tension >= threshold or (since < int(cfg.get("relax_min_mins", 0)))
 	var ratio: float = clampf(tension / threshold, 0.0, 1.0)
 	var boost_cap: float = maxf(float(rh.get("nothing_boost_cap", 3.0)), 1.0)
 	var boost: float = clampf(1.0 + float(cfg.get("nothing_scale", 0.0)) * ratio, 1.0, boost_cap)
-	return {"tension": tension, "relax": relax, "since_success": since, "w_nothing_mult": boost}
+	return {"tension": tension, "relax": relax, "since_success": since, "since_success_turns": since_turns, "w_nothing_mult": boost}
 
 ## PT-104 紧急度：到期日越近权重越高；d_rem <= 0 触发临期旁路。
 static func urgency_for(hook: Dictionary, day: int, options: Dictionary = {}) -> Dictionary:
@@ -1227,8 +1237,8 @@ static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, opti
 			row["hook_types"] = _list(hook.get("types"))
 			row["hook"] = hook
 			var urgency := urgency_for(hook, day, options)
-			# v1.5 PT-104：临期旁路须满足「距上次成功 >= 1 回合」硬门槛；否则降为普通加权项。
-			var due_bypass: bool = bool(urgency.get("bypass", false)) and int(pace.get("since_success", 0)) >= 1
+			# v1.5 PT-104：临期旁路须满足「距上次成功 >= 1 回合」硬门槛（按有效回合差判定，同分钟推进回合也放行）。
+			var due_bypass: bool = bool(urgency.get("bypass", false)) and int(pace.get("since_success_turns", 0)) >= 1
 			var mult: float = float(urgency.get("mult", 1.0))
 			if not due_bypass and reactive_relax < 1.0:
 				mult *= reactive_relax
@@ -1373,8 +1383,12 @@ static func plan_turn(s: Dictionary, b: Dictionary, events: Dictionary, options:
 		"relax": pstate.relax, "tension": pstate.tension}
 
 static func _miss_stamp(s: Dictionary) -> Dictionary:
-	return {"total_mins": int(s.get("total", 0)) if _num(s.get("total", 0)) else 0,
+	var out := {"total_mins": int(s.get("total", 0)) if _num(s.get("total", 0)) else 0,
 		"hist_len": int(s.get("hist", 0)) if _num(s.get("hist", 0)) else 0}
+	var loc := _s(s.get("location"))
+	if not loc.is_empty():
+		out["location"] = loc
+	return out
 
 static func pick_from_rows(rows: Array, s: Dictionary, stream: String) -> Dictionary:
 	return _weighted_pick(rows, s, stream)
