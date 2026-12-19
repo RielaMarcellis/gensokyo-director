@@ -130,9 +130,11 @@ func w3_private() -> void:
 	var part_cat := Adapter.build_catalog({"partial_node": {"access": "open"}}, [], db_p1)
 	check(str(part_cat.nodes["partial_node"].get("visitor_mode", "")) == "prob" and int(part_cat.nodes["partial_node"].get("max_tier", 0)) == 5,
 		"W-2 局部覆写节点由 CATALOG_DEFAULT_OPEN 补齐缺键")
-	# 盲审回归：extra_private 联动 indoor_state。
+	# 盲审回归：extra_private 联动 indoor_state，且 "-词" 在 _scene_type 与 classify_indoor_state 同步生效。
 	check(Adapter.Spots.classify_indoor_state("seirei_palace", "静海离宫内殿", ["内殿"]) == "indoor",
 		"W-3 extra_private 词表同步驱动 indoor_state==indoor")
+	check(Adapter._scene_type("测试卧室", ["-卧室"]) == "public" and Adapter.Spots.classify_indoor_state("test_node", "测试卧室", ["-卧室"]) == "unknown",
+		"W-3 -卧室 同步从 _scene_type 与 classify_indoor_state 移除")
 	db_p1.free()
 	gs_p1.free()
 	# 生产链路端到端：world.sample() 必须把配置里的额外私密词带进 scene_type。

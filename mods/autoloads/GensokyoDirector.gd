@@ -828,16 +828,26 @@ func _mentions_cid(text: String, cid: String) -> bool:
 
 func _direct_address_match(text: String, cid: String) -> bool:
 	var trimmed := text.strip_edges()
+	var bad_prev := "和跟与找提说问看听想让叫把给替"
+	var third_person: Array[String] = ["她", "他", "它"]
 	for alias: String in _aliases_for(cid):
 		if trimmed.begins_with(alias):
 			var rest := trimmed.substr(alias.length(), 4)
-			if rest.is_empty() or _text_has_any(rest, SECOND_PERSON_TOKENS) or rest.begins_with("，") or rest.begins_with(",") or rest.begins_with("：") or rest.begins_with(":") or rest.begins_with(" ") or rest.begins_with("！") or rest.begins_with("!") or rest.begins_with("？") or rest.begins_with("?"):
+			if rest.is_empty() or rest.begins_with("，") or rest.begins_with(",") or rest.begins_with("：") or rest.begins_with(":") or rest.begins_with(" ") or rest.begins_with("！") or rest.begins_with("!") or rest.begins_with("？") or rest.begins_with("?"):
+				if not _text_has_any(rest.substr(1, 2), third_person):
+					return true
+			elif _text_has_any(rest.left(1), SECOND_PERSON_TOKENS):
 				return true
 		var idx := trimmed.find(alias)
-		if idx >= 0:
+		if idx > 0:
+			var prev_ch := trimmed.substr(idx - 1, 1)
+			if prev_ch not in [" ", "\t", "，", ",", "。", "！", "!", "？", "?", "；", ";", "：", ":", "、"] or bad_prev.contains(prev_ch):
+				continue
 			var after := trimmed.substr(idx + alias.length(), 4)
-			# 仅认别名后紧跟逗号/冒号或直接接第二人称呼语，避免把「你认识灵梦吗？」误判为向灵梦说话。
-			if after.begins_with("，") or after.begins_with(",") or after.begins_with("：") or after.begins_with(":") or _text_has_any(after.left(2), SECOND_PERSON_TOKENS):
+			if after.begins_with("，") or after.begins_with(",") or after.begins_with("：") or after.begins_with(":"):
+				if not _text_has_any(after.substr(1, 2), third_person):
+					return true
+			elif _text_has_any(after.left(1), SECOND_PERSON_TOKENS):
 				return true
 	return false
 
@@ -1435,7 +1445,8 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 		int(Store.INT_RANGES.max_arrival_retries[0]), int(Store.INT_RANGES.max_arrival_retries[1]))
 	var trip_window: int = clampi(int(cfg.get("trip_window_mins", Store.OPTION_DEFAULTS.trip_window_mins)),
 		int(Store.INT_RANGES.trip_window_mins[0]), int(Store.INT_RANGES.trip_window_mins[1]))
-	for attempt: int in max_retries + 1:
+	var max_attempts: int = maxi(max_retries + 1, 2) if _arrival_targets(pick).size() > 1 else max_retries + 1
+	for attempt: int in max_attempts:
 		var targets := _arrival_targets(pick)
 		cid = targets[0] if not targets.is_empty() else ""
 		if targets.is_empty():
@@ -1458,9 +1469,11 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 						extra_members.append({"cid": str(item.get("cid", "")), "sources": item.get("sources", {})})
 					pick["group_members"] = extra_members
 				elif all_pre_existing:
-					# 全部目标已在场：不强占原住民为导演访客，正常提交事件记账与便签。
+					# 全部目标已在场：清空 cid/pick["cid"]，避免 _store.record() 写入空 presence 导致读档清盘。
 					cid = ""
 					sources = {}
+					pick = pick.duplicate()
+					pick["cid"] = ""
 				break
 			var failed_cid := str(saga.get("failed_cid", ""))
 			if not failed_cid.is_empty():

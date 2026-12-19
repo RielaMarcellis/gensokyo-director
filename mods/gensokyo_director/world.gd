@@ -21,6 +21,18 @@ static func _load_room_owners() -> Dictionary:
 	return {}
 
 
+static func _removed_private_keywords(extra_keywords: Variant) -> Array[String]:
+	var removed: Array[String] = []
+	if extra_keywords is Array:
+		for item: Variant in extra_keywords:
+			if item is String:
+				var text: String = item.strip_edges()
+				if text.begins_with("-") and text.length() > 1:
+					var rm := text.substr(1).strip_edges()
+					if not rm.is_empty():
+						removed.append(rm)
+	return removed
+
 static func _scene_type(spot: String, extra_keywords: Variant = null) -> String:
 	if spot == "私宅主卧":
 		return "home_bedroom"
@@ -28,7 +40,8 @@ static func _scene_type(spot: String, extra_keywords: Variant = null) -> String:
 		return "public_bath"
 	if Spots.BATH_SPOTS_PRIVATE.has(spot):
 		return "private_bath"
-	if Spots.PRIVATE_ROOMS.has(spot) or Spots.PRIVATE_KEYWORDS.any(func(k: String) -> bool: return k in spot):
+	var removed := _removed_private_keywords(extra_keywords)
+	if Spots.PRIVATE_ROOMS.has(spot) or Spots.PRIVATE_KEYWORDS.any(func(k: String) -> bool: return k not in removed and k in spot):
 		return "other_private"
 	# v1.5 Wave 1A W-3：玩家额外私密词经生产快照进入同一判定；仅在既有分类未命中时兜底，不改既有档位。
 	if is_private_sub_spot(spot, extra_keywords):

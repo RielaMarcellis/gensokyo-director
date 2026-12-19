@@ -61,13 +61,22 @@ static func classify_indoor_state(node_id: String, sub_spot: String, extra_priva
 		return "outdoor"
 	if PRIVATE_ROOMS.has(s) or BATH_SPOTS_INDOOR.has(s) or LODGING_INDOOR_SPOTS.has(s) or PUBLIC_INDOOR_SPOTS.has(s):
 		return "indoor"
-	for kw: String in PRIVATE_KEYWORDS:
-		if s.find(kw) != -1:
-			return "indoor"
+	var removed: Array[String] = []
+	var added: Array[String] = []
 	if extra_private is Array:
 		for item: Variant in (extra_private as Array):
 			if item is String:
 				var text := (item as String).strip_edges()
-				if not text.is_empty() and not text.begins_with("-") and s.find(text) != -1:
-					return "indoor"
+				if text.begins_with("-") and text.length() > 1:
+					var rm := text.substr(1).strip_edges()
+					if not rm.is_empty():
+						removed.append(rm)
+				elif not text.is_empty():
+					added.append(text)
+	for kw: String in PRIVATE_KEYWORDS:
+		if kw not in removed and s.find(kw) != -1:
+			return "indoor"
+	for kw: String in added:
+		if s.find(kw) != -1:
+			return "indoor"
 	return "unknown"

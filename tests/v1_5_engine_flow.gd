@@ -632,6 +632,10 @@ func e4_stay_grace() -> void:
 	gd._turn_token = 21
 	check(gd.evaluate_stay_grace("你认识灵梦吗？").is_empty() and gd._stays.char_reimu.due == true,
 		"E-4 第三人称提及「你认识灵梦吗？」保守不续期")
+	check(gd.evaluate_stay_grace("灵梦和你谁更强").is_empty() and gd._stays.char_reimu.due == true,
+		"E-4 「灵梦和你谁更强」保守不续期")
+	check(gd.evaluate_stay_grace("我刚和灵梦，她说明天来").is_empty() and gd._stays.char_reimu.due == true,
+		"E-4 「我刚和灵梦，她说明天来」保守不续期")
 	# 盲审回归 P1-2：端到端 grace_left 递减稳续满 2 回合，不提前弹告辞。
 	gd._stays = {"char_reimu": {"turns": 3, "budget": 3, "due": true, "grace_used": 0, "grace_left": 0, "offered": false, "last_engaged_turn": -1}}
 	gd._turn_token = 22
@@ -772,6 +776,19 @@ func e5_saga_and_integration() -> void:
 	var pre_res: Dictionary = gd._run_multi_arrival_saga(sm, targets_pre, s, 60, "duo_pre", diags)
 	check(bool(pre_res.get("ok", false)) == true and bool(pre_res.get("all_pre_existing", false)) == true,
 		"E-5 #2 全员已在 pre_existing 时返回 ok=true, all_pre_existing=true")
+	# 盲审回归 P0：all_pre_existing 清空 pick["cid"] 后 record()→flush()→load_state() 不得坏档清盘。
+	var pre_st := Store.new()
+	seq += 1
+	pre_st.directory = suite_dir.path_join("preexist_rt_%d" % seq)
+	pre_st.options = base_opts()
+	var pre_b: Dictionary = pre_st.slot(PRES)
+	var pre_pick := {"cid": "", "card": {"id": "duo_pre_rt"}, "budget": 3, "group_id": str(pre_res.get("group_id", "saga_pre"))}
+	var pre_rec_ok: bool = pre_st.record(pre_b, {"total": DAY * 1440 + 510, "hist": 3, "day": DAY, "location": "hakurei_shrine"}, pre_pick, 0, {})
+	var pre_st2 := Store.new()
+	pre_st2.directory = pre_st.directory
+	pre_st2.options = base_opts()
+	check(pre_rec_ok and pre_st2.load_state() and pre_st2.worlds.has(PRES) and (pre_st2.worlds[PRES].records as Array).size() == 1,
+		"E-5 P0 all_pre_existing 清空 pick.cid 后 record→flush→load_state 完整读回无清盘")
 	# 盲审回归 P1-7：_expired_hooks 原生轨尊重 consumed_hooks（用 memory_hook_id 去重）。
 	var due_msg := "约定明天(第%d天)找灵梦喝茶" % DAY
 	var due_norm: Dictionary = Rules.normalize_promise_text(due_msg)

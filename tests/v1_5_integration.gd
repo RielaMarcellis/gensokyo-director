@@ -270,6 +270,26 @@ func _run_i3() -> void:
 	check(Locker.unregister_listener("mod_heal"), "I1-heal unregister_listener 正常清理")
 	heal_node.free()
 	Engine.remove_meta(Locker.META_KEY)
+	# 盲审回归 P2-4：回调重入同名重注册新对象时不得被末尾清理误删。
+	Locker.initialize(600, "1.5", {"v": 1})
+	var dead_re := Node.new()
+	var fresh_re := Node.new()
+	var re_script := GDScript.new()
+	re_script.source_code = "extends Node\nvar replacement: Node\nvar locker_ref\nfunc on_snap(_s):\n\tlocker_ref.register_listener(\"mod_stale\", replacement, &\"on_snap\")\n"
+	re_script.reload()
+	var caller_re: Node = re_script.new()
+	caller_re.replacement = fresh_re
+	caller_re.locker_ref = Locker
+	Locker.register_listener("mod_caller", caller_re, &"on_snap")
+	Locker.register_listener("mod_stale", dead_re, &"missing_fn")
+	Locker.notify_listeners()
+	var post_re: Dictionary = Locker.read_locker().get("listeners", {})
+	check(post_re.has("mod_stale") and int((post_re["mod_stale"] as Dictionary).get("target_id", -1)) == fresh_re.get_instance_id(),
+		"I2-reentry 回调重入同名重注册新存活对象不被误删")
+	dead_re.free()
+	fresh_re.free()
+	caller_re.free()
+	Locker.cleanup(600)
 
 	var null_gate := Gate.new()
 	var no_host := null_gate.attempt(null, "spawn_rumor", [{}])
