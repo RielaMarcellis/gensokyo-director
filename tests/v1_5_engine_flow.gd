@@ -383,18 +383,33 @@ func e2b_adopt_location() -> void:
 # 第3项：_observe 换地点且 s.total >= _last.total、非 move_signal 进 _adopt_loaded
 # ---------------------------------------------------------------------------
 func e2c_observe_swap() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var gs := MockGS.new()
+	gs.name = "GameState"
+	gs.scene_presence_overrides = {"initial": {"node": "hakurei_shrine"}}
+	tree.root.add_child(gs)
 	var gd = make_director("observeswap")
+	tree.root.add_child(gd)
 	var s1: Dictionary = snap("hakurei_shrine", {}, DAY, 480, 5)
 	s1.key = PRES
 	s1.created = true
 	var r1: String = gd._observe(s1)
+	# 模拟真实 load_from_slot() 重建替换 scene_presence_overrides（table_swap=true）的跨地点非倒退读档。
+	gs.scene_presence_overrides = {}
 	var s2: Dictionary = snap("human_village", {}, DAY, 520, 2)
 	s2.key = PRES
 	s2.created = true
 	var r2: String = gd._observe(s2, false)
 	check(r1 == "", "item3 首次观测正常接管（reason=%s）" % r1)
-	check(r2 == "R7 reload", "item3 跨地点且时刻未倒退、非 move_signal 进入 _adopt_loaded（reason=%s）" % r2)
+	check(r2 == "R7 reload", "item3 跨地点换表且时刻未倒退、非 move_signal 进入 _adopt_loaded（reason=%s）" % r2)
 	check(gd._world_epoch >= 2, "item3 _adopt_loaded 触发换代（epoch=%d）" % gd._world_epoch)
+	# 手动点地图换区（table_swap=false, move_signal=false, hist 缩短）必须走 R7 moved 不误判读档。
+	var s_walk: Dictionary = snap("bridge", {}, DAY, 520, 1)
+	s_walk.key = PRES
+	s_walk.created = true
+	var walk_epoch: int = gd._world_epoch
+	var r_walk: String = gd._observe(s_walk, false)
+	check(r_walk == "R7 moved" and gd._world_epoch == walk_epoch, "item3 手动换区（未换表、hist 缩短）走 R7 moved 不换代（reason=%s）" % r_walk)
 	# 正常同分钟带 move_signal=true 的换区不得误判为读档（应返回 R7 moved）。
 	var s3: Dictionary = snap("hakurei_shrine", {}, DAY, 520, 1)
 	s3.key = PRES
@@ -402,7 +417,10 @@ func e2c_observe_swap() -> void:
 	var epoch_before: int = gd._world_epoch
 	var r3: String = gd._observe(s3, true)
 	check(r3 == "R7 moved" and gd._world_epoch == epoch_before, "item3 同分钟带 move_signal 换区走 R7 moved 不误判读档（reason=%s）" % r3)
+	tree.root.remove_child(gd)
 	gd.free()
+	tree.root.remove_child(gs)
+	gs.free()
 	group("item3 _observe 换地点读档识别")
 
 # ---------------------------------------------------------------------------

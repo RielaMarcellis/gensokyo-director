@@ -495,8 +495,10 @@ func _observe(s: Dictionary, move_signal: bool = false) -> String:
 		var table_swap: bool = _tables_replaced(previous_tables, _bound_tables)
 		var hist_break: bool = World.history_discontinuity(_last, s)
 		# 绝对时刻倒退一定是回档；正常换区可同时换表和重置局部历史。
-		# v1.5 PT-202：仅在无移动信号时将「换地点且时刻未倒退」的快照变化判为读档，避免误伤正常同分钟移动。
-		var cross_loc_reload: bool = (not move_signal) and moved and s.total >= _last.total and (table_swap or hist_break)
+		# v1.5 PT-202：真实读档 load_from_slot() 会重建替换 scene_presence_overrides（table_swap=true）；
+		# 玩家手动点地图换区无 move_signal 且重置局部历史，但仍保留同一物理表引用（table_swap=false）。
+		# 以 table_swap 区分真实跨地点非倒退读档与手动换区，避免把手动换区误判为读档。
+		var cross_loc_reload: bool = (not move_signal) and moved and s.total >= _last.total and table_swap
 		if s.total < _last.total or cross_loc_reload or (not moved and (hist_break or table_swap)):
 			_departure = []
 			_offered = []
