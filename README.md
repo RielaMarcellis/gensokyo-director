@@ -9,7 +9,7 @@
 <p><b>以前是你在逛幻想乡；装上它，幻想乡开始主动来找你。</b></p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.4.0-b03a2e?style=for-the-badge" alt="Version v1.4.0" />
+  <img src="https://img.shields.io/badge/Version-v1.4.1-b03a2e?style=for-the-badge" alt="Version v1.4.1" />
   <img src="https://img.shields.io/badge/Game-幻想乡沙盒_V1.2.4+-3f51b5?style=for-the-badge" alt="幻想乡沙盒 V1.2.4+" />
   <img src="https://img.shields.io/badge/Framework-东方幻想绘卷_v2.0+-8e44ad?style=for-the-badge" alt="东方幻想绘卷框架 v2.0+" />
   <img src="https://img.shields.io/badge/Godot-4.7.2-478cbf?style=for-the-badge&logo=godotengine&logoColor=white" alt="Godot 4.7.2" />

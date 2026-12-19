@@ -158,8 +158,7 @@ const OPTION_DEFAULTS := {
 			"thwiki_reactor": "underworld",
 			"th16_backdoor": "backdoor"
 		},
-		"lore_mobility_floor": {: 1.0
-		},
+		"lore_mobility_floor": {},
 		"b_base": 0.35,
 		"m_floor": 0.1,
 		"tag_factors": {
