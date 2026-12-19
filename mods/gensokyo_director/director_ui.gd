@@ -17,9 +17,9 @@ const FREQ_LABELS: Dictionary = {
 	"high": "高",
 }
 const FREQ_TOOLTIPS: Dictionary = {
-	"low": "低频：退场后空闲 8 回合 · 每日上限 1 次",
-	"medium": "中频（默认）：退场后空闲 5 回合 · 每日上限 2 次",
-	"high": "高频：退场后空闲 3 回合 · 每日上限 3 次",
+	"low": "低频：退场后基础空闲 8 回合 · 张力衰减慢（默认无每日硬上限）",
+	"medium": "中频（默认）：退场后基础空闲 5 回合 · 张力衰减适中（默认无每日硬上限）",
+	"high": "高频：退场后基础空闲 3 回合 · 张力衰减轻快（默认无每日硬上限）",
 }
 
 var _director: Node = null
@@ -102,6 +102,7 @@ func sync_ui(scene: Node, snapshot: Dictionary) -> void:
 
 	var sig: String = _build_render_signature(snapshot)
 	if sig == _last_sig:
+		_sync_height_if_drifted()
 		return
 	_last_sig = sig
 	_render_snapshot(snapshot)
@@ -566,7 +567,9 @@ func _render_snapshot(snapshot: Dictionary) -> void:
 			_apply_freq_btn_style(fb, is_sel, enabled)
 
 	# 5. 控件 ③：只读状态区
-	var count_txt: String = "%d / %d" % [today_count, daily_cap] if char_created else "--"
+	var count_txt: String = "--"
+	if char_created:
+		count_txt = "%d / %d" % [today_count, daily_cap] if daily_cap > 0 else "%d 次" % today_count
 	if _count_val_lbl.text != count_txt:
 		_count_val_lbl.text = count_txt
 	var count_color: Color = _pal["fg_main"] as Color
@@ -659,7 +662,7 @@ func _format_header_badge(
 		return "来访中"
 	if not enabled:
 		return "已暂停"
-	return "%d/%d" % [today_count, daily_cap]
+	return "%d/%d" % [today_count, daily_cap] if daily_cap > 0 else "%d次" % today_count
 
 
 func _format_next_status(created: bool, enabled: bool, today: int, cap: int, has_visitors: bool, turns: int) -> String:
@@ -816,8 +819,22 @@ func _schedule_height_sync() -> void:
 	Callable(self, "_apply_height_sync").call_deferred()
 
 
+func _sync_height_if_drifted() -> void:
+	if not is_instance_valid(_root_panel) or not is_instance_valid(_root_margin):
+		return
+	if _root_panel.size.x < 40.0:
+		return
+	var min_sz: Vector2 = _root_margin.get_combined_minimum_size()
+	var target_h: float = maxf(36.0, ceilf(min_sz.y) + 2.0)
+	if absf(_root_panel.custom_minimum_size.y - target_h) > 1.0:
+		_root_panel.custom_minimum_size = Vector2(0.0, target_h)
+
+
 func _apply_height_sync() -> void:
 	if not is_instance_valid(_root_panel) or not is_instance_valid(_root_margin):
+		return
+	# 容器尚未获得有效宽度前不计算折行高度，避免 0 宽折成 N 行把卡片撑出大片空白。
+	if _root_panel.size.x < 40.0:
 		return
 	var min_sz: Vector2 = _root_margin.get_combined_minimum_size()
 	var target_h: float = maxf(36.0, ceilf(min_sz.y) + 2.0)

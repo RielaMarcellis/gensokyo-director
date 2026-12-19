@@ -188,7 +188,7 @@ func get_ui_snapshot() -> Dictionary:
 		"hidden_by_framework": _hidden_by_framework,
 		"character_created": created,
 		"frequency": cfg.frequency,
-		"today_count": Store.today(bucket, day) if not bucket.is_empty() else 0,
+		"today_count": Store.day_total(bucket, day) if not bucket.is_empty() else 0,
 		"daily_cap": Rules.pace_limits(cfg.frequency, cfg).cap,
 		"cur_day": day,
 		"cur_time_mins": mins,
