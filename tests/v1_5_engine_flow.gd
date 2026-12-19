@@ -806,6 +806,154 @@ func e5_saga_and_integration() -> void:
 	scene(failures == before, "E-5", "#2 多人 Saga 与 #6/#5 集成", "部分失败撤回 + 原住民保护 + 寄存柜 + 写回熔断", "checks=%d" % checks)
 	group("E-5 #2 多人 Saga 与 #6/#5 集成")
 
+# ---------------------------------------------------------------------------
+# E-6：max_arrival_retries=0 时多人 Saga 失败单人兜底 & 兜底封顶 1 次
+# ---------------------------------------------------------------------------
+class FallbackGS extends Node:
+	var scene_presence_overrides: Dictionary = {}
+	var active_portraits: Dictionary = {}
+	var char_temp_moods: Dictionary = {}
+	var met_characters: Array = ["char_a", "char_b", "char_c", "char_d"]
+	var first_met_day: Dictionary = {}
+	var affection: Dictionary = {}
+	var char_episodic_memos: Dictionary = {}
+	var char_deep_events: Dictionary = {}
+	var memory_hooks: Array = []
+	var current_node: String = "hakurei_shrine"
+	var current_sub_spot: String = ""
+	var day: int = DAY
+	var time_mins: int = 480
+	var SEASONS: Array = ["spring", "summer", "autumn", "winter"]
+	func set_temp_mood(cid: String, mood: String) -> bool:
+		char_temp_moods[cid] = mood
+		return true
+
+func _write_json_file(path: String, doc: Variant) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(doc, "\t"))
+		f.close()
+
+func _setup_fallback_case(tag: String, max_retries: int, reject_cids: Array[String], cards: Array, hook_cids: Array[String]) -> Dictionary:
+	Rules.clear_arrival_reject_cache()
+	var tree := Engine.get_main_loop() as SceneTree
+	var gd = make_director(tag)
+	var opts := base_opts("medium")
+	opts["max_arrival_retries"] = max_retries
+	opts["debug_force_next"] = false
+	opts["debug_card_id"] = ""
+	gd._store.options = opts
+	gd._store.builtin_packs_dir = gd._store.directory.path_join("no_packs")
+	var ev_doc := Content.sample_events()
+	ev_doc["cards"] = cards
+	_write_json_file(gd._store._file(Content.EVENTS), ev_doc)
+	_write_json_file(gd._store._file(Content.CHARACTERS), Content.sample_characters())
+	var hooks: Array = []
+	for i: int in hook_cids.size():
+		var hcid: String = hook_cids[i]
+		hooks.append({
+			"hook_id": "fb_hook_%d_%s" % [i, hcid],
+			"char_id": hcid,
+			"type": "untracked_promise",
+			"summary": "兜底回归约定_%s" % hcid,
+			"source_day": DAY - 2,
+			"due_day": DAY - 1,
+		})
+	_write_json_file(gd._store._file(Store.EXTERNAL_HOOKS), {"schema_version": 1, "hooks": hooks})
+	var db := MockDB.new()
+	db.name = "CardDB"
+	db.characters = {
+		"char_a": {"name": "甲", "bind_node": "hakurei_shrine"},
+		"char_b": {"name": "乙", "bind_node": "hakurei_shrine"},
+		"char_c": {"name": "丙", "bind_node": "hakurei_shrine"},
+		"char_d": {"name": "丁", "bind_node": "hakurei_shrine"},
+	}
+	var sm := MockSM.new()
+	sm.name = "ScheduleManager"
+	sm.reject_cids = reject_cids.duplicate()
+	var gs := FallbackGS.new()
+	gs.name = "GameState"
+	gs.scene_presence_overrides = sm.scene_presence_overrides
+	tree.root.add_child(db)
+	tree.root.add_child(sm)
+	tree.root.add_child(gs)
+	tree.root.add_child(gd)
+	gd._world_key = PRES
+	gd._bound_tables = gd._presence_tables()
+	return {"tree": tree, "gd": gd, "db": db, "sm": sm, "gs": gs}
+
+func _teardown_fallback_case(ctx: Dictionary) -> void:
+	var tree: SceneTree = ctx["tree"]
+	for key: String in ["gd", "gs", "sm", "db"]:
+		var node: Node = ctx[key]
+		tree.root.remove_child(node)
+		node.free()
+	Rules.clear_arrival_reject_cache()
+
+func e6_arrival_retries_fallback() -> void:
+	var before := failures
+	# Case 1：max_arrival_retries=0 时，多人卡 duo_fail（char_a 成功、char_b 拒收撤回）仍须兜底重抽 1 次单人卡 char_c。
+	var cards_ok: Array = [
+		{"id": "duo_fail", "title": "双人失败卡", "type": "visitor_arrival", "enabled": true, "appointment": false,
+			"base_weight": 1000000.0, "salience": 10, "base_turns": 3, "cooldown_mins": 0,
+			"director_note": "双人失败触发兜底。", "arrival_chars": ["char_a", "char_b"],
+			"when": {"ids": ["char_a"], "has_promise": true}},
+		{"id": "solo_ok", "title": "单人兜底卡", "type": "visitor_arrival", "enabled": true, "appointment": false,
+			"base_weight": 0.001, "salience": 10, "base_turns": 3, "cooldown_mins": 0,
+			"director_note": "单人兜底成功。",
+			"when": {"ids": ["char_c"], "has_promise": true}},
+	]
+	var c1 := _setup_fallback_case("e6_zero", 0, ["char_b"], cards_ok, ["char_a", "char_c"])
+	var gd1 = c1["gd"]
+	var sm1: MockSM = c1["sm"]
+	var s1 := snap("hakurei_shrine", {}, DAY, 480, 1)
+	for k: String in ["people", "hooks", "roaming_here", "roaming_elsewhere", "resting_elsewhere"]:
+		s1.erase(k)
+	var trace1 := {}
+	var r1: String = gd1._try_event(s1, [], trace1)
+	check(r1 == "" and str(trace1.get("layer", "")) == "reactive",
+		"E-6 max_arrival_retries=0 多人 Saga 失败后成功走单人兜底（ret=%s layer=%s）" % [r1, str(trace1.get("layer", ""))])
+	check(sm1.scene_presence_overrides.has("char_c") and gd1._director_visitors.has("char_c"),
+		"E-6 max_arrival_retries=0 兜底单人卡 char_c 成功到场")
+	check(not sm1.scene_presence_overrides.has("char_a") and not sm1.scene_presence_overrides.has("char_b"),
+		"E-6 max_arrival_retries=0 失败多人卡 char_a/char_b 已撤回不在场")
+	_teardown_fallback_case(c1)
+	# Case 2：max_arrival_retries=3 时，多人失败后单人兜底也失败，必须立即收手，不得继续重抽第 2 张单人卡 char_d。
+	var cards_cap: Array = [
+		{"id": "duo_fail", "title": "双人失败卡", "type": "visitor_arrival", "enabled": true, "appointment": false,
+			"base_weight": 1000000.0, "salience": 10, "base_turns": 3, "cooldown_mins": 0,
+			"director_note": "双人失败触发兜底。", "arrival_chars": ["char_a", "char_b"],
+			"when": {"ids": ["char_a"], "has_promise": true}},
+		{"id": "solo_fail", "title": "单人失败卡", "type": "visitor_arrival", "enabled": true, "appointment": false,
+			"base_weight": 1.0, "salience": 10, "base_turns": 3, "cooldown_mins": 0,
+			"director_note": "单人兜底失败。",
+			"when": {"ids": ["char_c"], "has_promise": true}},
+		{"id": "solo_d", "title": "超限单人卡", "type": "visitor_arrival", "enabled": true, "appointment": false,
+			"base_weight": 0.000001, "salience": 10, "base_turns": 3, "cooldown_mins": 0,
+			"director_note": "不得重试到此卡。",
+			"when": {"ids": ["char_d"], "has_promise": true}},
+	]
+	var c2 := _setup_fallback_case("e6_cap", 3, ["char_b", "char_c"], cards_cap, ["char_a", "char_c", "char_d"])
+	var gd2 = c2["gd"]
+	var sm2: MockSM = c2["sm"]
+	var s2 := snap("hakurei_shrine", {}, DAY, 480, 1)
+	for k: String in ["people", "hooks", "roaming_here", "roaming_elsewhere", "resting_elsewhere"]:
+		s2.erase(k)
+	var trace2 := {}
+	var r2: String = gd2._try_event(s2, [], trace2)
+	check(r2 == "arrival_unconfirmed",
+		"E-6 max_arrival_retries=3 多人失败后单人兜底再败即退出（ret=%s）" % r2)
+	check(not sm2.scene_presence_overrides.has("char_d") and not gd2._director_visitors.has("char_d"),
+		"E-6 saga_fallback_used 锁死最多 1 次，未重试到 char_d")
+	check(not sm2.scene_presence_overrides.has("char_a") and not sm2.scene_presence_overrides.has("char_b") and not sm2.scene_presence_overrides.has("char_c"),
+		"E-6 全部失败角色均不在场且未误写账本")
+	check(sm2.calls.size() == 3,
+		"E-6 实际仅调用 3 次 try_sync（char_a, char_b, char_c；实测 %d）" % sm2.calls.size())
+	_teardown_fallback_case(c2)
+	scene(failures == before, "E-6", "max_arrival_retries=0 多人兜底与 1 次封顶", "retries=0 兜底 char_c + retries=3 禁超抽 char_d", "checks=%d" % checks)
+	group("E-6 max_arrival_retries 多人兜底与封顶")
+
 func run() -> void:
 	suite_dir = "user://wave2ab_engine_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	e1()
@@ -819,5 +967,6 @@ func run() -> void:
 	e7_void_tension()
 	e4_stay_grace()
 	e5_saga_and_integration()
+	e6_arrival_retries_fallback()
 	print("v1.5 Wave2AB engine_flow: %d groups, %d checks, %d failures, scenes %d pass / %d fail" % [groups, checks, failures, scenes_pass, scenes_fail])
 	quit(0 if failures == 0 else 1)
