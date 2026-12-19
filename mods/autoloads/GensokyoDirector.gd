@@ -12,6 +12,13 @@ const Content = preload("res://mods/gensokyo_director/director_content.gd")
 const DirectorUI = preload("res://mods/gensokyo_director/director_ui.gd")
 const TasteBridge = preload("res://mods/gensokyo_director/taste_bridge.gd")
 const WorldSignals = preload("res://mods/gensokyo_director/world_signals.gd")
+const PublicLocker = preload("res://mods/gensokyo_director/public_locker.gd")
+const WritebackGate = preload("res://mods/gensokyo_director/writeback_gate.gd")
+const DIRECTOR_VERSION: String = "1.5.0"
+const MAX_GRACE_TURNS: int = 2
+const FAREWELL_WORDS: Array[String] = ["再见", "告辞", "拜拜", "慢走", "先走了", "回去吧", "走吧", "早点休息", "失陪", "散了吧", "送客", "回头见", "下次见", "保重"]
+const NON_ENGAGE_ACTIONS: Array[String] = ["睡觉", "入睡", "去睡", "休息", "离开", "前往", "移动", "出门", "回家", "返回"]
+const SECOND_PERSON_TOKENS: Array[String] = ["你", "您", "妳"]
 const OPT_META: Array[Dictionary] = [
 	{"key": "enabled", "title": "启用导演", "desc": "关闭后不介入回合。", "default": true},
 	{"key": "frequency", "title": "来访频率", "desc": "控制游戏内冷却与每日上限。", "default": "medium", "values": ["low", "medium", "high"]},
@@ -54,8 +61,20 @@ var _ui: DirectorUI
 var _hidden_by_framework: bool = false
 var _tick: float = 0.0
 var _last_obs: Dictionary = {}
+var _last_engaged_cid: String = ""
+var _writeback: WritebackGate = WritebackGate.new()
+var _locker_rev: int = 0
+var _saga_seq: int = 0
 ## v1.2.1：缺绘卷总线的提示窗每个进程最多弹一次（headless 与测试模式不创建）。
 static var _missing_framework_notified: bool = false
+
+func _enter_tree() -> void:
+	_locker_rev = 1
+	PublicLocker.initialize(get_instance_id(), DIRECTOR_VERSION, _build_locker_snapshot(), get_tree())
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		PublicLocker.cleanup(get_instance_id())
 
 func _ready() -> void:
 	set_process(false)
@@ -92,6 +111,7 @@ func _ready() -> void:
 		_store.content(Content.CHARACTERS)
 		_ensure_taste()
 		_observe_between_hooks()
+		_publish_locker(true)
 	_sync_director_ui()
 
 ## v1.2.1：缺总线时始终留原因码与警告；仅非无头、非测试模式弹一次性中文提示窗。
@@ -118,6 +138,7 @@ func _should_show_missing_framework_dialog() -> bool:
 	return true
 
 func _exit_tree() -> void:
+	PublicLocker.cleanup(get_instance_id())
 	if _ui != null:
 		_ui.cleanup()
 		_ui = null
@@ -308,6 +329,7 @@ func _release(cid: String, why: String, stamp: Dictionary, notify: bool = true) 
 	if notify and not replaced and not was_pending:
 		_departed_name(cid)
 	_sync_director_ui()
+	_publish_locker(true)
 	_store.log_line("cleanup " + why + (" foreign_replacement" if replaced else "") + (" voided" if voided else ""))
 
 func _release_all(why: String, stamp: Dictionary, notify: bool = true) -> void:
@@ -357,6 +379,7 @@ func _adopt_loaded(s: Dictionary, previous_tables: Dictionary, notify: bool) -> 
 		for cid: String in prior:
 			if not silent.has(cid) and not _has_presence(_bound_tables, cid):
 				_departed_name(cid)
+	_publish_locker(true)
 
 ## 拥挤度分档：公共场景用 crowd_limit_public（默认 5），私密场景与亲密回合用 crowd_limit_private（默认 3）。
 ## 私密 = world.gd 判出的 other_private / home_bedroom / public_bath / private_bath。
@@ -499,7 +522,7 @@ func _observe(s: Dictionary, move_signal: bool = false) -> String:
 		return "state_unwritable"
 	return reason
 
-func _on_pb_turn(payload: Dictionary, _player_action: String) -> Dictionary:
+func _on_pb_turn(payload: Dictionary, player_action: String) -> Dictionary:
 	if not _director_enabled():
 		return payload
 	_turn_token += 1
@@ -523,10 +546,12 @@ func _on_pb_turn(payload: Dictionary, _player_action: String) -> Dictionary:
 	var pick := _pending_pick
 	var departed := _departure
 	_reset_notes()
+	if not blocked:
+		evaluate_stay_grace(player_action)
 	var due := {}
 	if not blocked:
 		for cid: String in _stays:
-			if _stays[cid].due:
+			if _stays[cid].get("due", false) == true:
 				due[cid] = _name_for(cid)
 	var ctx := {"indoor_state":s.indoor_state, "time_slot":s.time_slot, "day":s.day}
 	var cid: String = pick.get("cid", "")
@@ -554,6 +579,12 @@ func _on_pb_turn(payload: Dictionary, _player_action: String) -> Dictionary:
 		# v1.2 UX（P1-3）：区分「后台抽中」与「玩家真的见到」。只记卡 ID 与角色 ID。
 		_store.log_line("presented %s %s" % [str(pick.card.get("id", "")), cid if not cid.is_empty() else "-"])
 	_offered = note.offered
+	# v1.5 #1：一旦向玩家输出告辞提示，不可逆置 offered=true，此后禁止再续期。
+	for offered_cid: Variant in _offered:
+		var oc := str(offered_cid)
+		if _stays.has(oc):
+			_stays[oc]["offered"] = true
+			_store.dirty = true
 	return note.payload
 
 func _on_gs_turn(ai: Dictionary) -> void:
@@ -672,34 +703,267 @@ func _hard_locked_map(cids: Array) -> Dictionary:
 
 ## 安全临时来访通道（SPEC §5.2）：已在当前节点直接 try_sync；否则强校验 trip 后仅以追加模式写入宿主。
 ## 无 get_npc_node / add_future_roam_trip 能力的宿主（既有回归合成宿主）保持旧直达通道，行为完全不变。
+func _build_locker_snapshot() -> Dictionary:
+	var visitors: Array[String] = []
+	for cid: String in _director_visitors.keys():
+		visitors.append(cid)
+	var freq := "medium"
+	var enabled := true
+	if not _store.options.is_empty():
+		freq = str(_store.options.get("frequency", "medium"))
+		enabled = bool(_store.options.get("enabled", true))
+	var loc := str(_last.get("location", ""))
+	var scene_type := str(_last.get("scene_type", "public"))
+	var day := int(_last.get("day", 0))
+	var total := int(_last.get("total", 0))
+	return {
+		"active_visitors": visitors,
+		"last_track": str(_last_obs.get("track", "-")),
+		"last_card_id": str(_pending_pick.get("card", {}).get("id", "")) if _pending_pick.get("card") is Dictionary else "",
+		"location": loc,
+		"scene_type": scene_type,
+		"day": day,
+		"total_mins": total,
+		"enabled": enabled,
+		"frequency": freq,
+		"revision": _locker_rev,
+	}
+
+func _publish_locker(notify: bool = true) -> void:
+	if not is_inside_tree():
+		return
+	_locker_rev += 1
+	var res: Dictionary = PublicLocker.publish(get_instance_id(), DIRECTOR_VERSION, _build_locker_snapshot(), {}, _locker_rev)
+	if notify and bool(res.get("ok", false)):
+		PublicLocker.notify_listeners(get_tree())
+
+## v1.5 #5：事件提交后尽最大努力执行 Tier A 后置写回；失败绝不回滚已提交事件。
+func _apply_post_writeback(pick: Dictionary, s: Dictionary) -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	var card: Variant = pick.get("card")
+	if not card is Dictionary:
+		return results
+	var effects: Variant = (card as Dictionary).get("post_effects")
+	if not effects is Array or (effects as Array).is_empty():
+		return results
+	var gs := get_node_or_null("/root/GameState") if is_inside_tree() else null
+	var sm := get_node_or_null("/root/ScheduleManager") if is_inside_tree() else null
+	for raw: Variant in (effects as Array):
+		if not raw is Dictionary:
+			continue
+		var eff: Dictionary = raw
+		var method := str(eff.get("method", ""))
+		var res: Dictionary = {}
+		if method == "spawn_rumor":
+			var rumor: Variant = eff.get("rumor")
+			if rumor is Dictionary:
+				var payload := (rumor as Dictionary).duplicate(true)
+				if not payload.has("day"):
+					payload["day"] = int(s.get("day", 0))
+				res = _writeback.spawn_rumor(sm, payload)
+		elif method == "set_temp_mood":
+			var target_cid := str(eff.get("cid", pick.get("cid", "")))
+			var mood := str(eff.get("mood", ""))
+			if not target_cid.is_empty() and not mood.is_empty():
+				res = _writeback.set_temp_mood(gs, target_cid, mood)
+		else:
+			res = _writeback.attempt(sm, method)
+		if not res.is_empty():
+			results.append(res)
+			if not bool(res.get("ok", false)):
+				_store.log_line("writeback_%s method=%s reason=%s" % [str(res.get("status", "failed")), method, str(res.get("reason", ""))])
+	return results
+
+## v1.5 #1：纯导演侧搭话挽留宽限期状态机（不调用 protect_intimate_stay）。
+func _text_has_any(text: String, words: Array[String]) -> bool:
+	for w: String in words:
+		if not w.is_empty() and text.contains(w):
+			return true
+	return false
+
+func _aliases_for(cid: String) -> Array[String]:
+	var out: Array[String] = []
+	var full := _name_for(cid).strip_edges()
+	if not full.is_empty() and full != cid:
+		out.append(full)
+	var db: Node = get_node_or_null("/root/CardDB") if is_inside_tree() else null
+	var chars: Variant = db.get("characters") if db != null else null
+	if chars is Dictionary and (chars as Dictionary).get(cid) is Dictionary:
+		var rec: Dictionary = (chars as Dictionary)[cid]
+		var short_nm := str(rec.get("short_name", "")).strip_edges()
+		if not short_nm.is_empty() and short_nm not in out:
+			out.append(short_nm)
+		var aliases: Variant = rec.get("aliases")
+		if aliases is Array:
+			for a: Variant in (aliases as Array):
+				var s := str(a).strip_edges()
+				if not s.is_empty() and s not in out:
+					out.append(s)
+	return out
+
+func _mentions_cid(text: String, cid: String) -> bool:
+	for alias: String in _aliases_for(cid):
+		if text.contains(alias):
+			return true
+	return false
+
+func _direct_address_match(text: String, cid: String) -> bool:
+	var trimmed := text.strip_edges()
+	for alias: String in _aliases_for(cid):
+		if trimmed.begins_with(alias):
+			return true
+		var idx := trimmed.find(alias)
+		if idx >= 0:
+			var after := trimmed.substr(idx + alias.length(), 6)
+			if _text_has_any(after, SECOND_PERSON_TOKENS) or after.begins_with("，") or after.begins_with(",") or after.begins_with("：") or after.begins_with(":"):
+				return true
+			if _text_has_any(trimmed.substr(0, idx), SECOND_PERSON_TOKENS):
+				return true
+	return false
+
+func evaluate_stay_grace(player_action: String) -> Array[String]:
+	var extended: Array[String] = []
+	var text := player_action.strip_edges()
+	if text.is_empty() or _stays.is_empty():
+		return extended
+	# 1. 告别词一票否决：直接放行退场，绝不续期。
+	if _text_has_any(text, FAREWELL_WORDS):
+		return extended
+	var live_cids: Array[String] = []
+	for cid: String in _stays.keys():
+		if _stays[cid] is Dictionary:
+			live_cids.append(cid)
+	if live_cids.is_empty():
+		return extended
+	var target_cid := ""
+	if live_cids.size() == 1:
+		# 3. 单访客在场：非纯移动/睡觉指令允许隐式触发挽留续期。
+		if _text_has_any(text, NON_ENGAGE_ACTIONS):
+			return extended
+		target_cid = live_cids[0]
+	else:
+		# 4. 多访客同场（保守消歧）：仅明确呼语点名/别名+第二人称指向唯一访客，或延续上回合单对象对话。
+		var mentioned: Array[String] = []
+		var addressed: Array[String] = []
+		for cid: String in live_cids:
+			if _mentions_cid(text, cid):
+				mentioned.append(cid)
+			if _direct_address_match(text, cid):
+				addressed.append(cid)
+		if addressed.size() == 1 and mentioned.size() <= 1:
+			target_cid = addressed[0]
+		elif mentioned.is_empty() and not _text_has_any(text, NON_ENGAGE_ACTIONS) and not _last_engaged_cid.is_empty() and _stays.has(_last_engaged_cid):
+			var prev: Dictionary = _stays[_last_engaged_cid]
+			if int(prev.get("last_engaged_turn", -99)) == _turn_token - 1:
+				target_cid = _last_engaged_cid
+		else:
+			return extended
+	if target_cid.is_empty() or not _stays.has(target_cid):
+		return extended
+	var stay: Dictionary = _stays[target_cid]
+	_last_engaged_cid = target_cid
+	stay["last_engaged_turn"] = _turn_token
+	# 2. 一次来访限挽留 1 次、最多续 MAX_GRACE_TURNS 回合，且 offered==true 后不可逆禁止再续期。
+	if stay.get("offered", false) == true or int(stay.get("grace_used", 0)) >= MAX_GRACE_TURNS:
+		return extended
+	if stay.get("due", false) == true:
+		stay["due"] = false
+		stay["grace_used"] = MAX_GRACE_TURNS
+		stay["budget"] = int(stay.get("turns", 0)) + MAX_GRACE_TURNS
+		_store.dirty = true
+		extended.append(target_cid)
+	return extended
+
+## v1.5 #2：解析卡片到场名单；多人卡取 card.arrival_chars，否则走单人 [pick.cid]。
+static func _arrival_targets(pick: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var card: Variant = pick.get("card")
+	if card is Dictionary:
+		var arr: Variant = (card as Dictionary).get("arrival_chars")
+		if arr is Array and not (arr as Array).is_empty():
+			for item: Variant in (arr as Array):
+				var cid := str(item).strip_edges()
+				if not cid.is_empty() and cid not in out:
+					out.append(cid)
+	if out.is_empty():
+		var solo := str(pick.get("cid", "")).strip_edges()
+		if not solo.is_empty():
+			out.append(solo)
+	return out
+
+## v1.5 #2：顺序单元素 [cid] 多人原子上门 Saga（绝不向 try_sync_npc_arrival 传多人数组，0 触碰 active_portraits）。
+func _run_multi_arrival_saga(sm: Node, targets: Array[String], s: Dictionary, trip_window: int, card_id: String, diagnostics: Array[String]) -> Dictionary:
+	# Phase 0：现场保护快照，后续回滚严禁误删 pre_existing 原住民。
+	var pre_existing := {}
+	for table: Dictionary in _presence_tables().values():
+		for existing_cid: Variant in table.keys():
+			pre_existing[str(existing_cid)] = true
+	var staged: Array[Dictionary] = []
+	var failed_cid := ""
+	var failed_ret := ""
+	# Phase 1：STAGING 顺序逐人单元素 [cid] 入场并逐人核验。
+	for target_cid: String in targets:
+		var channel := _safe_arrival(sm, target_cid, s, trip_window)
+		_bound_tables = _presence_tables()
+		var ret := str(channel.get("ret", "Nil"))
+		diagnostics.append(_arrival_diagnostics(card_id, target_cid, ret))
+		var target_sources := {}
+		for side: String in _bound_tables:
+			var table: Dictionary = _bound_tables[side]
+			if table.get(target_cid) is Dictionary:
+				target_sources[side] = _signature(table[target_cid])
+				_bind_entry(target_cid, table, target_sources[side])
+		if target_sources.is_empty():
+			failed_cid = target_cid
+			failed_ret = ret
+			break
+		staged.append({"cid": target_cid, "sources": target_sources, "trip": channel.get("trip", {})})
+	# Phase 2：全员成功或逆序全量回滚。
+	if failed_cid.is_empty() and staged.size() == targets.size():
+		_saga_seq += 1
+		return {"ok": true, "staged": staged, "group_id": "saga_%d_%d" % [int(s.get("total", 0)), _saga_seq]}
+	for i: int in range(staged.size() - 1, -1, -1):
+		var item: Dictionary = staged[i]
+		var rc := str(item.get("cid", ""))
+		if pre_existing.has(rc):
+			continue
+		_erase_owned(rc)
+		var rtrip: Variant = item.get("trip")
+		if rtrip is Dictionary and not (rtrip as Dictionary).is_empty():
+			_rollback_trip(sm, rc, rtrip as Dictionary)
+		_bound_tables = _presence_tables()
+		if _has_presence(_bound_tables, rc):
+			_store.log_line("COMPENSATION_RESIDUAL cid=%s card=%s" % [rc, card_id])
+	return {"ok": false, "failed_cid": failed_cid, "failed_ret": failed_ret, "staged": []}
+
 func _safe_arrival(sm: Node, cid: String, s: Dictionary, trip_window: int) -> Dictionary:
 	var arrivals: Array[String] = [cid]
 	if not (sm.has_method("get_npc_node") and sm.has_method("add_future_roam_trip")):
 		var reply: Variant = sm.call("try_sync_npc_arrival", arrivals)
-		return {"ret": str(reply) if reply is bool else type_string(typeof(reply))}
+		return {"ret": str(reply) if reply is bool else type_string(typeof(reply)), "trip": {}}
 	var current_node: String = str(s.get("location", ""))
 	var npc_node: Variant = sm.call("get_npc_node", cid)
 	if npc_node is String and not current_node.is_empty() and npc_node == current_node:
 		var direct: Variant = sm.call("try_sync_npc_arrival", arrivals)
-		return {"ret": str(direct) if direct is bool else type_string(typeof(direct))}
+		return {"ret": str(direct) if direct is bool else type_string(typeof(direct)), "trip": {}}
 	# Stage P4 原生日程撞车预检：不覆盖、不强拉。
 	var plan: Variant = sm.get("daily_roam_plan")
 	var mins: int = int(s.get("mins", 0))
 	var day: int = int(s.get("day", 0))
 	if World.has_native_conflict(plan, cid, current_node, mins, day):
-		return {"ret": "conflict"}
+		return {"ret": "conflict", "trip": {}}
 	# 构造并强校验 trip；任何字段不合法直接中止（绝不写入宿主）。
 	var trip := _build_trip(current_node, s, trip_window)
 	if trip.is_empty():
-		return {"ret": "invalid_trip"}
+		return {"ret": "invalid_trip", "trip": {}}
 	# 仅限追加模式 add_future_roam_trip(..., append=true)，保留目标原生日程、不污染他人。
 	sm.call("add_future_roam_trip", cid, day, trip, true)
 	var reply2: Variant = sm.call("try_sync_npc_arrival", arrivals)
 	# 到场未确认：本次事件彻底作废，先清掉刚追加的 gd_visit 行程，再交回重试/干净空过。
 	if not _arrival_confirmed(sm, cid):
 		_rollback_trip(sm, cid, trip)
-		return {"ret": "arrival_unconfirmed"}
-	return {"ret": str(reply2) if reply2 is bool else type_string(typeof(reply2))}
+		return {"ret": "arrival_unconfirmed", "trip": {}}
+	return {"ret": str(reply2) if reply2 is bool else type_string(typeof(reply2)), "trip": trip}
 
 ## 到场确认口径：宿主在 scene_presence_overrides[cid] 给出 Dictionary 才算真到场（与 SPEC §5.2 一致）。
 func _arrival_confirmed(sm: Node, cid: String) -> bool:
@@ -1119,16 +1383,61 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 		return "config_unwritable"
 	var cid: String = ""
 	var sources := {}
+	var staged_group: Array[Dictionary] = []
+	var group_id: String = ""
+	var saga_fallback_used := false
 	var diagnostics: Array[String] = []
 	var max_retries: int = clampi(int(cfg.get("max_arrival_retries", Store.OPTION_DEFAULTS.max_arrival_retries)),
 		int(Store.INT_RANGES.max_arrival_retries[0]), int(Store.INT_RANGES.max_arrival_retries[1]))
 	var trip_window: int = clampi(int(cfg.get("trip_window_mins", Store.OPTION_DEFAULTS.trip_window_mins)),
 		int(Store.INT_RANGES.trip_window_mins[0]), int(Store.INT_RANGES.trip_window_mins[1]))
 	for attempt: int in max_retries + 1:
-		cid = pick.cid
-		if cid.is_empty():
-			diagnostics.append(_arrival_diagnostics(pick.card.id, cid, "not_called"))
+		var targets := _arrival_targets(pick)
+		cid = targets[0] if not targets.is_empty() else ""
+		if targets.is_empty():
+			diagnostics.append(_arrival_diagnostics(pick.card.id, "", "not_called"))
 			break
+		if targets.size() > 1:
+			# v1.5 #2：多人结伴上门走顺序单元素 [cid] 原子 Saga。
+			var saga := _run_multi_arrival_saga(sm, targets, s, trip_window, str(pick.card.id), diagnostics)
+			if bool(saga.get("ok", false)):
+				staged_group = saga.get("staged", [])
+				group_id = str(saga.get("group_id", ""))
+				if not staged_group.is_empty():
+					sources = (staged_group[0] as Dictionary).get("sources", {})
+					cid = str((staged_group[0] as Dictionary).get("cid", cid))
+				break
+			var failed_cid := str(saga.get("failed_cid", ""))
+			if not failed_cid.is_empty():
+				Rules.mark_arrival_rejected(failed_cid, s)
+			# 组合卡失败后仅允许静默重抽普通单人卡最多 1 次，再失败干净空过。
+			if saga_fallback_used:
+				sources = {}
+				staged_group = []
+				break
+			saga_fallback_used = true
+			var solo_next := {}
+			if layer == "ambient":
+				pool.rows = pool.rows.filter(func(r: Dictionary) -> bool:
+					var r_targets := _arrival_targets(r)
+					return r_targets.size() <= 1 and r.cid != failed_cid and not _has_presence(_bound_tables, r.cid))
+				result = Rules.draw(pool, native_seed + attempt + 1, forced, requested, true)
+				if result.has("pick"):
+					solo_next = result.pick
+			else:
+				layer_rows = layer_rows.filter(func(r: Dictionary) -> bool:
+					var r_targets := _arrival_targets(r)
+					return r_targets.size() <= 1 and r.cid != failed_cid and not _has_presence(_bound_tables, r.cid))
+				if not layer_rows.is_empty():
+					solo_next = Rules.pick_from_rows(layer_rows, snap, "retry_solo_" + layer + "_" + str(attempt))
+					if not solo_next.is_empty() and layer == "reactive":
+						solo_next = Rules.inject_hook(solo_next, str(solo_next.get("hook_summary", "")), cfg)
+			if solo_next.is_empty():
+				sources = {}
+				staged_group = []
+				break
+			pick = solo_next
+			continue
 		# 安全临时来访通道：已在当前节点直接 try_sync；否则强校验 trip 后 add_future_roam_trip(..., true)。
 		var channel := _safe_arrival(sm, cid, s, trip_window)
 		_bound_tables = _presence_tables()
@@ -1176,25 +1485,39 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 			if intimate:
 				return "R5 partner_only arrival_unconfirmed"
 			return "arrival_unconfirmed"
-		_director_visitors[cid] = sources.get("sm", sources.get("gs"))
-		_stays[cid] = {"turns": 0, "budget": pick.budget, "due": false}
-	if intimate or pick.get("remote", false) == true:
+		if not staged_group.is_empty():
+			for item: Dictionary in staged_group:
+				var mcid := str(item.get("cid", ""))
+				var msources: Dictionary = item.get("sources", {})
+				_director_visitors[mcid] = msources.get("sm", msources.get("gs"))
+				_stays[mcid] = {"turns": 0, "budget": pick.budget, "due": false, "grace_used": 0, "offered": false, "last_engaged_turn": -1, "group_id": group_id}
+		else:
+			_director_visitors[cid] = sources.get("sm", sources.get("gs"))
+			_stays[cid] = {"turns": 0, "budget": pick.budget, "due": false, "grace_used": 0, "offered": false, "last_engaged_turn": -1}
+	if intimate or pick.get("remote", false) == true or not group_id.is_empty():
 		pick = pick.duplicate()  # 浅拷贝：card 仍是同一引用，只给本次待注入签加标记，不回写池行。
 		if intimate:
 			pick["soft_move"] = true
 		if pick.get("remote", false) == true:
 			pick["remote_cooldown_mins"] = int(snap.remote.get("cooldown_mins", 0))
 			pick["arrival_reason"] = _arrival_reason(pick, s, remote_ctx)
+		if not group_id.is_empty():
+			pick["group_id"] = group_id
 	if not _store.record(bucket, s, pick, idle, sources):
 		_restore_track_b_miss(bucket, miss_before, had_miss)
-		if not cid.is_empty():
+		if not staged_group.is_empty():
+			for item: Dictionary in staged_group:
+				_release(str(item.get("cid", "")), "write_rollback", s, false)
+		elif not cid.is_empty():
 			_release(cid, "write_rollback", s, false)
 		_store.flush()
 		if forced:
 			_set_force(true)
 		return "state_unwritable"
 	_pending_pick = pick
+	_apply_post_writeback(pick, s)
 	_sync_director_ui()
+	_publish_locker(true)
 	return ""
 
 func emergency_clear_visitors() -> Dictionary:
@@ -1269,6 +1592,7 @@ func _monitor() -> void:
 	var initialized := not _director_visitors.is_empty() or _store.dirty or _store.loaded
 	if _director_enabled() or (initialized and _framework_enabled()):
 		_observe_between_hooks()
+		_publish_locker(true)
 	_sync_director_ui()
 
 func _observe_between_hooks() -> void:

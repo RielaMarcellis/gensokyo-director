@@ -34,10 +34,13 @@ FILES = (
     "mods/gensokyo_director/director_ui.gd",
     "mods/gensokyo_director/indoor_spots_v1_1.gd",
     "mods/gensokyo_director/notes.gd",
+    "mods/gensokyo_director/public_locker.gd",
     "mods/gensokyo_director/store.gd",
     "mods/gensokyo_director/taste_bridge.gd",
     "mods/gensokyo_director/taste_fallback_db.gd",
     "mods/gensokyo_director/world.gd",
+    "mods/gensokyo_director/world_signals.gd",
+    "mods/gensokyo_director/writeback_gate.gd",
     "modmeta/mod.json",
 )
 DEFAULT_PACK_FILES = {

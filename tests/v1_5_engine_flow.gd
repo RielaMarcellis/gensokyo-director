@@ -496,6 +496,180 @@ func e7_void_tension() -> void:
 			"item7 %s void_pending 后 tension 按 tau=%.0f 折叠（实测 %.4f 期望 %.4f）" % [freq, tau, float(b.get("tension", 0.0)), expected])
 	group("item7 _rebuild 统一 options 重算张力")
 
+# ---------------------------------------------------------------------------
+# E-4：#1 纯导演侧挽留宽限期 FSM
+# ---------------------------------------------------------------------------
+class MockDB extends Node:
+	var characters: Dictionary = {}
+
+class MockSM extends Node:
+	var scene_presence_overrides: Dictionary = {}
+	var daily_roam_plan: Dictionary = {}
+	var npc_nodes: Dictionary = {}
+	var reject_cids: Array[String] = []
+	var sticky_cids: Array[String] = []
+	var calls: Array = []
+	var active_rumors: Array = []
+	var fail_rumor_times: int = 0
+	func get_npc_node(cid: String) -> String:
+		return str(npc_nodes.get(cid, "hakurei_shrine"))
+	func add_future_roam_trip(cid: String, _day: int, trip: Dictionary, append_mode: bool) -> void:
+		if not append_mode:
+			return
+		var rows: Array = daily_roam_plan.get(cid, [])
+		rows.append(trip.duplicate(true))
+		daily_roam_plan[cid] = rows
+	func try_sync_npc_arrival(arr: Array) -> bool:
+		calls.append(arr.duplicate())
+		if arr.size() != 1:
+			return false
+		var cid := str(arr[0])
+		if cid in reject_cids:
+			return false
+		scene_presence_overrides[cid] = {"node": "hakurei_shrine", "source": "director_test"}
+		return true
+	func conclude_active_trip_on_departure(_cid: String) -> void:
+		pass
+	func spawn_rumor(rumor: Dictionary) -> bool:
+		if fail_rumor_times > 0:
+			fail_rumor_times -= 1
+			return false
+		active_rumors.append(rumor.duplicate(true))
+		return true
+
+class MockGS extends Node:
+	var scene_presence_overrides: Dictionary = {}
+	var active_portraits: Dictionary = {}
+	var char_temp_moods: Dictionary = {}
+	func set_temp_mood(cid: String, mood: String) -> bool:
+		char_temp_moods[cid] = mood
+		return true
+
+func e4_stay_grace() -> void:
+	var before := failures
+	var gd = make_director("e4")
+	var tree := Engine.get_main_loop() as SceneTree
+	var db := MockDB.new()
+	db.name = "CardDB"
+	db.characters = {
+		"char_reimu": {"name": "博丽灵梦", "short_name": "灵梦", "aliases": ["巫女"]},
+		"char_marisa": {"name": "雾雨魔理沙", "short_name": "魔理沙", "aliases": ["黑白"]},
+	}
+	tree.root.add_child(db)
+	tree.root.add_child(gd)
+	# 单访客：隐式挽留最多 1 次 / 2 回合，offered==true 不可逆，告别词一票否决。
+	gd._stays = {"char_reimu": {"turns": 3, "budget": 3, "due": true, "grace_used": 0, "offered": false, "last_engaged_turn": -1}}
+	gd._turn_token = 10
+	var ext1: Array[String] = gd.evaluate_stay_grace("灵梦今天带了什么茶叶呀？")
+	check(ext1 == ["char_reimu"] and gd._stays.char_reimu.due == false and int(gd._stays.char_reimu.grace_used) == 2 and int(gd._stays.char_reimu.budget) == 5,
+		"E-4 单访客隐式挽留续 2 回合")
+	gd._stays.char_reimu.due = true
+	gd._turn_token = 12
+	var ext2: Array[String] = gd.evaluate_stay_grace("再多坐一会儿嘛")
+	check(ext2.is_empty(), "E-4 达到 MAX_GRACE_TURNS 后禁止二次续期")
+	gd._stays = {"char_reimu": {"turns": 3, "budget": 3, "due": true, "grace_used": 0, "offered": false, "last_engaged_turn": -1}}
+	gd._turn_token = 13
+	var ext_bye: Array[String] = gd.evaluate_stay_grace("那今天就再见了，慢走")
+	check(ext_bye.is_empty() and gd._stays.char_reimu.due == true, "E-4 告别词一票否决绝不续期")
+	gd._stays = {"char_reimu": {"turns": 3, "budget": 3, "due": true, "grace_used": 0, "offered": true, "last_engaged_turn": -1}}
+	gd._turn_token = 14
+	var ext_off: Array[String] = gd.evaluate_stay_grace("别走再聊聊")
+	check(ext_off.is_empty() and gd._stays.char_reimu.due == true, "E-4 offered==true 后不可逆禁止续期")
+	# 多访客：未点名泛聊保守不续；明确呼语点名唯一续期；提及两人保守不续。
+	gd._stays = {
+		"char_reimu": {"turns": 3, "budget": 3, "due": true, "grace_used": 0, "offered": false, "last_engaged_turn": -1},
+		"char_marisa": {"turns": 3, "budget": 3, "due": true, "grace_used": 0, "offered": false, "last_engaged_turn": -1},
+	}
+	gd._last_engaged_cid = ""
+	gd._turn_token = 20
+	check(gd.evaluate_stay_grace("今天天气真不错呀").is_empty(), "E-4 多访客未点名泛聊保守不续期")
+	check(gd.evaluate_stay_grace("灵梦和魔理沙你们觉得呢").is_empty(), "E-4 多访客同时提及两人保守不续期")
+	var ext_named: Array[String] = gd.evaluate_stay_grace("魔理沙，你觉得这杯茶怎么样？")
+	check(ext_named == ["char_marisa"] and gd._stays.char_marisa.due == false and gd._stays.char_reimu.due == true,
+		"E-4 多访客明确点名仅续期被点名者")
+	# 宿主 departed_chars 优先收口。
+	gd._world_key = PRES
+	gd._director_visitors = {"char_marisa": "sig"}
+	gd._stays = {"char_marisa": {"turns": 3, "budget": 5, "due": false, "grace_used": 2, "offered": false, "last_engaged_turn": 20}}
+	gd._release("char_marisa", "departed", {"total": DAY * 1440 + 480, "hist": 1, "day": DAY})
+	check(not gd._director_visitors.has("char_marisa") and not gd._stays.has("char_marisa"), "E-4 宿主离场优先收口")
+	tree.root.remove_child(gd)
+	gd.free()
+	tree.root.remove_child(db)
+	db.free()
+	scene(failures == before, "E-4", "#1 纯导演侧挽留宽限期 FSM", "单/多访客 + 告别词 + offered 不可逆 + 宿主离场", "checks=%d" % checks)
+	group("E-4 #1 挽留宽限期 FSM")
+
+# ---------------------------------------------------------------------------
+# E-5：#2 多人原子 Saga + #6/#5 挂载端到端验证
+# ---------------------------------------------------------------------------
+func e5_saga_and_integration() -> void:
+	var before := failures
+	var tree := Engine.get_main_loop() as SceneTree
+	var gd = make_director("e5")
+	var sm := MockSM.new()
+	sm.name = "ScheduleManager"
+	var gs := MockGS.new()
+	gs.name = "GameState"
+	# 预置原住民 pre_existing 与 active_portraits 哨兵，验证零误删与零触碰。
+	sm.scene_presence_overrides = {"native_npc": {"node": "hakurei_shrine", "source": "native"}}
+	gs.scene_presence_overrides = sm.scene_presence_overrides
+	gs.active_portraits = {"native_npc": {"emotion": "normal"}}
+	sm.reject_cids = ["char_b"]
+	tree.root.add_child(sm)
+	tree.root.add_child(gs)
+	tree.root.add_child(gd)
+	gd._world_key = PRES
+	gd._bound_tables = gd._presence_tables()
+	var s := snap("hakurei_shrine", {}, DAY, 480, 1)
+	var diags: Array[String] = []
+	var targets_fail: Array[String] = ["char_a", "char_b"]
+	var fail_res: Dictionary = gd._run_multi_arrival_saga(sm, targets_fail, s, 60, "duo_card", diags)
+	check(bool(fail_res.get("ok", true)) == false and str(fail_res.get("failed_cid", "")) == "char_b",
+		"E-5 双人卡第 2 人被拒时 Saga 返回失败并定位 char_b")
+	check(not sm.scene_presence_overrides.has("char_a"), "E-5 第 1 人 char_a 已 100% 逆序撤回")
+	check(sm.scene_presence_overrides.has("native_npc"), "E-5 pre_existing 原住民未被误删")
+	check(gs.active_portraits.size() == 1 and gs.active_portraits.has("native_npc"), "E-5 全程 0 触碰 active_portraits")
+	var all_solo := true
+	for c: Variant in sm.calls:
+		if not (c is Array and (c as Array).size() == 1):
+			all_solo = false
+	check(all_solo and sm.calls.size() == 2, "E-5 全程仅向 try_sync_npc_arrival 传单元素 [cid]")
+	# 成功路径：双人全员到位，返回共享 group_id。
+	sm.reject_cids = []
+	var targets_ok: Array[String] = ["char_a", "char_c"]
+	var ok_res: Dictionary = gd._run_multi_arrival_saga(sm, targets_ok, s, 60, "duo_ok", diags)
+	check(bool(ok_res.get("ok", false)) == true and not str(ok_res.get("group_id", "")).is_empty()
+		and sm.scene_presence_overrides.has("char_a") and sm.scene_presence_overrides.has("char_c"),
+		"E-5 双人卡全员成功返回共享 group_id")
+	# #6 公共寄存柜：_enter_tree 已发布纯 Variant 快照；_exit_tree 自动清理。
+	check(Engine.has_meta(&"gensokyo_director_v1"), "E-5 #6 _enter_tree 自动发布公共寄存柜")
+	var locker: Dictionary = Engine.get_meta(&"gensokyo_director_v1")
+	check(gd.PublicLocker.validate_schema(locker).is_empty(), "E-5 #6 寄存柜通过 Schema v1 与纯 Variant 校验")
+	# #5 写回门禁：Tier A 生效，Tier B 拒绝，连续失败 2 次自动 OPEN。
+	var wb_pick := {"cid": "char_a", "card": {"id": "wb_card", "post_effects": [
+		{"method": "spawn_rumor", "rumor": {"text": "神社新茶", "day": DAY}},
+		{"method": "set_temp_mood", "cid": "char_a", "mood": "happy"},
+		{"method": "add_commission"},
+	]}}
+	var wb_res: Array[Dictionary] = gd._apply_post_writeback(wb_pick, s)
+	check(wb_res.size() == 3 and bool(wb_res[0].ok) and bool(wb_res[1].ok) and str(wb_res[2].status) == "refused",
+		"E-5 #5 Tier A 放行 / Tier B 默认拒绝")
+	check(sm.active_rumors.size() == 1 and str(gs.char_temp_moods.get("char_a", "")) == "happy", "E-5 #5 后置写回落地")
+	sm.fail_rumor_times = 2
+	gd._writeback.spawn_rumor(sm, {"text": "f1"})
+	gd._writeback.spawn_rumor(sm, {"text": "f2"})
+	check(gd._writeback.state_of("spawn_rumor") == "OPEN", "E-5 #5 连续失败 2 次自动熔断 OPEN")
+	tree.root.remove_child(gd)
+	check(not Engine.has_meta(&"gensokyo_director_v1"), "E-5 #6 _exit_tree 自动清理公共寄存柜")
+	gd.free()
+	tree.root.remove_child(sm)
+	sm.free()
+	tree.root.remove_child(gs)
+	gs.free()
+	scene(failures == before, "E-5", "#2 多人 Saga 与 #6/#5 集成", "部分失败撤回 + 原住民保护 + 寄存柜 + 写回熔断", "checks=%d" % checks)
+	group("E-5 #2 多人 Saga 与 #6/#5 集成")
+
 func run() -> void:
 	suite_dir = "user://wave2ab_engine_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	e1()
@@ -507,5 +681,7 @@ func run() -> void:
 	e2d_ledger_location_trim()
 	e5_promise()
 	e7_void_tension()
+	e4_stay_grace()
+	e5_saga_and_integration()
 	print("v1.5 Wave2AB engine_flow: %d groups, %d checks, %d failures, scenes %d pass / %d fail" % [groups, checks, failures, scenes_pass, scenes_fail])
 	quit(0 if failures == 0 else 1)
