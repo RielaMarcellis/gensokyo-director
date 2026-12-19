@@ -2,7 +2,7 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
-| 2026-12-19 | v1.5 Wave 3 盲审 NO-GO 全量根治与交付收口候选（L3，11×P1 + 全部 P2 + v1.5 冒烟与端到端回归） | 待本人核验 |
+| 2026-12-19 | v1.5 Wave 3 第二轮盲审收口（L3，P0 `all_pre_existing` 清盘根治 + 4×P2 边界清零，commit `c6aa7fd`） | 待本人核验 |
 | 2026-12-18 | v1.5 Wave 1A：真黑名单动态世界目录 + 非漫游池安全来访（L3，W-2~W-6 与全量回归） | 待本人核验 |
 | 2026-12-18 | v1.5 Stage 1 终局只读探针：临时出行接口与当前子房间格式（隔离无头，两探项） | 待本人核验；隔离门禁因外部同步未通过（见报告） |
 | 2026-12-18 | v1.4 实机验收通关与正式收口（L3，28 条目完整包 + PT-106 实机核验通过） | 已验收收口（v1.4，本人批准 2026-12-18） |
@@ -28,6 +28,29 @@
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-19 | v1.5 Wave 3 第二轮盲审收口（L3，commit `c6aa7fd`）
+
+**本人批准：待本人核验（尚未进入 Stage 4 归档与 Wave 4 内容收尾）。**
+
+- **status: READY_FOR_VERIFICATION（唯一 P0 + 4 条实用 P2 已清零）**。
+- **第二轮修复明细（commit `c6aa7fd`，叠于首轮 `2f40f7f` 之上）**：
+  1. **[P0] `GensokyoDirector.gd`**：`all_pre_existing` 分支同步执行 `pick = pick.duplicate(); pick["cid"] = ""`，杜绝 `_store.record()` 写入 `presence=""` / `presence_sources={}` 导致下次 `load_state()` 触发 `_valid_slot()` 失败清盘；补 `record()→flush()→load_state()` 完整往返断言。
+  2. **[P2] `GensokyoDirector.gd`**：多人卡 `max_attempts = maxi(max_retries + 1, 2)`，保证 `max_arrival_retries == 0` 时多人 Saga 失败仍可执行 1 次单人卡兜底。
+  3. **[P2] `world.gd` & `indoor_spots_v1_1.gd`**：`"-词"` 移除默认私密词同步扣除 `_scene_type()` 与 `Spots.classify_indoor_state()`，与 `is_private_sub_spot()` 三处口径一致。
+  4. **[P2] `GensokyoDirector.gd`**：收紧 `_direct_address_match()`（排除「灵梦和你谁更强」「我刚和灵梦，她说明天来」等第三人称误判）；`third_person` 使用显式 `Array[String]`。
+  5. **[P2] `public_locker.gd`**：`notify_listeners()` 按 `pruned_entries[pk]` 比对未变才删除，防止误删回调重入同名重注册的新存活监听；`unregister_listener()` 损坏自愈保留 `prev_rev`。
+- **离线验证实绩（最终字节）**：
+  - `tests/v1_5_engine_flow.gd`：**11 groups, 111 checks, 0 failures, 5 scenes pass**（零报错，含 P0 往返与两句第三人称回归）
+  - `tests/v1_5_world_and_arrival.gd`：**6 groups, 71 checks, 0 failures**
+  - `tests/v1_5_signals.gd`：**1 group, 38 checks, 0 failures, 8 scenes pass**
+  - `tests/v1_5_integration.gd`：**3 groups, 69 checks, 0 failures, 3 scenes pass**（含回调重入同名重注册回归）
+  - `tests/v1_2_phase3.gd`：**7 groups, 63 checks, 0 failures**
+  - `pytest tests/test_pack_pck.py`：**3 passed**
+  - `tests/v1_5_sim_300d.gd`：**11 checks, 0 failures**（蹲点 low 日均 2.53 / 跑图 medium 3.25 / 高频 SL high 2.08 / custom_daily_cap=2 严格触顶 30 天）
+- **最新成品包与隔离冒烟（`privacy_hits=0`）**：
+  - Full `dist/gensokyo_director.pck`：21 条目、`467,461 B`、SHA256 `5e5615c837f1cb6d1f82348b46a674e97b8ecb372cb83248b2bbee1048ce9723`、`pck_smoke` **37/0**
+  - Lite `dist/gensokyo_director_lite.pck`：19 条目、`431,081 B`、SHA256 `974e935c070e560266fd7106269356845bd8485ac976a77ec547af53f0dea009`、`pck_smoke` **36/0**
 
 ## 2026-12-19 | v1.5 Wave 3 盲审 NO-GO 全量根治与交付收口候选（L3）
 
