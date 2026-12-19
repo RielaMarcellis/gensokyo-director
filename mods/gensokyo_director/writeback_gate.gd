@@ -97,10 +97,10 @@ func attempt(host: Object, method: String, args: Array = [], container_name: Str
 			return _disabled(method)
 	if not arg_types.is_empty():
 		if arg_types.size() != args.size():
-			return _disabled(method)
+			return {"ok": false, "status": "refused", "method": method, "reason": "invalid_args"}
 		for index: int in arg_types.size():
 			if typeof(args[index]) != int(arg_types[index]):
-				return _disabled(method)
+				return {"ok": false, "status": "refused", "method": method, "reason": "invalid_args"}
 	var result: Variant = host.callv(method, args)
 	var failed := false
 	if typeof(result) == TYPE_BOOL:
@@ -122,7 +122,11 @@ func attempt(host: Object, method: String, args: Array = [], container_name: Str
 	return {"ok": true, "status": "ok", "method": method, "result": result}
 
 func spawn_rumor(host: Object, rumor: Dictionary) -> Dictionary:
+	if rumor.is_empty():
+		return {"ok": false, "status": "refused", "method": "spawn_rumor", "reason": "empty_arg"}
 	return attempt(host, "spawn_rumor", [rumor], "active_rumors", TYPE_ARRAY, [TYPE_DICTIONARY])
 
 func set_temp_mood(host: Object, cid: String, mood: String) -> Dictionary:
+	if cid.strip_edges().is_empty() or mood.strip_edges().is_empty():
+		return {"ok": false, "status": "refused", "method": "set_temp_mood", "reason": "empty_arg"}
 	return attempt(host, "set_temp_mood", [cid, mood], "char_temp_moods", TYPE_DICTIONARY, [TYPE_STRING, TYPE_STRING])

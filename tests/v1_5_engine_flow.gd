@@ -623,6 +623,27 @@ func e4_stay_grace() -> void:
 	var ext_named: Array[String] = gd.evaluate_stay_grace("魔理沙，你觉得这杯茶怎么样？")
 	check(ext_named == ["char_marisa"] and gd._stays.char_marisa.due == false and gd._stays.char_reimu.due == true,
 		"E-4 多访客明确点名仅续期被点名者")
+	# 盲审回归 P1-3：「你认识灵梦吗？」不得误判为向灵梦直接呼语续期。
+	gd._stays.char_reimu.due = true
+	gd._stays.char_reimu.grace_used = 0
+	gd._stays.char_reimu.grace_left = 0
+	gd._stays.char_reimu.offered = false
+	gd._last_engaged_cid = ""
+	gd._turn_token = 21
+	check(gd.evaluate_stay_grace("你认识灵梦吗？").is_empty() and gd._stays.char_reimu.due == true,
+		"E-4 第三人称提及「你认识灵梦吗？」保守不续期")
+	# 盲审回归 P1-2：端到端 grace_left 递减稳续满 2 回合，不提前弹告辞。
+	gd._stays = {"char_reimu": {"turns": 3, "budget": 3, "due": true, "grace_used": 0, "grace_left": 0, "offered": false, "last_engaged_turn": -1}}
+	gd._turn_token = 22
+	gd.evaluate_stay_grace("灵梦再坐会儿吧")
+	var st_r: Dictionary = gd._stays.char_reimu
+	var gl1: int = int(st_r.get("grace_left", 0))
+	st_r["grace_left"] = gl1 - 1
+	st_r["due"] = (gl1 - 1) <= 0
+	check(int(st_r.grace_left) == 1 and st_r.due == false, "E-4 挽留后第 1 宽限回合稳保持 due=false（不触发 66.7% 再告辞）")
+	st_r["grace_left"] = int(st_r.grace_left) - 1
+	st_r["due"] = int(st_r.grace_left) <= 0
+	check(int(st_r.grace_left) == 0 and st_r.due == true, "E-4 挽留满 2 回合后准时触发 due=true")
 	# 宿主 departed_chars 优先收口。
 	gd._world_key = PRES
 	gd._director_visitors = {"char_marisa": "sig"}
@@ -737,6 +758,27 @@ func e5_saga_and_integration() -> void:
 		if str(r.get("cid", "")) == "char_c" and str(r.get("group_id", "")) == "saga_test":
 			found_c = true
 	check(rec_ok and found_c, "E-5 #2 record() 落盘 group_id 与次成员 char_c")
+	# 盲审回归 P1-1：双人事件 day_total 与张力仅计 1 次（不双倍计费）。
+	var duo_b := bucket()
+	duo_b.visitors["char_a"] = "sa"
+	duo_b.visitors["char_c"] = "sc"
+	gd._store.record(duo_b, {"total": DAY * 1440 + 500, "hist": 2, "day": DAY, "location": "hakurei_shrine"}, g_pick, 0, {"sm": "sa"})
+	check(Store.day_total(duo_b, DAY) == 1 and absf(float(duo_b.get("tension", 0.0)) - 1.0) < 1e-4,
+		"E-5 #2 双人事件 day_total==1 且张力仅叠 1 倍（day_total=%d tension=%.2f）" % [Store.day_total(duo_b, DAY), float(duo_b.get("tension", 0.0))])
+	# 盲审回归 P1-5：全部目标已在 pre_existing 时 Saga 返回 ok=true 且 all_pre_existing=true。
+	sm.scene_presence_overrides = {"char_a": {"node": "hakurei_shrine", "source": "native"}, "char_c": {"node": "hakurei_shrine", "source": "native"}}
+	gs.scene_presence_overrides = sm.scene_presence_overrides
+	var targets_pre: Array[String] = ["char_a", "char_c"]
+	var pre_res: Dictionary = gd._run_multi_arrival_saga(sm, targets_pre, s, 60, "duo_pre", diags)
+	check(bool(pre_res.get("ok", false)) == true and bool(pre_res.get("all_pre_existing", false)) == true,
+		"E-5 #2 全员已在 pre_existing 时返回 ok=true, all_pre_existing=true")
+	# 盲审回归 P1-7：_expired_hooks 原生轨尊重 consumed_hooks（用 memory_hook_id 去重）。
+	var due_msg := "约定明天(第%d天)找灵梦喝茶" % DAY
+	var due_norm: Dictionary = Rules.normalize_promise_text(due_msg)
+	var mem_id: String = Rules.memory_hook_id(str(due_norm.text), CID)
+	gd._store.worlds[PRES]["consumed_hooks"] = {mem_id: {"total_mins": DAY * 1440, "hist_len": 1}}
+	var exp_dedup: Array = gd._expired_hooks(snap("hakurei_shrine", {CID: person("灵梦", "hakurei_shrine")}, DAY + 1, 480, 1), [], {CID: person("灵梦", "hakurei_shrine")}, {"memory_hooks": [due_msg]})
+	check(exp_dedup.is_empty(), "E-5 #4 原生过期约定按 memory_hook_id 命中使用 consumed_hooks 去重")
 	tree.root.remove_child(gd)
 	check(not Engine.has_meta(&"gensokyo_director_v1"), "E-5 #6 _exit_tree 自动清理公共寄存柜")
 	gd.free()

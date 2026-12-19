@@ -64,6 +64,7 @@ var _last_obs: Dictionary = {}
 var _last_engaged_cid: String = ""
 var _writeback: WritebackGate = WritebackGate.new()
 var _locker_rev: int = 0
+var _last_locker_sig: String = ""
 var _saga_seq: int = 0
 ## v1.2.1：缺绘卷总线的提示窗每个进程最多弹一次（headless 与测试模式不创建）。
 static var _missing_framework_notified: bool = false
@@ -116,6 +117,7 @@ func _ready() -> void:
 
 ## v1.2.1：缺总线时始终留原因码与警告；仅非无头、非测试模式弹一次性中文提示窗。
 func _notify_missing_framework(reason: String) -> void:
+	PublicLocker.cleanup(get_instance_id())
 	_store.log_line("bus_missing reason=" + reason)
 	push_warning("【更真实的幻想乡：主动社交生态】未检测到绘卷总线 2.0（" + reason + "），MOD 已自动静默停用。")
 	if _missing_framework_notified or not _should_show_missing_framework_dialog():
@@ -651,7 +653,14 @@ func _on_gs_turn(ai: Dictionary) -> void:
 		# 新到场的人不在这里：从其第一轮完整对白的结算开始计时。
 		for cid: String in _stays:
 			var stay: Dictionary = _stays[cid]
-			if not stay.due:
+			var grace_left: int = int(stay.get("grace_left", 0))
+			if grace_left > 0:
+				stay.turns += 1
+				stay["grace_left"] = grace_left - 1
+				# v1.5 #1：宽限期内硬保持 due=false，稳续满 MAX_GRACE_TURNS 回合，不提前弹告辞。
+				stay.due = (grace_left - 1) <= 0
+				_store.dirty = true
+			elif not stay.due:
 				stay.turns += 1
 				stay.due = Rules.should_leave(s, cid, stay.turns, stay.budget)
 				_store.dirty = true
@@ -734,8 +743,16 @@ func _build_locker_snapshot() -> Dictionary:
 func _publish_locker(notify: bool = true) -> void:
 	if not is_inside_tree():
 		return
+	var snap := _build_locker_snapshot()
+	var sig_copy := snap.duplicate(true)
+	sig_copy.erase("revision")
+	var sig := JSON.stringify(sig_copy)
+	if sig == _last_locker_sig:
+		return
+	_last_locker_sig = sig
 	_locker_rev += 1
-	var res: Dictionary = PublicLocker.publish(get_instance_id(), DIRECTOR_VERSION, _build_locker_snapshot(), {}, _locker_rev)
+	snap["revision"] = _locker_rev
+	var res: Dictionary = PublicLocker.publish(get_instance_id(), DIRECTOR_VERSION, snap, {}, _locker_rev)
 	if notify and bool(res.get("ok", false)):
 		PublicLocker.notify_listeners(get_tree())
 
@@ -813,13 +830,14 @@ func _direct_address_match(text: String, cid: String) -> bool:
 	var trimmed := text.strip_edges()
 	for alias: String in _aliases_for(cid):
 		if trimmed.begins_with(alias):
-			return true
+			var rest := trimmed.substr(alias.length(), 4)
+			if rest.is_empty() or _text_has_any(rest, SECOND_PERSON_TOKENS) or rest.begins_with("，") or rest.begins_with(",") or rest.begins_with("：") or rest.begins_with(":") or rest.begins_with(" ") or rest.begins_with("！") or rest.begins_with("!") or rest.begins_with("？") or rest.begins_with("?"):
+				return true
 		var idx := trimmed.find(alias)
 		if idx >= 0:
-			var after := trimmed.substr(idx + alias.length(), 6)
-			if _text_has_any(after, SECOND_PERSON_TOKENS) or after.begins_with("，") or after.begins_with(",") or after.begins_with("：") or after.begins_with(":"):
-				return true
-			if _text_has_any(trimmed.substr(0, idx), SECOND_PERSON_TOKENS):
+			var after := trimmed.substr(idx + alias.length(), 4)
+			# 仅认别名后紧跟逗号/冒号或直接接第二人称呼语，避免把「你认识灵梦吗？」误判为向灵梦说话。
+			if after.begins_with("，") or after.begins_with(",") or after.begins_with("：") or after.begins_with(":") or _text_has_any(after.left(2), SECOND_PERSON_TOKENS):
 				return true
 	return false
 
@@ -871,6 +889,7 @@ func evaluate_stay_grace(player_action: String) -> Array[String]:
 	if stay.get("due", false) == true:
 		stay["due"] = false
 		stay["grace_used"] = MAX_GRACE_TURNS
+		stay["grace_left"] = MAX_GRACE_TURNS
 		stay["budget"] = int(stay.get("turns", 0)) + MAX_GRACE_TURNS
 		_store.dirty = true
 		extended.append(target_cid)
@@ -936,7 +955,7 @@ func _run_multi_arrival_saga(sm: Node, targets: Array[String], s: Dictionary, tr
 			expected_staged += 1
 	if failed_cid.is_empty() and staged.size() == expected_staged:
 		_saga_seq += 1
-		return {"ok": true, "staged": staged, "group_id": "saga_%d_%d" % [int(s.get("total", 0)), _saga_seq]}
+		return {"ok": true, "staged": staged, "all_pre_existing": expected_staged == 0, "group_id": "saga_%d_%d" % [int(s.get("total", 0)), _saga_seq]}
 	for i: int in range(staged.size() - 1, -1, -1):
 		var item: Dictionary = staged[i]
 		var rc := str(item.get("cid", ""))
@@ -1284,6 +1303,8 @@ func _expired_hooks(s: Dictionary, ext_hooks: Array, people: Dictionary, gs_over
 			continue
 		var key: String = str(normalized.text)
 		var memory_id: String = Rules.memory_hook_id(key, owner)
+		if consumed.has(memory_id):
+			continue
 		out.append({"hook_id": memory_id, "char_id": owner, "types": ["memory_hook", "promise", "expired"],
 			"summary": text, "source": "native", "is_promise": true,
 			"expires_day": int(hit.get("due_day", 0)), "overdue_days": int(hit.get("overdue_days", 0))})
@@ -1376,6 +1397,8 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	if layer == "ambient":
 		var blocked := Rules.pace_block_cfg(idle, Store.day_total(bucket, s.day), cfg.frequency, cfg)
 		if not blocked.is_empty():
+			# v1.5：signature 抽中 nothing 后回落 ambient 被跳过（未真正抽签）时回滚 track_b_miss。
+			_restore_track_b_miss(bucket, miss_before, had_miss)
 			if intimate:
 				return "R5 partner_only " + blocked
 			return _settle_idle(bucket, s, idle, blocked)
@@ -1384,6 +1407,8 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 		_merge_layer_skipped(trace, decision)
 		result = Rules.draw(pool, native_seed, forced, requested)
 		if result.has("reason"):
+			if str(result.reason) == "empty_pool":
+				_restore_track_b_miss(bucket, miss_before, had_miss)
 			if intimate:
 				return "R5 partner_only " + str(result.reason)
 			return _settle_idle(bucket, s, idle, str(result.reason))
@@ -1402,6 +1427,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	var sources := {}
 	var solo_trip := {}
 	var staged_group: Array[Dictionary] = []
+	var all_pre_existing := false
 	var group_id: String = ""
 	var saga_fallback_used := false
 	var diagnostics: Array[String] = []
@@ -1420,6 +1446,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 			var saga := _run_multi_arrival_saga(sm, targets, s, trip_window, str(pick.card.id), diagnostics)
 			if bool(saga.get("ok", false)):
 				staged_group = saga.get("staged", [])
+				all_pre_existing = bool(saga.get("all_pre_existing", false))
 				group_id = str(saga.get("group_id", ""))
 				if not staged_group.is_empty():
 					sources = (staged_group[0] as Dictionary).get("sources", {})
@@ -1430,6 +1457,10 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 					for item: Dictionary in staged_group:
 						extra_members.append({"cid": str(item.get("cid", "")), "sources": item.get("sources", {})})
 					pick["group_members"] = extra_members
+				elif all_pre_existing:
+					# 全部目标已在场：不强占原住民为导演访客，正常提交事件记账与便签。
+					cid = ""
+					sources = {}
 				break
 			var failed_cid := str(saga.get("failed_cid", ""))
 			if not failed_cid.is_empty():
@@ -1473,7 +1504,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 			if table.get(cid) is Dictionary:
 				sources[side] = _signature(table[cid])
 				_bind_entry(cid, table, sources[side])
-		if not sources.is_empty() or attempt == max_retries:
+		if not sources.is_empty() or saga_fallback_used or attempt == max_retries:
 			break
 		# 撞车/拒收零消耗：记入会话负向缓存，改抽池中下一合格候选（不写记录、不扣冷却、不推进 miss_streak）。
 		Rules.mark_arrival_rejected(cid, s)
@@ -1515,10 +1546,10 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 				var mcid := str(item.get("cid", ""))
 				var msources: Dictionary = item.get("sources", {})
 				_director_visitors[mcid] = msources.get("sm", msources.get("gs"))
-				_stays[mcid] = {"turns": 0, "budget": pick.budget, "due": false, "grace_used": 0, "offered": false, "last_engaged_turn": -1, "group_id": group_id}
+				_stays[mcid] = {"turns": 0, "budget": pick.budget, "due": false, "grace_used": 0, "grace_left": 0, "offered": false, "last_engaged_turn": -1, "group_id": group_id}
 		else:
 			_director_visitors[cid] = sources.get("sm", sources.get("gs"))
-			_stays[cid] = {"turns": 0, "budget": pick.budget, "due": false, "grace_used": 0, "offered": false, "last_engaged_turn": -1}
+			_stays[cid] = {"turns": 0, "budget": pick.budget, "due": false, "grace_used": 0, "grace_left": 0, "offered": false, "last_engaged_turn": -1}
 	if intimate or pick.get("remote", false) == true or not group_id.is_empty():
 		pick = pick.duplicate()  # 浅拷贝：card 仍是同一引用，只给本次待注入签加标记，不回写池行。
 		if intimate:

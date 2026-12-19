@@ -124,12 +124,30 @@ def encode(files: dict[str, bytes]) -> bytes:
 def _verify_payload_semantics(target: str, text: str, variant: str) -> None:
     if target == "modmeta/mod.json":
         meta = json.loads(text)
-        if meta.get("id") != "GensokyoDirector" or meta.get("version") != "1.2.2":
-            raise ValueError(f"modmeta/mod.json 元数据不符：{meta.get('id')}@{meta.get('version')}")
+        ver = str(meta.get("version", ""))
+        if meta.get("id") != "GensokyoDirector" or not re.fullmatch(r"\d+\.\d+\.\d+", ver):
+            raise ValueError(f"modmeta/mod.json 元数据不符：{meta.get('id')}@{ver}")
     elif target == TEMPLATE_FILE:
         doc = json.loads(text)
         if not isinstance(doc, dict) or not isinstance(doc.get("header"), str) or not isinstance(doc.get("tones"), dict):
             raise ValueError("叙事模板文件结构异常")
+    elif target == "mods/gensokyo_director/defaults/taste_fallback_db.json":
+        doc = json.loads(text)
+        required = {"schema_version", "archetype_defaults", "id_alias_map", "profiles"}
+        if not isinstance(doc, dict) or not isinstance(doc.get("schema_version"), str) or not all(isinstance(doc.get(k), dict) for k in ("archetype_defaults", "id_alias_map", "profiles")):
+            raise ValueError("taste_fallback_db.json 顶层 4 键结构异常")
+    elif target == "mods/gensokyo_director/defaults/indoor_spots.json":
+        doc = json.loads(text)
+        if not isinstance(doc, dict) or not isinstance(doc.get("INDOOR_NODES"), dict) or not isinstance(doc.get("PRIVATE_KEYWORDS"), list):
+            raise ValueError("indoor_spots.json 结构异常")
+    elif target == "mods/gensokyo_director/defaults/node_overrides.json":
+        doc = json.loads(text)
+        if not isinstance(doc, dict) or not doc:
+            raise ValueError("node_overrides.json 结构异常")
+    elif target == "mods/gensokyo_director/defaults/room_owners.json":
+        doc = json.loads(text)
+        if not isinstance(doc, dict) or not doc:
+            raise ValueError("room_owners.json 结构异常")
     elif target == "mods/gensokyo_director/defaults/gensokyo_director_characters.json":
         if variant != "full":
             raise ValueError("非完整版不应包含 defaults 角色表")

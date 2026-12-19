@@ -1242,15 +1242,15 @@ func close_visit(s: Dictionary, cid: String, stamp: Dictionary) -> void:
 static func today(s: Dictionary, day: int) -> int:
 	var count: int = 0
 	for r: Dictionary in s.records:
-		if int(r.day) == day and r.get("track", "ambient") == "ambient":
+		if int(r.day) == day and r.get("track", "ambient") == "ambient" and r.get("group_member", false) != true:
 			count += 1
 	return count
 
-## custom_daily_cap 的口径：当日全轨道成功触发总数（ambient / reactive / signature 一并计入）。
+## custom_daily_cap 的口径：当日全轨道成功触发总数（ambient / reactive / signature 一并计入；多人次成员不重复计费）。
 static func day_total(s: Dictionary, day: int) -> int:
 	var count: int = 0
 	for r: Dictionary in s.records:
-		if int(r.day) == day:
+		if int(r.day) == day and r.get("group_member", false) != true:
 			count += 1
 	return count
 
@@ -1443,7 +1443,8 @@ func record(s: Dictionary, stamp: Dictionary, pick: Dictionary, idle: int, sourc
 				"idle_ticks": [], "card_until": int(stamp.total) + cooldown,
 				"presence": s.visitors.get(mcid, ""), "pending": true,
 				"presence_sources": msources, "budget": pick.budget,
-				"char_until": stamp.total + Rules.CHAR_COOLDOWN}
+				"char_until": stamp.total + Rules.CHAR_COOLDOWN,
+				"group_member": true}
 			if not group_id.is_empty():
 				mrec["group_id"] = group_id
 			s.records.append(mrec)

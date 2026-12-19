@@ -245,6 +245,9 @@ static func rebuild_rhythm(s: Dictionary, options: Dictionary = {}) -> void:
 	var last_track := ""
 	for rv: Variant in records:
 		var r: Dictionary = _dict(rv)
+		# v1.5 #2：多人 Saga 次成员记录不重复叠加张力，仅主记录代表本次事件触发。
+		if r.get("group_member", false) == true:
+			continue
 		var total: int = int(r.get("total_mins", 0))
 		var hist: int = int(r.get("hist_len", 0))
 		if prev_total >= 0 and total > prev_total:

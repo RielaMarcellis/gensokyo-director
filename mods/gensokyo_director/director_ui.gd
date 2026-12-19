@@ -497,7 +497,7 @@ func _build_render_signature(snapshot: Dictionary) -> String:
 		"cc=" + str(bool(snapshot.get("character_created", false))),
 		"fr=" + str(snapshot.get("frequency", "medium")),
 		"tc=" + str(int(snapshot.get("today_count", 0))),
-		"dc=" + str(int(snapshot.get("daily_cap", 2))),
+		"dc=" + str(int(snapshot.get("daily_cap", 0))),
 		"cd=" + str(int(snapshot.get("cooldown_remaining_turns", 0))),
 		"hv=" + str(bool(snapshot.get("has_active_visitors", false))),
 		"ls=" + str(snapshot.get("last_skip", "")),
@@ -515,7 +515,7 @@ func _render_snapshot(snapshot: Dictionary) -> void:
 	var char_created: bool = bool(snapshot.get("character_created", false))
 	var freq: String = str(snapshot.get("frequency", "medium"))
 	var today_count: int = int(snapshot.get("today_count", 0))
-	var daily_cap: int = int(snapshot.get("daily_cap", 2))
+	var daily_cap: int = int(snapshot.get("daily_cap", 0))
 	var cooldown_rem: int = int(snapshot.get("cooldown_remaining_turns", 0))
 	var visitor_names: PackedStringArray = _extract_visitor_names(snapshot)
 	var has_visitors: bool = bool(snapshot.get("has_active_visitors", false)) or (not visitor_names.is_empty())
@@ -861,7 +861,7 @@ func _detect_palette_signature() -> String:
 
 
 func _get_framework_bridge() -> Node:
-	if _director == null or not is_instance_valid(_director):
+	if _director == null or not is_instance_valid(_director) or not _director.is_inside_tree():
 		return null
 	var tree: SceneTree = _director.get_tree()
 	if tree == null or tree.root == null:

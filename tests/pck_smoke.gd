@@ -73,6 +73,20 @@ func run() -> void:
 	var tpl := FileAccess.get_file_as_string(TEMPLATES)
 	var tpl_doc: Variant = JSON.parse_string(tpl)
 	check(tpl_doc is Dictionary and tpl_doc.get("header") is String and tpl_doc.get("tones") is Dictionary, "双变体均携带可用叙事模板")
+	# v1.5 冒烟：4 份外置 defaults JSON + 3 个新增模块均由 PCK 提供且可正常加载。
+	for json_path: String in [
+		"res://mods/gensokyo_director/defaults/taste_fallback_db.json",
+		"res://mods/gensokyo_director/defaults/indoor_spots.json",
+		"res://mods/gensokyo_director/defaults/node_overrides.json",
+		"res://mods/gensokyo_director/defaults/room_owners.json",
+	]:
+		check(FileAccess.file_exists(json_path) and JSON.parse_string(FileAccess.get_file_as_string(json_path)) is Dictionary, "PCK 内置 v1.5 静态 JSON 可解析: " + json_path.get_file())
+	for gd_path: String in [
+		"res://mods/gensokyo_director/world_signals.gd",
+		"res://mods/gensokyo_director/public_locker.gd",
+		"res://mods/gensokyo_director/writeback_gate.gd",
+	]:
+		check(load(gd_path) != null, "PCK 内置 v1.5 运行时模块可加载: " + gd_path.get_file())
 	if failures:
 		quit(1)
 		return

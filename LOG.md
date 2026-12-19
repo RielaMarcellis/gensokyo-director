@@ -2,6 +2,7 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
+| 2026-12-19 | v1.5 Wave 3 盲审 NO-GO 全量根治与交付收口候选（L3，11×P1 + 全部 P2 + v1.5 冒烟与端到端回归） | 待本人核验 |
 | 2026-12-18 | v1.5 Wave 1A：真黑名单动态世界目录 + 非漫游池安全来访（L3，W-2~W-6 与全量回归） | 待本人核验 |
 | 2026-12-18 | v1.5 Stage 1 终局只读探针：临时出行接口与当前子房间格式（隔离无头，两探项） | 待本人核验；隔离门禁因外部同步未通过（见报告） |
 | 2026-12-18 | v1.4 实机验收通关与正式收口（L3，28 条目完整包 + PT-106 实机核验通过） | 已验收收口（v1.4，本人批准 2026-12-18） |
@@ -27,6 +28,44 @@
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-19 | v1.5 Wave 3 盲审 NO-GO 全量根治与交付收口候选（L3）
+
+**本人批准：待本人核验（尚未进入 Stage 4 归档与 Wave 4 内容收尾）。**
+
+- **status: READY_FOR_REVIEW（11×P1 + 全部 P2 已清零，待复审或实机核验）**。
+- **修复范围与关键变更**：
+  1. **引擎流与状态机（`SPEC_v1_5_ENGINE_FLOW.md`）**：
+     - 多人 Saga 次成员记录打 `"group_member": true`；`Store.today()` / `Store.day_total()` 与 `Rules.rebuild_rhythm()` 跳过次成员记录，根治双倍计费 `custom_daily_cap` 与 2 倍张力。
+     - 挽留宽限期新增 `grace_left` 硬锁定 `due = false`，稳续满 `MAX_GRACE_TURNS = 2` 回合，彻底消除首宽限回合 66.7% 提前再告辞。
+     - 收紧 `_direct_address_match()`，移除 `trimmed.substr(0, idx)` 含第二人称即命中的误判，修复「你认识灵梦吗？」误给第三者续期。
+     - `layer == "ambient"` 被 `pace_block_cfg` 或 `empty_pool` 跳过时调用 `_restore_track_b_miss()` 回滚 `track_b_miss`。
+     - 多人 Saga 全部目标已在 `pre_existing` 时返回 `all_pre_existing: true`，`_try_event()` 正常提交记账不误判 `arrival_unconfirmed`。
+     - 多人 Saga 失败后重抽单人卡锁死最多 1 次（`saga_fallback_used` 命中即 `break`）。
+  2. **世界目录、数据与打包（`SPEC_v1_5_WORLD_AND_DATA.md`）**：
+     - `World.social()` 严格区分角色卡缺失 `bind_node` 键与 MOD 显式 `"bind_node": ""` 硬锁，避免 Stage P1 误锁。
+     - `Spots.classify_indoor_state()` 同步接收 `private_sub_spot_keywords_extra`；`World.private_sub_spot_keywords()` 支持 `"-词"` 移除默认词；`World.build_catalog()` 对局部覆写节点用 `CATALOG_DEFAULT_OPEN` 补齐缺键。
+     - `tools/pack_pck.py` 补全 4 份新迁 `defaults/*.json` 语义结构校验，`mod.json` 版本号改为 semver 校验（移除 `"1.2.2"` 硬编码）。
+  3. **集成层、信号与公共寄存柜（`SPEC_v1_5_INTEGRATION.md`）**：
+     - `_expired_hooks()` 原生轨用 `consumed.has(memory_id)` 去重，消除命名空间失配导致的无限复读。
+     - `WorldSignals._scan_external()` 写入 `consumed` 时补齐 `total_mins` / `hist_len` 对齐 `Store._stamp_ok()`；`_scan_native()` 增加 `seen_ids` 自去重。
+     - `PublicLocker.register_listener()` / `unregister_listener()` 在 meta 损坏时自愈重建；`notify_listeners()` 回调结束后重读最新 locker 仅删失效键防止重入覆盖；`_publish_locker()` 增加内容签名去重（避免 `_monitor()` 每 0.45s 无条件广播）；`_notify_missing_framework()` 停用时清理寄存柜。
+     - `WritebackGate` 补全 `spawn_rumor` / `set_temp_mood` 空参拒绝（`empty_arg`）；`attempt()` 传参数量/类型错误改为 `refused / invalid_args`，不再触发永久 `DISABLED`。
+- **偏差说明（已获用户明确批准）**：
+  - `mods/gensokyo_director/director_ui.gd` 于提交 `1e51b5f` 经用户明确授权精修（根治 0 宽折行造成的底部大片空白、无上限模式显示 `N 次` 而非 `N / 0`）；本轮顺带将 `daily_cap` 缺省值改为 `0` 并在 `_get_framework_bridge()` 调用 `get_tree()` 前增加 `is_inside_tree()` 守卫。
+- **离线验证实绩**：
+  - `tests/v1_5_engine_flow.gd`：**11 groups, 108 checks, 0 failures, 5 scenes pass**（零报错）
+  - `tests/v1_5_world_and_arrival.gd`：**6 groups, 70 checks, 0 failures**
+  - `tests/v1_5_signals.gd`：**1 group, 38 checks, 0 failures, 8 scenes pass**
+  - `tests/v1_5_integration.gd`：**3 groups, 68 checks, 0 failures, 3 scenes pass**
+  - `tests/v1_2_phase3.gd`：**7 groups, 63 checks, 0 failures**
+  - `pytest tests/test_pack_pck.py`：**3 passed**
+  - `tests/v1_5_sim_300d.gd`：**11 checks, 0 failures**（蹲点 low 日均 2.53 / 跑图 medium 3.25 / 高频 SL high 2.08 / custom_daily_cap=2 严格触顶 30 天）
+- **最新成品包与隔离冒烟（含 v1.5 静态 JSON 与新模块加载检查）**：
+  - Full `dist/gensokyo_director.pck`：21 条目、`465,886 B`、SHA256 `b250e0666afa3837527cd05d017d9c685cbc733634c9092b860f622925d5f57b`、`privacy_hits=0`、`pck_smoke` **37/0**
+  - Lite `dist/gensokyo_director_lite.pck`：19 条目、`429,506 B`、SHA256 `ca9bbdeab0f742695fcfbc81fbcafdc462bb04325242e747f70e0dd9e09b6e45`、`privacy_hits=0`、`pck_smoke` **36/0**
+- **后续排期（未执行）**：
+  - 获本人核验批准后进入 Stage 4（改状态为 `本人批准`、更新 `README.md`、裸 `.pck` 直传云端成品区、归档旧草案）与 Wave 4（`PT-103` 70 张旧反应卡清洗）。
 
 ## 2026-12-18 | v1.5 Wave 1A：真黑名单动态世界目录与非漫游池安全来访（L3）
 

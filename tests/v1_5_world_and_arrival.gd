@@ -114,6 +114,27 @@ func w3_private() -> void:
 	check(Adapter.is_private_sub_spot("私宅主卧", ["内殿"]) and not Adapter.is_private_sub_spot("静海离宫正殿", ["内殿"]), "W-3 增词不外溢、不把别房误判")
 	var words := Adapter.private_sub_spot_keywords(["内殿", "汤池", ""])
 	check("内殿" in words and words.count("汤池") == 1 and "" not in words, "W-3 私密词表合并去重、丢空串")
+	var rm_words := Adapter.private_sub_spot_keywords(["-汤池", "内殿"])
+	check("汤池" not in rm_words and "内殿" in rm_words, "W-3 私密词表支持 -词 移除默认词")
+	# 盲审回归：W-1 4 份 defaults JSON 语义加载 + 经 World.social() 的 Stage P1 缺键 vs 显式 "" 区分。
+	var db_p1 := LocCards.new()
+	db_p1.characters = {"char_nobind": {"name": "无绑定角"}, "char_locked": {"name": "显式锁死", "bind_node": ""}}
+	var gs_p1 := Host.World.new()
+	var soc_p1 := Adapter.social(gs_p1, db_p1, {"characters": {}, "trait_multipliers": {}})
+	check(not soc_p1.people["char_nobind"].has("bind_node") and soc_p1.people["char_locked"].get("bind_node", null) == "",
+		"W-4 World.social 严格区分缺 bind_node 键与显式 bind_node==\"\"")
+	check(not Rules.stage_p1_should_lock(db_p1.characters["char_nobind"], "hakurei_shrine")
+		and Rules.stage_p1_should_lock(db_p1.characters["char_locked"], "hakurei_shrine"),
+		"W-4 Stage P1 仅锁定显式 bind_node==\"\" 不误杀缺键角色")
+	# 盲审回归：局部覆写节点用 CATALOG_DEFAULT_OPEN 补底。
+	var part_cat := Adapter.build_catalog({"partial_node": {"access": "open"}}, [], db_p1)
+	check(str(part_cat.nodes["partial_node"].get("visitor_mode", "")) == "prob" and int(part_cat.nodes["partial_node"].get("max_tier", 0)) == 5,
+		"W-2 局部覆写节点由 CATALOG_DEFAULT_OPEN 补齐缺键")
+	# 盲审回归：extra_private 联动 indoor_state。
+	check(Adapter.Spots.classify_indoor_state("seirei_palace", "静海离宫内殿", ["内殿"]) == "indoor",
+		"W-3 extra_private 词表同步驱动 indoor_state==indoor")
+	db_p1.free()
+	gs_p1.free()
 	# 生产链路端到端：world.sample() 必须把配置里的额外私密词带进 scene_type。
 	var gs := Host.World.new()
 	gs.current_node = "seirei_palace"

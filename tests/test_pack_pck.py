@@ -44,6 +44,12 @@ class PackPckTest(unittest.TestCase):
                 path.write_text(json.dumps({"id": "GensokyoDirector", "version": "1.2.2", "description": "desc"}), encoding="utf-8")
             elif name == pack_pck.TEMPLATE_FILE:
                 path.write_text(json.dumps({"header": "【模板】", "tones": {"熟人": "示例"}}, ensure_ascii=False), encoding="utf-8")
+            elif name == "mods/gensokyo_director/defaults/taste_fallback_db.json":
+                path.write_text(json.dumps({"schema_version": "1", "archetype_defaults": {}, "id_alias_map": {}, "profiles": {}}), encoding="utf-8")
+            elif name == "mods/gensokyo_director/defaults/indoor_spots.json":
+                path.write_text(json.dumps({"INDOOR_NODES": {}, "PRIVATE_KEYWORDS": []}), encoding="utf-8")
+            elif name in ("mods/gensokyo_director/defaults/node_overrides.json", "mods/gensokyo_director/defaults/room_owners.json"):
+                path.write_text(json.dumps({"hakurei_shrine": {}}), encoding="utf-8")
             else:
                 path.write_bytes(b"extends Node\n")
         chars_src = self.root / pack_pck.DEFAULT_PACK_FILES["mods/gensokyo_director/defaults/gensokyo_director_characters.json"]

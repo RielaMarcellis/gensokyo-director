@@ -53,7 +53,7 @@ static func is_bath_same_gender_spot(sub_spot: String) -> bool:
 	var s := sub_spot.strip_edges()
 	return BATH_SPOTS_PUBLIC.has(s) or BATH_SPOTS_PRIVATE.has(s)
 
-static func classify_indoor_state(node_id: String, sub_spot: String) -> String:
+static func classify_indoor_state(node_id: String, sub_spot: String, extra_private: Variant = null) -> String:
 	var s := sub_spot.strip_edges()
 	if s == "" or s == "主区域":
 		return "indoor" if INDOOR_NODES.has(node_id) else "outdoor"
@@ -64,4 +64,10 @@ static func classify_indoor_state(node_id: String, sub_spot: String) -> String:
 	for kw: String in PRIVATE_KEYWORDS:
 		if s.find(kw) != -1:
 			return "indoor"
+	if extra_private is Array:
+		for item: Variant in (extra_private as Array):
+			if item is String:
+				var text := (item as String).strip_edges()
+				if not text.is_empty() and not text.begins_with("-") and s.find(text) != -1:
+					return "indoor"
 	return "unknown"

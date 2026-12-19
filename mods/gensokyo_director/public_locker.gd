@@ -167,20 +167,36 @@ static func register_listener(mod_id: String, target: Object, method: StringName
 	if target == null or not is_instance_valid(target):
 		return false
 	var locker := _read_locker()
-	if locker.is_empty():
+	if locker.is_empty() or not validate_schema(locker).is_empty():
+		var clean_listeners := _sanitize_listeners(locker.get("listeners", {})) if not locker.is_empty() else {}
+		var prev_rev: int = int(locker.get("revision", 0)) if typeof(locker.get("revision", null)) == TYPE_INT else 0
+		var prev_owner: int = int(locker.get("owner_instance_id", 0)) if typeof(locker.get("owner_instance_id", null)) == TYPE_INT else 0
+		var prev_ver: String = str(locker.get("director_version", "")) if typeof(locker.get("director_version", null)) == TYPE_STRING else ""
 		locker = _placeholder()
-	var listeners: Dictionary = {}
-	if typeof(locker.get("listeners", null)) == TYPE_DICTIONARY:
-		listeners = (locker["listeners"] as Dictionary).duplicate(true)
+		locker["owner_instance_id"] = prev_owner
+		locker["director_version"] = prev_ver
+		locker["revision"] = maxi(0, prev_rev)
+		locker["listeners"] = clean_listeners
+	var listeners: Dictionary = _sanitize_listeners(locker.get("listeners", {}))
 	listeners[mod_id] = {"target_id": target.get_instance_id(), "method": method}
 	locker["listeners"] = listeners
 	return _write_locker(locker)
 
 static func unregister_listener(mod_id: String) -> bool:
 	var locker := _read_locker()
-	if locker.is_empty() or typeof(locker.get("listeners", null)) != TYPE_DICTIONARY:
+	if locker.is_empty():
 		return false
-	var listeners: Dictionary = locker["listeners"]
+	if not validate_schema(locker).is_empty():
+		var clean_listeners := _sanitize_listeners(locker.get("listeners", {}))
+		clean_listeners.erase(mod_id)
+		var prev_owner: int = int(locker.get("owner_instance_id", 0)) if typeof(locker.get("owner_instance_id", null)) == TYPE_INT else 0
+		var prev_ver: String = str(locker.get("director_version", "")) if typeof(locker.get("director_version", null)) == TYPE_STRING else ""
+		var repaired := _placeholder()
+		repaired["owner_instance_id"] = prev_owner
+		repaired["director_version"] = prev_ver
+		repaired["listeners"] = clean_listeners
+		return _write_locker(repaired)
+	var listeners: Dictionary = _sanitize_listeners(locker.get("listeners", {}))
 	if not listeners.has(mod_id):
 		return true
 	listeners.erase(mod_id)
@@ -194,40 +210,37 @@ static func notify_listeners(tree: SceneTree = null) -> Dictionary:
 	var listeners: Dictionary = (locker["listeners"] as Dictionary).duplicate(true)
 	var snapshot := read_snapshot()
 	var notified := 0
-	var pruned := 0
-	var changed := false
+	var pruned_keys: Array = []
 	for mod_id: Variant in listeners.keys():
 		var entry: Variant = listeners[mod_id]
 		if typeof(entry) != TYPE_DICTIONARY:
-			listeners.erase(mod_id)
-			changed = true
-			pruned += 1
+			pruned_keys.append(mod_id)
 			continue
 		var row: Dictionary = entry
 		var target_id: Variant = row.get("target_id", null)
 		if typeof(target_id) != TYPE_INT:
-			listeners.erase(mod_id)
-			changed = true
-			pruned += 1
+			pruned_keys.append(mod_id)
 			continue
 		var target: Object = instance_from_id(int(target_id))
 		if target == null or not is_instance_valid(target):
-			listeners.erase(mod_id)
-			changed = true
-			pruned += 1
+			pruned_keys.append(mod_id)
 			continue
 		var method: Variant = row.get("method", null)
 		if method == null or not target.has_method(String(method)):
-			listeners.erase(mod_id)
-			changed = true
-			pruned += 1
+			pruned_keys.append(mod_id)
 			continue
 		target.call(method, snapshot.duplicate(true))
 		notified += 1
-	if changed:
-		locker["listeners"] = listeners
-		_write_locker(locker)
-	return {"notified": notified, "pruned": pruned, "errors": 0}
+	if not pruned_keys.is_empty():
+		# 回调结束后重读最新 locker，仅删失效键，不覆盖回调重入新注册/注销的监听。
+		var latest := _read_locker()
+		if not latest.is_empty():
+			var latest_listeners := _sanitize_listeners(latest.get("listeners", {}))
+			for pk: Variant in pruned_keys:
+				latest_listeners.erase(pk)
+			latest["listeners"] = latest_listeners
+			_write_locker(latest)
+	return {"notified": notified, "pruned": pruned_keys.size(), "errors": 0}
 
 static func broadcast_ready(tree: SceneTree) -> int:
 	if tree == null:

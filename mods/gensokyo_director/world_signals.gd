@@ -342,6 +342,7 @@ static func _scan_native(gs: Variant, curr_day: int, consumed: Dictionary) -> Di
 	if String(field.get("status", "")) != "ok" or typeof(field["value"]) != TYPE_ARRAY:
 		return {"hits": hits, "skipped": 1, "pending": "memory_hooks"}
 	var regex := RegEx.create_from_string(NATIVE_PROMISE_PATTERN)
+	var seen_ids := {}
 	for entry: Variant in (field["value"] as Array):
 		var text := _hook_text(entry)
 		if text == "":
@@ -355,9 +356,10 @@ static func _scan_native(gs: Variant, curr_day: int, consumed: Dictionary) -> Di
 		if curr_day <= due_day:
 			continue
 		var hook_id := _native_id(text)
-		if consumed.has(hook_id):
+		if consumed.has(hook_id) or seen_ids.has(hook_id):
 			skipped += 1
 			continue
+		seen_ids[hook_id] = true
 		hits.append({
 			"track": "native",
 			"hook_id": hook_id,
@@ -393,7 +395,7 @@ static func _scan_external(external_hooks: Array, curr_day: int, consumed: Dicti
 			"overdue_days": curr_day - int(due),
 			"text": _hook_text(row),
 		})
-		consumed[hook_id] = {"consumed_day": curr_day, "due_day": int(due)}
+		consumed[hook_id] = {"total_mins": curr_day * 1440, "hist_len": 0, "consumed_day": curr_day, "due_day": int(due)}
 	return {"hits": hits, "skipped": skipped}
 
 static func scan_expired(gs: Variant, curr_day: int, external_hooks: Array = [], consumed_hooks: Dictionary = {}) -> Dictionary:

@@ -177,7 +177,7 @@ static func sample(gs: Node, options: Dictionary = {}) -> Dictionary:
 	s.merge({"hist": hist.size(),
 		"tail": str(hist.back()) if not hist.is_empty() else "", "history": hist,
 		"location": location, "spot": spot, "label": (label + " " + spot).to_lower(),
-		"time_slot": _time_slot(time.mins), "indoor_state": Spots.classify_indoor_state(location, spot),
+		"time_slot": _time_slot(time.mins), "indoor_state": Spots.classify_indoor_state(location, spot, private_extra),
 		"scene_type": _scene_type(spot.strip_edges(), private_extra),
 		"room_owner_id": ROOM_OWNERS.get(spot.strip_edges(), ""),
 		"bath_same_gender": Spots.is_bath_same_gender_spot(spot),
@@ -297,21 +297,26 @@ static func social(gs: Node, db: Node, rules: Dictionary, immersion: Dictionary 
 			if traits.has(tag):
 				trait_mult = traits[tag]
 				break
-		var bind_node: Variant = cards[cid].get("bind_node", "")
+		var has_bind_node: bool = cards[cid].has("bind_node")
+		var bind_node: Variant = cards[cid].get("bind_node")
 		var tier := power_tier_of(ex.get("power_tier"))
 		if tier < 0:
 			tier = power_tier_of(cards[cid].get("power_tier"))
 		if tier < 0:
 			var pending: Variant = immersion.get("pending_power_tier", 5)
 			tier = clampi(int(pending), 0, 5) if Content.finite(pending) else 5
-		people[cid] = {"name": display_name(cards[cid], cid), "known": cid in met or first.has(cid),
+		var p_entry := {"name": display_name(cards[cid], cid), "known": cid in met or first.has(cid),
 			"enabled": ex.get("enabled", true), "gender": ex.get("gender", "female"), "close_to": ex.get("close_to", []).duplicate(),
-			"bind_node": bind_node if bind_node is String else "", "is_lover": partners.has(cid), "agenda": ex.get("agenda", []).duplicate(),
+			"is_lover": partners.has(cid), "agenda": ex.get("agenda", []).duplicate(),
 			"exempt_nodes": ex.get("exempt_nodes", []).duplicate() if ex.get("exempt_nodes", []) is Array else [],
 			"affection": a, "memos": memories.size(), "deep": interactions.size() if interactions is Array else int(interactions > 0),
 			"tags": tags, "trait_mult": ex.get("trait_stay_mult", trait_mult), "power_tier": tier,
 			"domain_tags": ex.get("domain_tags", []).duplicate() if ex.get("domain_tags", []) is Array else [],
 			"home_nodes": ex.get("home_nodes", []).duplicate() if ex.get("home_nodes", []) is Array else []}
+		# v1.5 Stage P1：未声明 bind_node 键的角色不写入 ""，严格区分「无绑定键」与「MOD 显式置空硬锁」。
+		if has_bind_node and bind_node is String:
+			p_entry["bind_node"] = bind_node
+		people[cid] = p_entry
 	var sm := gs.get_node_or_null("/root/ScheduleManager") if gs.is_inside_tree() else null
 	var location: Variant = gs.get("current_node")
 	var spot: Variant = gs.get("current_sub_spot")
@@ -542,17 +547,27 @@ const PRIVATE_SUB_SPOT_KEYWORDS_DEFAULT: Array[String] = ["卧室", "主卧", "�
 ## SPEC §4.1 未知第三方新地图默认档案：单一真源在 Store.CATALOG_DEFAULT_OPEN。
 const CATALOG_DEFAULT_OPEN := Store.CATALOG_DEFAULT_OPEN
 
-## 合并默认私密词与玩家额外词表（去重、去首尾空白、丢弃空串）。
+## 合并默认私密词与玩家额外词表（去重、去首尾空白、丢弃空串；支持 "-词" 移除默认词）。
 static func private_sub_spot_keywords(extra: Variant = null) -> Array[String]:
-	var out: Array[String] = []
-	for word: String in PRIVATE_SUB_SPOT_KEYWORDS_DEFAULT:
-		out.append(word)
+	var removed: Array[String] = []
+	var added: Array[String] = []
 	if extra is Array:
 		for item: Variant in extra:
 			if item is String:
 				var text: String = item.strip_edges()
-				if not text.is_empty() and text not in out:
-					out.append(text)
+				if text.begins_with("-") and text.length() > 1:
+					var rm := text.substr(1).strip_edges()
+					if not rm.is_empty():
+						removed.append(rm)
+				elif not text.is_empty():
+					added.append(text)
+	var out: Array[String] = []
+	for word: String in PRIVATE_SUB_SPOT_KEYWORDS_DEFAULT:
+		if word not in removed:
+			out.append(word)
+	for text: String in added:
+		if text not in out:
+			out.append(text)
 	return out
 
 ## 极简中文私密房间判定：严格基于 current_node + current_sub_spot 原始字符串。
@@ -616,6 +631,10 @@ static func build_catalog(nodes_override: Variant, disabled_nodes: Variant, card
 		if not nodes[node_id] is Dictionary:
 			continue
 		var row: Dictionary = nodes[node_id]
+		# 局部覆写节点用 CATALOG_DEFAULT_OPEN 补齐缺键，保证黑名单默认开放语义完整。
+		for k: String in CATALOG_DEFAULT_OPEN:
+			if not row.has(k):
+				row[k] = CATALOG_DEFAULT_OPEN[k]
 		if not row.has("residents") and residents.has(node_id):
 			row["residents"] = (residents[node_id] as Array).duplicate()
 	var disabled := {}
