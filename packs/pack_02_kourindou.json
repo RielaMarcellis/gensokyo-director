@@ -10,6 +10,10 @@
       "title": "香霖堂的赊账与白嫖日常",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_reimu_th06",
+        "char_marisa_th06"
+      ],
       "when": {
         "ids": [
           "char_rinnosuke_th06"
@@ -22,16 +26,18 @@
           "evening"
         ]
       },
-      "director_note": "灵梦拿走修补好的驱魔棒和新发带说“记账上”，魔理沙顺手把柜台上的神秘金属块塞进怀里，霖之助看着空荡荡的钱匣欲哭无泪。若博丽灵梦、雾雨魔理沙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_reimu_th06",
-        "char_marisa_th06"
-      ],
+      "director_note": "灵梦拿走修补好的驱魔棒和新发带说“记账上”，魔理沙顺手把柜台上的神秘金属块塞进怀里，霖之助看着空荡荡的钱匣欲哭无泪。若博丽灵梦、雾雨魔理沙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "afternoon",
+              "evening"
+            ]
+          },
           "title": "香霖堂的赊账与白嫖日常",
-          "director_note": "灵梦拿走修补好的驱魔棒和新发带说“记账上”，魔理沙顺手把柜台上的神秘金属块塞进怀里，霖之助看着空荡荡的钱匣欲哭无泪。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "{char_name}站在香霖堂柜台后对着厚厚一叠永远收不回来的“记账”单据与空荡钱匣长吁短叹，见玩家进门便顺口倾诉两句做生意之难。仅挑1-2条细节切入，把接话留给玩家。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -41,6 +47,10 @@
       "title": "雾雨八卦炉的例行大修",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_rinnosuke_th06",
+        "char_marisa_th06"
+      ],
       "when": {
         "ids": [
           "char_rinnosuke_th06"
@@ -52,17 +62,7 @@
           "evening"
         ]
       },
-      "director_note": "魔理沙把烧得焦黑冒烟的迷你八卦炉拍在柜台上求维修，霖之助一边念叨“你又拿它烤蘑菇了吧”，一边让玩家帮忙递绯绯色金零件。若雾雨魔理沙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_marisa_th06"
-      ],
-      "variants": [
-        {
-          "title": "雾雨八卦炉的例行大修",
-          "director_note": "魔理沙把烧得焦黑冒烟的迷你八卦炉拍在柜台上求维修，霖之助一边念叨“你又拿它烤蘑菇了吧”，一边让玩家帮忙递绯绯色金零件。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "魔理沙把烧得焦黑冒烟的迷你八卦炉拍在柜台上求维修，霖之助一边念叨“你又拿它烤蘑菇了吧”，一边让玩家帮忙递绯绯色金零件。仅挑1-2条贴合眼前的细节自然切入，结尾把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_renko_c020",
@@ -70,6 +70,10 @@
       "title": "秘封俱乐部的午夜咖啡厅",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_renko",
+        "char_merry"
+      ],
       "when": {
         "ids": [
           "char_renko"
@@ -82,17 +86,7 @@
           "night"
         ]
       },
-      "director_note": "两人在桌边摊开满桌手写笔记和照片，争论眼前这杯茶到底是现实的还是梦里的，邀请玩家当“当地人证人”。若玛艾露贝莉不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_merry"
-      ],
-      "variants": [
-        {
-          "title": "秘封俱乐部的午夜咖啡厅",
-          "director_note": "两人在桌边摊开满桌手写笔记和照片，争论眼前这杯茶到底是现实的还是梦里的，邀请玩家当“当地人证人”。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "莲子与梅莉在桌边摊开满桌手写笔记和照片，争论眼前这杯茶到底是现实的还是梦里的，邀请玩家当“当地人证人”。仅挑1-2条贴合眼前的细节自然切入，结尾把回应与决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_n7k3uj_c021",
@@ -100,6 +94,9 @@
       "title": "香霖堂的免费理书工",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_rinnosuke_th06"
+      ],
       "when": {
         "ids": [
           "char_n7k3uj"
@@ -111,15 +108,17 @@
           "afternoon"
         ]
       },
-      "director_note": "朱鹭子一边帮霖之助擦拭书架灰尘，一边偷偷翻看刚收进来的外界旧书，被霖之助抓包后红着脸加快干活。若森近霖之助不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_rinnosuke_th06"
-      ],
+      "director_note": "朱鹭子一边帮霖之助擦拭书架灰尘，一边偷偷翻看刚收进来的外界旧书，被霖之助抓包后红着脸加快干活。若森近霖之助不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "afternoon"
+            ]
+          },
           "title": "香霖堂的免费理书工",
-          "director_note": "朱鹭子一边帮霖之助擦拭书架灰尘，一边偷偷翻看刚收进来的外界旧书，被霖之助抓包后红着脸加快干活。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "店长暂且不在柜台，{char_name}独自踮脚擦拭着香霖堂的书架灰尘，趁着无人看管偷偷捧起一本刚收来的外界旧书看得入迷，被玩家脚步声惊得红着脸赶紧收起书。把回应留给玩家。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -129,6 +128,9 @@
       "title": "红白警报拉响",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_reimu_th06"
+      ],
       "when": {
         "ids": [
           "char_n7k3uj"
@@ -139,19 +141,21 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
-      "director_note": "朱鹭子刚挑好一本新书，转角就撞见悠哉逛街的灵梦，瞬间僵成雕像，玩家可选择帮她打掩护转移灵梦注意力。若博丽灵梦不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_reimu_th06"
-      ],
+      "director_note": "朱鹭子刚挑好一本新书，转角就撞见悠哉逛街的灵梦，瞬间僵成雕像，玩家可选择帮她打掩护转移灵梦注意力。若博丽灵梦不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "morning",
+              "afternoon"
+            ]
+          },
           "title": "红白警报拉响",
-          "director_note": "朱鹭子刚挑好一本新书，转角就撞见悠哉逛街的灵梦，瞬间僵成雕像，玩家可选择帮她打掩护转移灵梦注意力。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "{char_name}刚挑好一本心仪的旧书抱在怀里，听见转角有人走近便条件反射般僵成雕像、差点把书藏进翅膀里；发现来的是玩家才松了半口气，紧张兮兮地打听外面有没有红白巫女路过。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -170,7 +174,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },

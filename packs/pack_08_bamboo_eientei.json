@@ -10,6 +10,9 @@
       "title": "竹林送饭与创可贴",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_mokou_th06"
+      ],
       "when": {
         "ids": [
           "char_keine_th06"
@@ -21,15 +24,17 @@
           "evening"
         ]
       },
-      "director_note": "慧音拎着便当去竹林找刚和辉夜打完架的妹红，玩家可帮忙劝架、生火热饭或帮慧音搬运草药。若藤原妹红不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_mokou_th06"
-      ],
+      "director_note": "慧音拎着便当去竹林找刚和辉夜打完架的妹红，玩家可帮忙劝架、生火热饭或帮慧音搬运草药。若藤原妹红不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "evening"
+            ]
+          },
           "title": "竹林送饭与创可贴",
-          "director_note": "慧音拎着便当去竹林找刚和辉夜打完架的妹红，玩家可帮忙劝架、生火热饭或帮慧音搬运草药。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "傍晚时分，{char_name}拎着温热的便当盒与草药包在竹林小径里找人，眼看天色渐暗还没见着老友踪影，便顺势向路过的玩家打听有没有瞧见竹林深处冒火光。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -39,6 +44,9 @@
       "title": "永远亭大扫除逃兵抓捕战",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_reisen_th08"
+      ],
       "when": {
         "ids": [
           "char_tewi_th08"
@@ -50,15 +58,17 @@
           "morning"
         ]
       },
-      "director_note": "永琳要求全员大扫除，帝带着一群妖怪兔集体开溜，铃仙气喘吁吁地拜托玩家一起围堵抓兔。若铃仙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_reisen_th08"
-      ],
+      "director_note": "永琳要求全员大扫除，帝带着一群妖怪兔集体开溜，铃仙气喘吁吁地拜托玩家一起围堵抓兔。若铃仙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "morning"
+            ]
+          },
           "title": "永远亭大扫除逃兵抓捕战",
-          "director_note": "永琳要求全员大扫除，帝带着一群妖怪兔集体开溜，同伴气喘吁吁地拜托玩家一起围堵抓兔。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "永远亭清晨大扫除刚开头，{char_name}就贼兮兮地领着一群妖怪兔从廊角开溜偷懒，迎面撞见玩家便立刻竖起食指嘘了一声，怂恿你替她指条躲清闲的好去处。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -68,6 +78,9 @@
       "title": "一个人扛起千人份的年糕臼",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_kaguya_th08"
+      ],
       "when": {
         "ids": [
           "char_reisen_th08"
@@ -77,19 +90,21 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
-      "director_note": "月都万象展人山人海，辉夜在旁边悠闲喝茶，铃仙手腕都快捣断了，玩家可撸起袖子接班帮她捣年糕换取月都纪念品。若蓬莱山辉夜不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_kaguya_th08"
-      ],
+      "director_note": "永远亭祭典临近人山人海，辉夜在旁边悠闲喝茶，铃仙手腕都快捣断了，玩家可撸起袖子接班帮她捣年糕换取小谢礼。若蓬莱山辉夜不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "morning",
+              "afternoon"
+            ]
+          },
           "title": "一个人扛起千人份的年糕臼",
-          "director_note": "月都万象展人山人海，辉夜在旁边悠闲喝茶，铃仙手腕都快捣断了，玩家可撸起袖子接班帮她捣年糕换取月都纪念品。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "永远亭院子里摆着沉甸甸的大石臼，{char_name}独自一人挥着木杵卖力捣着成堆的年糕，手腕酸得直发抖、两只兔耳都累耷拉下来，看见路过的玩家顿时投来求救的目光。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -99,6 +114,10 @@
       "title": "药库失窃与兔群大排查",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_tewi_th08",
+        "char_reisen_th08"
+      ],
       "when": {
         "ids": [
           "char_eirin_th08"
@@ -110,16 +129,17 @@
           "afternoon"
         ]
       },
-      "director_note": "一瓶高价特效药不翼而飞，永琳表面微笑泡茶、暗中杀气四溢，玩家得帮忙排查是帝偷去倒卖了还是辉夜拿去玩了。若因幡帝、铃仙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_tewi_th08",
-        "char_reisen_th08"
-      ],
+      "director_note": "一瓶高价特效药不翼而飞，永琳表面微笑泡茶、暗中杀气四溢，玩家得帮忙排查是帝偷去倒卖了还是辉夜拿去玩了。若因幡帝、铃仙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "afternoon"
+            ]
+          },
           "title": "药库失窃与兔群大排查",
-          "director_note": "一瓶高价特效药不翼而飞，永琳表面微笑泡茶、暗中杀气四溢，玩家得帮忙排查是帝偷去倒卖了还是辉夜拿去玩了。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "永远亭药库里少了一瓶高价特效药，{char_name}独自坐在案前表面微笑慢条斯理地泡着茶、眼底却冷光微闪，她顺口请来访的玩家帮着回忆外头最近有没有奇怪的新药流通。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -129,6 +149,10 @@
       "title": "竹林夜半的冲天火光",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_mokou_th06",
+        "char_kaguya_th08"
+      ],
       "when": {
         "ids": [
           "char_mokou_th06"
@@ -140,17 +164,7 @@
           "night"
         ]
       },
-      "director_note": "远处突然爆出凤凰般的烈焰和七色弹幕，赶过去发现妹红和辉夜正打得衣衫焦黑，玩家得决定是赶紧灭火防烧林、帮忙拉架，还是在安全距离吃瓜。若蓬莱山辉夜不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_kaguya_th08"
-      ],
-      "variants": [
-        {
-          "title": "竹林夜半的冲天火光",
-          "director_note": "远处突然爆出凤凰般的烈焰和七色弹幕，赶过去发现妹红和辉夜正打得衣衫焦黑，玩家得决定是赶紧灭火防烧林、帮忙拉架，还是在安全距离吃瓜。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "远处突然爆出凤凰般的烈焰和七色弹幕，赶过去发现妹红和辉夜正打得衣衫焦黑，玩家得决定是赶紧灭火防烧林、帮忙拉架，还是在安全距离吃瓜。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_medicine_th09_c113",
@@ -158,6 +172,9 @@
       "title": "铃兰毒换糖果交易",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_eirin_th08"
+      ],
       "when": {
         "ids": [
           "char_medicine_th09"
@@ -167,19 +184,21 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
-      "director_note": "梅蒂欣拎着一篮子新鲜铃兰跑来找永琳换点心，玩家正好撞上，需要帮忙安全处理毒草别让院子里的兔子误食。若八意永琳不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_eirin_th08"
-      ],
+      "director_note": "梅蒂欣拎着一篮子新鲜铃兰跑来找永琳换点心，玩家正好撞上，需要帮忙安全处理毒草别让院子里的兔子误食。若八意永琳不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "morning",
+              "afternoon"
+            ]
+          },
           "title": "铃兰毒换糖果交易",
-          "director_note": "梅蒂欣拎着一篮子新鲜铃兰跑来找永琳换点心，玩家正好撞上，需要帮忙安全处理毒草别让院子里的兔子误食。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "{char_name}拎着一小篮子刚采的新鲜毒铃兰兴冲冲跑进永远亭想换甜点心，却没找着药师大人，转头便抱紧小人偶“苏珊”仰头问玩家身上有没有带糖果可换。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -219,7 +238,6 @@
         "time_slots": [
           "evening",
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -259,7 +277,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -318,7 +335,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },

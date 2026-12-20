@@ -9,7 +9,7 @@
 <p><b>以前是你在逛幻想乡；装上它，幻想乡开始主动来找你。</b></p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.2.2-b03a2e?style=for-the-badge" alt="Version v1.2.2" />
+  <img src="https://img.shields.io/badge/Version-v1.5.0-b03a2e?style=for-the-badge" alt="Version v1.5.0" />
   <img src="https://img.shields.io/badge/Game-幻想乡沙盒_V1.2.4+-3f51b5?style=for-the-badge" alt="幻想乡沙盒 V1.2.4+" />
   <img src="https://img.shields.io/badge/Framework-东方幻想绘卷_v2.0+-8e44ad?style=for-the-badge" alt="东方幻想绘卷框架 v2.0+" />
   <img src="https://img.shields.io/badge/Godot-4.7.2-478cbf?style=for-the-badge&logo=godotengine&logoColor=white" alt="Godot 4.7.2" />
@@ -68,15 +68,15 @@ flowchart LR
 
 ## 🚀 安装与上手
 
-### 1. 完整一键版（推荐，工坊一键安装即满血）
-1. 直接在 [东方幻想绘卷 · 幻想工坊](https://mod.thsandboxworkshop.top/) 一键安装，或从 GitHub Releases 下载 **`gensokyo_director.pck`**（无需解压）放进游戏目录的 `mods/` 文件夹（如装过旧版测试包请先删除）。
+### 1. 公开完整版（推荐，工坊一键安装即满血）
+1. 直接在 [东方幻想绘卷 · 幻想工坊](https://mod.thsandboxworkshop.top/) 一键安装，或从 GitHub Releases 下载 **`gensokyo_director_public_v1.5.0.pck`**（无需解压）放进游戏目录的 `mods/` 文件夹（如装过旧版请先删除）。
 2. 启动游戏，按 `F12` 确认 `GensokyoDirector` 已开启，右侧栏会自动出现可折叠的控制卡片。
-3. **开箱即含原版 37 角色社交网 + 22 张事件卡**：首次启动会自动把这两份可编辑 JSON 释放到存档目录的 `user://mods/`（Windows 一般在 `%APPDATA%\Godot\app_userdata\<游戏名>\mods\`）；**如果你之前已有自定义配置，绝不会被覆盖**。
+3. **开箱即含原版 37 角色社交网 + 19 个原版主题卡包（209 张事件卡）**：首次启动自动释放基础可编辑配置至 `user://mods/`，**已有自定义配置绝不会被覆盖**；默认兼容第三方新地图 MOD，无需额外配置白名单。
 
-### 2. 纯净轻量版与独立模板（DIY 玩家可选）
+### 2. 分离轻量版（DIY 玩家可选）
 
 > [!TIP]
-> 如果你打算完全从零自建卡池、不想自动释放原版 37 角色配置，Releases 另提供仅内置 4 张保底日常卡的 **`gensokyo_director_lite.pck`**（与完整版二选一安装，勿同时放进 `mods/`）。
+> 如果你打算完全从零自建或外置管理卡池，Releases 另提供纯引擎分离版 **`gensokyo_director_lite_v1.5.0.pck`**（与完整版二选一安装，勿同时放进 `mods/`）。
 
 - 如需随时重置或单独查阅原版 37 角色双表，可从 Releases 下载独立模板 **`public_vanilla_pack.zip`**，将解压出的 `gensokyo_director_characters.json` 和 `gensokyo_director_events.json` 放进 `user://mods/`，**不用重启、不用重新打包**，下一回合自动生效。
 

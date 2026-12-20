@@ -21,7 +21,6 @@
         "time_slots": [
           "evening",
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -36,6 +35,10 @@
       "title": "九尾式神的过载危机",
       "rarity_tier": "landmark",
       "cadence_tier": "long",
+      "max_triggers": 2,
+      "optional_co_present": [
+        "char_yukari_th07"
+      ],
       "when": {
         "ids": [
           "char_ran_th07"
@@ -47,16 +50,17 @@
           "night"
         ]
       },
-      "director_note": "紫一口气丢了一堆结界账目就钻回被窝，蓝算得头晕眼花，帮忙递杯热茶或分担抄写。若八云紫不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "max_triggers": 2,
-      "optional_co_present": [
-        "char_yukari_th07"
-      ],
+      "director_note": "紫一口气丢了一堆结界账目就钻回被窝，蓝算得头晕眼花，帮忙递杯热茶或分担抄写。若八云紫不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，把决定权留给玩家。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "night"
+            ]
+          },
           "title": "九尾式神的过载危机",
-          "director_note": "紫一口气丢了一堆结界账目就钻回被窝，蓝算得头晕眼花，帮忙递杯热茶或分担抄写。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "深夜的迷途之家灯火未熄，{char_name}面前堆着齐腰高的结界账册与符文算稿，九条狐尾都累得微微垂落；她揉着额角向来客礼貌求助，希望有人能帮忙递杯热茶或分担抄写。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -66,6 +70,10 @@
       "title": "瀑布旁的残局",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_015gjv",
+        "char_nitori_th09"
+      ],
       "when": {
         "ids": [
           "char_015gjv"
@@ -77,17 +85,7 @@
           "afternoon"
         ]
       },
-      "director_note": "换班后的椛正和河城荷取对着大将棋棋盘抓耳挠腮，邀请玩家支招，赢了能拿到天狗的内部通行便利。若河城荷取不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_nitori_th09"
-      ],
-      "variants": [
-        {
-          "title": "瀑布旁的残局",
-          "director_note": "换班后的椛正和同伴对着大将棋棋盘抓耳挠腮，邀请玩家支招，赢了能拿到天狗的内部通行便利。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "换班后的椛正和河城荷取对着大将棋棋盘抓耳挠腮，邀请玩家支招，赢了能拿到天狗的内部通行便利。仅挑1-2条贴合眼前的细节自然切入，结尾把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_nitori_th09_c142",
@@ -95,6 +93,9 @@
       "title": "甲方又改需求了",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_kanako_x1"
+      ],
       "when": {
         "ids": [
           "char_nitori_th09"
@@ -104,19 +105,21 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
-      "director_note": "荷取对着神奈子临时塞过来的离谱基建图纸崩溃抓狂，拉着路过的玩家一起紧急拧螺丝赶工期。若八坂神奈子不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_kanako_x1"
-      ],
+      "director_note": "荷取对着神奈子临时塞过来的离谱基建图纸崩溃抓狂，拉着路过的玩家一起紧急拧螺丝赶工期。若八坂神奈子不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "morning",
+              "afternoon"
+            ]
+          },
           "title": "甲方又改需求了",
-          "director_note": "荷取对着神奈子临时塞过来的离谱基建图纸崩溃抓狂，拉着路过的玩家一起紧急拧螺丝赶工期。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "{char_name}蹲在索道工地边对着一卷刚送来的离谱基建修改图纸抓耳挠腮、崩溃大喊“又改需求”，一抬头看见路过的玩家便赶紧塞过来一把扳手求你帮忙拧几颗螺丝赶工期。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -126,6 +129,9 @@
       "title": "神明的清酒与大饼",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_suwako_th10"
+      ],
       "when": {
         "ids": [
           "char_kanako_x1"
@@ -137,15 +143,17 @@
           "evening"
         ]
       },
-      "director_note": "神奈子拉着诹访子在廊下小酌，豪爽地给玩家倒上一杯好酒，顺口试探玩家愿不愿意帮守矢神社跑一趟秘密差事。若洩矢诹访子不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_suwako_th10"
-      ],
+      "director_note": "神奈子拉着诹访子在廊下小酌，豪爽地给玩家倒上一杯好酒，顺口试探玩家愿不愿意帮守矢神社跑一趟秘密差事。若洩矢诹访子不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "evening"
+            ]
+          },
           "title": "神明的清酒与大饼",
-          "director_note": "神奈子拉着诹访子在廊下小酌，豪爽地给玩家倒上一杯好酒，顺口试探玩家愿不愿意帮守矢神社跑一趟秘密差事。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "傍晚时分，{char_name}独自在守矢神社檐廊下悠然小酌，见玩家过来便豪爽地顺手满上一杯好酒，带着神明的威严与算计笑意试探你愿不愿意替神社跑一趟差事。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -155,6 +163,9 @@
       "title": "索道故障紧急公关",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_suwako_th10"
+      ],
       "when": {
         "ids": [
           "char_kanako_x1"
@@ -166,15 +177,17 @@
           "afternoon"
         ]
       },
-      "director_note": "天狗风吹停了缆车，游客议论纷纷，神奈子正准备大显神威镇场子，玩家可以帮她安抚人群或顺手修好小故障。若洩矢诹访子不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_suwako_th10"
-      ],
+      "director_note": "天狗风吹停了缆车，游客议论纷纷，神奈子正准备大显神威镇场子，玩家可以帮她安抚人群或顺手修好小故障。若洩矢诹访子不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "afternoon"
+            ]
+          },
           "title": "索道故障紧急公关",
-          "director_note": "天狗风吹停了缆车，游客议论纷纷，神奈子正准备大显神威镇场子，玩家可以帮她安抚人群或顺手修好小故障。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "山风一阵猛吹把缆车悬停在半空，站台游客顿时议论纷纷，{char_name}负手立在台前沉稳镇场、准备施展神威化解风波，顺势示意身旁的玩家一起帮忙安抚人群或搭把手。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -184,6 +197,10 @@
       "title": "红叶配红薯才是秋天的标配",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_shizuha_th10",
+        "char_minoriko_th10"
+      ],
       "when": {
         "ids": [
           "char_shizuha_th10"
@@ -195,17 +212,7 @@
           "evening"
         ]
       },
-      "director_note": "静叶正闹别扭觉得自己没妹妹受欢迎，穰子塞给她一个热腾腾的烤红薯，邀请玩家评评理——到底是红叶好看还是红薯好吃。若秋穰子不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_minoriko_th10"
-      ],
-      "variants": [
-        {
-          "title": "红叶配红薯才是秋天的标配",
-          "director_note": "静叶正闹别扭觉得自己没妹妹受欢迎，穰子塞给她一个热腾腾的烤红薯，邀请玩家评评理——到底是红叶好看还是红薯好吃。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "静叶正闹别扭觉得自己没妹妹受欢迎，穰子塞给她一个热腾腾的烤红薯，邀请玩家评评理——到底是红叶好看还是红薯好吃。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_minoriko_th10_c146",
@@ -213,6 +220,10 @@
       "title": "香味引来的大胃王",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_marisa_th06",
+        "char_yuyuko_th07"
+      ],
       "when": {
         "ids": [
           "char_minoriko_th10"
@@ -224,16 +235,17 @@
           "afternoon"
         ]
       },
-      "director_note": "穰子刚烤好一炉红薯，结果闻香而来的幽幽子（或魔理沙）打算全包圆，玩家得帮穰子护住留给姐姐的那一份。若雾雨魔理沙、西行寺幽幽子不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_marisa_th06",
-        "char_yuyuko_th07"
-      ],
+      "director_note": "穰子刚烤好一炉红薯，结果闻香而来的幽幽子（或魔理沙）打算全包圆，玩家得帮穰子护住留给姐姐的那一份。若雾雨魔理沙、西行寺幽幽子不在场则只由{char_name}独自展开，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "afternoon"
+            ]
+          },
           "title": "香味引来的大胃王",
-          "director_note": "穰子刚烤好一炉红薯，结果闻香而来的幽幽子（或魔理沙）打算全包圆，玩家得帮穰子护住留给姐姐的那一份。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "{char_name}守着刚出炉、冒着香甜热气的一炉烤红薯，一边小心把最饱满的那几块单独包好留给姐姐，一边热情招呼闻香走近的玩家先尝一块刚烤好的热红薯。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -243,6 +255,10 @@
       "title": "二手人偶的秘密交易",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_hina_th10",
+        "char_nitori_th09"
+      ],
       "when": {
         "ids": [
           "char_hina_th10"
@@ -253,21 +269,10 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
-      "director_note": "雏抱着一箱修补得漂漂亮亮的雏人偶，正和打着算盘的荷取讨价还价，玩家作为路人可以帮忙估个公道价。若河城荷取不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_nitori_th09"
-      ],
-      "variants": [
-        {
-          "title": "二手人偶的秘密交易",
-          "director_note": "雏抱着一箱修补得漂漂亮亮的雏人偶，正和打着算盘的荷取讨价还价，玩家作为路人可以帮忙估个公道价。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "雏抱着一箱修补得漂漂亮亮的雏人偶，正和打着算盘的荷取讨价还价，玩家作为路人可以帮忙估个公道价。仅挑1-2条贴合眼前的细节自然切入，把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_th16_nemuno_c148",
@@ -275,6 +280,10 @@
       "title": "黑市摊位前的意外重逢",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_th16_nemuno",
+        "char_marisa_th06"
+      ],
       "when": {
         "ids": [
           "char_th16_nemuno"
@@ -287,17 +296,7 @@
           "night"
         ]
       },
-      "director_note": "平时大门不出二门不迈的山姥，正兴致勃勃地在黑市摊位挑奇特食材和布料，还顺手塞给魔理沙一袋山里特产。若雾雨魔理沙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_marisa_th06"
-      ],
-      "variants": [
-        {
-          "title": "黑市摊位前的意外重逢",
-          "director_note": "平时大门不出二门不迈的山姥，正兴致勃勃地在黑市摊位挑奇特食材和布料，还顺手塞给魔理沙一袋山里特产。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "平时大门不出二门不迈的山姥，正兴致勃勃地在黑市摊位挑奇特食材和布料，还顺手塞给魔理沙一袋山里特产。仅挑1-2条贴合眼前的细节自然切入，把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_th16_mai_c149",
@@ -359,7 +358,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -400,7 +398,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -441,7 +438,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -482,7 +478,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -541,7 +536,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },

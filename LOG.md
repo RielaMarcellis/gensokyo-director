@@ -2,7 +2,8 @@
 
 | 日期 | 里程碑 | 状态 |
 | :--- | :--- | :--- |
-| 2026-12-19 | v1.5 Wave 3 第二轮盲审收口（L3，P0 `all_pre_existing` 清盘根治 + 4×P2 边界清零，commit `c6aa7fd`） | 待本人核验 |
+| 2026-12-20 | v1.5.0 正式验收、Wave 4 392 卡加载与三变体打包发版收口（L3，个人/公开/分离三包逐包无头实测全绿） | 已验收收口（v1.5.0，本人批准 2026-12-20） |
+| 2026-12-19 | v1.5 Wave 3 第二轮盲审收口（L3，P0 `all_pre_existing` 清盘根治 + 4×P2 边界清零，commit `c6aa7fd`） | 已并入 v1.5.0 收口（本人批准 2026-12-20） |
 | 2026-12-18 | v1.5 Wave 1A：真黑名单动态世界目录 + 非漫游池安全来访（L3，W-2~W-6 与全量回归） | 待本人核验 |
 | 2026-12-18 | v1.5 Stage 1 终局只读探针：临时出行接口与当前子房间格式（隔离无头，两探项） | 待本人核验；隔离门禁因外部同步未通过（见报告） |
 | 2026-12-18 | v1.4 实机验收通关与正式收口（L3，28 条目完整包 + PT-106 实机核验通过） | 已验收收口（v1.4，本人批准 2026-12-18） |
@@ -28,6 +29,23 @@
 | 2026-12-10 | 第 1 轮实机回归 · 到场与读档边界 | 待本人核验 |
 | 2026-12-09 | Phase 1 · 最小安全底盘 | 已过离线真测（检查点 `662bd8d`） |
 | 2026-12-10 | Phase 2 · 单池引擎、双 JSON、千回合模拟与测试 PCK | 待本人核验 |
+
+## 2026-12-20 | v1.5.0 正式验收、Wave 4 392 卡与三变体发版收口（L3）
+
+**本人批准：已批准（2026-12-20，游戏实装个人完整版，三变体成品直传云盘，本地已提交未 push）。**
+
+- **Wave 4 内容与实机验收**：
+  - 合入 21 个卡包共 392 张事件卡（含 73 张 `arrival_chars` 多人来访卡与 70 张 `pack_14_reactive_hooks.json` 清洗反应卡）；Godot 4.7.2 无头 `Content.load_event_packs()` 实测 **392/392 加载成功、0 拒载、0 重复 ID、0 Parse/Script Error**，确定性隐私扫描 **`privacy_hits = 0`**。
+  - `tools/gensokyo_director_card_tester.py`（v1.2-ux 旧工具）经用户批准本轮跳过，以 Godot 4.7.2 真机无头加载与逐包隔离 `pck_smoke` 为准。
+- **Stage 4 三变体打包升级与只读盲审闭环**：
+  - 升级 `tools/pack_pck.py`、`tests/test_pack_pck.py`、`tests/pck_smoke.gd`：支持 `--variant personal|public|lite|all` 同步产齐三变体，强制校验「输出文件名 `_vX.Y.Z.pck` == `modmeta/mod.json` == `DIRECTOR_VERSION`」三方对齐（`1.5.0`）。
+  - 本机 `acp-bridge` 只读盲审检出 1×P1（`public` 变体漏裁 3 张运行时 JSON 中的非原版角色）与 1×P2（`pck_smoke.gd` 默认路径指向旧无版本 `.pck`），已一次性先红后绿修复：`public` 内存裁剪 `taste_fallback_db.json`（67→37）、`room_owners.json`（17→13）、`node_overrides.json`，`verify()` / `pytest` / `pck_smoke.gd` 三重零泄露强断言守死。
+- **三变体成品与逐包 Godot 4.7.2 隔离无头实测（`pytest` 11 passed、`privacy_hits = 0`）**：
+  - 自用完整版 `dist/gensokyo_director_personal_v1.5.0.pck`：`807,941 B`｜42 条目｜21 包 392 卡｜SHA256 `65d929bc837f930ba16c0a9ca12f3671cc2a1606130e25323cee40ba106f10a2`｜`13/13 .gd`、`pck_smoke` 46/46、0 Error
+  - 公开隔离版 `dist/gensokyo_director_public_v1.5.0.pck`：`589,305 B`｜40 条目｜19 包 209 卡｜SHA256 `951bdd67323ccb2524a61ec95a73201be0ab7da1a84c7b12411770f531dae6b4`｜`13/13 .gd`、`pck_smoke` 51/51、`PUBLIC leaks=0`、0 Error
+  - 分离版 `dist/gensokyo_director_lite_v1.5.0.pck`：`431,067 B`｜19 条目｜0 内置包｜SHA256 `9df63e014011e8a37c3dba39b360ad0c7fec4becef1668bda1f1ebe9a3cc7494`｜`13/13 .gd`、`pck_smoke` 40/40、0 Error
+- **部署与归档**：
+  - 游戏本体已替换为 `gensokyo_director_personal_v1.5.0.pck`（旧包与外置卡包已备份至 `_mod_backups/`）；全部 3 个未压缩 `.pck` 已直传云盘 `_云端交接箱/MOD_已修复成品/` 且 SHA-256 逐字节一致。
 
 ## 2026-12-19 | v1.5 Wave 3 第二轮盲审收口（L3，commit `c6aa7fd`）
 

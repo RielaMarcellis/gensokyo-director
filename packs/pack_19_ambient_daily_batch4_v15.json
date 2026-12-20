@@ -1,0 +1,421 @@
+{
+  "schema_version": "1.5-content",
+  "pack_id": "pack_19_ambient_daily_batch4_v15",
+  "description": "v1.5 第四批零 OOC + 白黑名单加固版：6 张单人泛用/标签日常 + 8 张 arrival_chars 多人结伴日常",
+  "cards": [
+    {
+      "id": "amb15_gen_noon_shade",
+      "track": "ambient",
+      "title": "正午时分的檐下小歇",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "casual",
+      "base_weight": 10.0,
+      "salience": 10,
+      "cooldown_mins": 210,
+      "base_turns": 3.0,
+      "when": {
+        "time_slots": [
+          "noon"
+        ],
+        "outdoor_only": true,
+        "exclude_tags": [
+          "禁足",
+          "夜行"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "正午时分外头光影正盛，{char_name}顺势在檐角或树荫下稍作停步歇脚。她按自己一贯的性子（慵懒者顺道眯眼打盹，忙碌者只略喘口气）与近旁的玩家随意打个照面，闲聊两句便各自散去。{agenda}"
+    },
+    {
+      "id": "amb15_gen_errand_parcel",
+      "track": "ambient",
+      "title": "顺路捎着一包寻常物件",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "casual",
+      "base_weight": 10.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "when": {
+        "need_met": true,
+        "exclude_tags": [
+          "禁足",
+          "上位者"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "{char_name}正顺路带着一包刚取来或捎带的寻常物件（如封好的茶叶、纸墨、布匹或小玩意），碰见熟人时顺口提一嘴近来市井见闻，聊完便各自忙去。{agenda}"
+    },
+    {
+      "id": "amb15_tag_music_hum",
+      "track": "ambient",
+      "title": "低声哼着半段不成调的曲子",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "casual",
+      "base_weight": 11.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "when": {
+        "any_tags": [
+          "音乐演艺",
+          "爱热闹"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "{char_name}心情还算舒畅时，正低声哼着或比划着半段刚想起的曲调与节拍（性情沉静者只是轻声低吟，活泼者则带着几分兴致），碰见玩家后顺口问一句这调子听着顺不顺耳，不强求捧场。{agenda}"
+    },
+    {
+      "id": "amb15_tag_mischief_tease",
+      "track": "ambient",
+      "title": "藏不住促狭兴致的打趣",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "purposeful",
+      "base_weight": 10.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "when": {
+        "any_tags": [
+          "爱搞事"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon",
+          "evening"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "{char_name}眼里透着几分藏不住的促狭兴致，撞见玩家时顺口抛出一句真假参半的玩笑或无伤大雅的小捉弄（狡黠者多半在言语里埋个小扣子，孩子气者则兴冲冲等着看人上当），见玩家反应便自行乐一乐收场，绝不强行纠缠或闹僵。{last_memo}"
+    },
+    {
+      "id": "amb15_gen_familiar_face_check",
+      "track": "ambient",
+      "title": "有一阵子没见，顺口问句近况",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "casual",
+      "base_weight": 11.0,
+      "salience": 10,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "when": {
+        "need_met": true,
+        "min_affection": 25,
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "{char_name}认出有一阵子没碰面的玩家，按自己一贯的性子与亲疏分寸停步打个照面（热络者直接开口问近况，嘴硬或寡言者只作淡淡一句“最近还算安生吧”），聊两句各自安好便自然散去。{last_memo}"
+    },
+    {
+      "id": "amb15_gen_moonlight_gaze",
+      "track": "ambient",
+      "title": "夜半停步望了一眼夜色",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "casual",
+      "base_weight": 10.0,
+      "salience": 10,
+      "cooldown_mins": 210,
+      "base_turns": 3.0,
+      "when": {
+        "time_slots": [
+          "night"
+        ],
+        "outdoor_only": true,
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.5
+        }
+      ],
+      "director_note": "夜深外头静下来时，{char_name}独自停步望了眼夜空与云隙月影（若遇阴雨雪夜只作静观夜色），恰好与路过的玩家撞了个照面。她按自己对夜晚的惯常心境随口说一两句（与月有旧缘者神色微敛，寻常住民则只作夜谈几句），不打扰玩家夜行。{agenda}"
+    },
+    {
+      "id": "amb15_duo_youmu_reisen_errand",
+      "track": "ambient",
+      "title": "跑腿途中撞见的苦命同僚",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "casual",
+      "base_weight": 12.0,
+      "salience": 12,
+      "cooldown_mins": 240,
+      "base_turns": 5.0,
+      "reach_mode": "pursue",
+      "arrival_chars": [
+        "char_youmu_th07",
+        "char_reisen_th08"
+      ],
+      "when": {
+        "ids": [
+          "char_youmu_th07"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ],
+        "outdoor_only": true,
+        "need_met": true
+      },
+      "director_note": "{char_name}抱着采买杂物在路边歇肩，正巧撞上背着沉重药箱跑腿的铃仙，两个同样替自家主人忙前忙后的认真从者互相对视了一眼，心照不宣地客气问候并小声交换了句各自近来的辛劳。见着玩家后两人礼貌招呼两句便又各自赶差事去，留不留话全凭玩家。"
+    },
+    {
+      "id": "amb15_duo_satori_koishi_walk",
+      "track": "ambient",
+      "title": "地灵殿姐妹的罕见同行",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "casual",
+      "base_weight": 11.0,
+      "salience": 12,
+      "cooldown_mins": 240,
+      "base_turns": 5.0,
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_satori_th11",
+        "char_koishi_th11"
+      ],
+      "when": {
+        "ids": [
+          "char_satori_th11"
+        ],
+        "time_slots": [
+          "evening",
+          "night"
+        ],
+        "need_met": true,
+        "min_affection": 25
+      },
+      "director_note": "{char_name}难得出来寻回四处游荡的古明地恋，此刻正温和而平静地照看着在旁无意识哼歌晃悠的妹妹。遇上熟识的玩家后，{char_name}只维持着恰当的社交距离礼貌微颔、不随意多说多余的话，恋则天真好奇地歪头打量着玩家，聊两句便各自走开。"
+    },
+    {
+      "id": "amb15_duo_kaguya_mokou_stroll",
+      "track": "ambient",
+      "title": "宿敌难得停火的夜路同行",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "casual",
+      "base_weight": 12.0,
+      "salience": 12,
+      "cooldown_mins": 240,
+      "base_turns": 5.0,
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_kaguya_th08",
+        "char_mokou_th06"
+      ],
+      "when": {
+        "ids": [
+          "char_kaguya_th08"
+        ],
+        "time_slots": [
+          "night"
+        ],
+        "outdoor_only": true,
+        "need_met": true
+      },
+      "director_note": "深夜里，披着素色外袍的{char_name}由双手插兜的藤原妹红领着出来透风，两人一路嘴上互相挤兑却步调一致、竟没动手。撞见熟人后，{char_name}饶有兴致地停步搭两句雅趣闲话，妹红则在半步外冷眼旁观偶尔拆台，去留由玩家拿捏。"
+    },
+    {
+      "id": "amb15_duo_patchouli_koakuma_air",
+      "track": "ambient",
+      "title": "大图书馆主从的短暂放风",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "casual",
+      "base_weight": 11.0,
+      "salience": 12,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_patchouli_th06",
+        "char_koakuma_th06"
+      ],
+      "when": {
+        "ids": [
+          "char_patchouli_th06"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ],
+        "need_met": true
+      },
+      "director_note": "小恶魔小心翼翼地捧着几卷笔记与温茶，陪着罕见离开书库稍微透气歇脚的{char_name}。遇上熟人时，{char_name}神色冷静淡漠地略微歇气、只挑紧要处说上一两句，小恶魔则在旁礼貌微笑招呼并时刻留神{char_name}的气色，不多久留。"
+    },
+    {
+      "id": "amb15_duo_kisume_yamame_cave",
+      "track": "ambient",
+      "title": "地底邻居的结伴顺路",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "casual",
+      "base_weight": 11.0,
+      "salience": 12,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_yamame_th11",
+        "char_kisume_th11"
+      ],
+      "when": {
+        "ids": [
+          "char_yamame_th11"
+        ],
+        "time_slots": [
+          "evening",
+          "night"
+        ],
+        "outdoor_only": true
+      },
+      "director_note": "{char_name}办完事正爽朗地走在前头，琪斯美缩在木桶里悄悄飘在她身后半步的暗影处。碰见玩家时，{char_name}热情地招手寒暄却自觉退开半步保持安全距离（免得连累人），桶里的琪斯美只悄悄探眼瞄了一下便立刻把桶沿压低、一言不发地缩回去。"
+    },
+    {
+      "id": "amb15_duo_yukari_ran_errand",
+      "track": "ambient",
+      "title": "贤者与式神的夜间巡视",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "casual",
+      "base_weight": 11.0,
+      "salience": 12,
+      "cooldown_mins": 240,
+      "base_turns": 5.0,
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_yukari_th07",
+        "char_ran_th07"
+      ],
+      "when": {
+        "ids": [
+          "char_yukari_th07"
+        ],
+        "time_slots": [
+          "night"
+        ],
+        "need_met": true
+      },
+      "director_note": "夜色沉静时，{char_name}摇着折扇悠闲漫步，八云蓝一丝不苟地捧着卷轴随行在半步后汇报着琐务。碰见熟识的玩家时，{char_name}唇角含笑、高深莫测地随口道一声夜安并打趣一两句，蓝则恭谨有礼地微微欠身致意，去留随玩家。"
+    },
+    {
+      "id": "amb15_duo_eirin_reisen_visit",
+      "track": "ambient",
+      "title": "师匠亲自带队的采风问诊",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "purposeful",
+      "base_weight": 11.0,
+      "salience": 12,
+      "cooldown_mins": 240,
+      "base_turns": 5.0,
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_eirin_th08",
+        "char_reisen_th08"
+      ],
+      "when": {
+        "ids": [
+          "char_eirin_th08"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ],
+        "need_met": true
+      },
+      "director_note": "向来少出远门的{char_name}难得亲自带队出来察看草药行情，铃仙背着药箱神情紧张、规规矩矩地跟在身侧。遇上熟人时，{char_name}温和有礼地问候两句身体近况（字里行间却透着医者的精准与一丝不容置疑的笃定），铃仙则在旁小声替师匠补礼。"
+    },
+    {
+      "id": "amb15_duo_hina_nitori_stream",
+      "track": "ambient",
+      "title": "溪畔拾物与摆摊的顺路",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "casual",
+      "base_weight": 12.0,
+      "salience": 12,
+      "cooldown_mins": 240,
+      "base_turns": 4.0,
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_hina_th10",
+        "char_nitori_th09"
+      ],
+      "when": {
+        "ids": [
+          "char_hina_th10"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ],
+        "outdoor_only": true
+      },
+      "director_note": "{char_name}抱着刚从水边捞起的旧人偶走在溪畔，河城荷取兴致勃勃地蹲在旁翻看捞上来的废旧机械零件。看见玩家走近，{char_name}温和而礼貌地主动退开两步、轻声提醒别靠太近免得沾上厄运，荷取则挥手打着招呼顺口聊起水里的稀罕废铁，聊天分寸全由玩家把握。"
+    }
+  ]
+}

@@ -10,6 +10,9 @@
       "title": "“人偶独立运动”街头演讲",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_alice_th07"
+      ],
       "when": {
         "ids": [
           "char_medicine_th09"
@@ -22,15 +25,17 @@
           "afternoon"
         ]
       },
-      "director_note": "梅蒂欣站在树桩上对着路过的人偶一本正经地宣讲解放宣言，玩家可选择配合她演一场戏、拿新丝带帮她打扮，或赶紧劝她别乱放毒雾。若爱丽丝不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_alice_th07"
-      ],
+      "director_note": "梅蒂欣站在树桩上对着路过的人偶一本正经地宣讲解放宣言，玩家可选择配合她演一场戏、拿新丝带帮她打扮，或赶紧劝她别乱放毒雾。若爱丽丝不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "afternoon"
+            ]
+          },
           "title": "“人偶独立运动”街头演讲",
-          "director_note": "梅蒂欣站在树桩上对着路过的人偶一本正经地宣讲解放宣言，玩家可选择配合她演一场戏、拿新丝带帮她打扮，或赶紧劝她别乱放毒雾。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "{char_name}独自站在高高的树桩上挥舞着小手，对着空无他人的林间风声一本正经地宣讲她的“人偶解放宣言”，还兴奋地回头问路过的玩家要不要加入。把回应权留给玩家。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -40,6 +45,10 @@
       "title": "“再去一次吧！”秘封废墟探险与擦伤",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_renko",
+        "char_merry"
+      ],
       "when": {
         "ids": [
           "char_renko"
@@ -52,17 +61,7 @@
           "night"
         ]
       },
-      "director_note": "莲子不顾梅莉劝阻硬要钻进发光的结界缝隙再探一次，结果遭遇怪异袭击，梅莉悄悄藏起手背擦伤，莲子发现后难得收起玩笑认真帮她包扎。若玛艾露贝莉不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_merry"
-      ],
-      "variants": [
-        {
-          "title": "“再去一次吧！”秘封废墟探险与擦伤",
-          "director_note": "莲子不顾梅莉劝阻硬要钻进发光的结界缝隙再探一次，结果遭遇怪异袭击，梅莉悄悄藏起手背擦伤，莲子发现后难得收起玩笑认真帮她包扎。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "莲子不顾梅莉劝阻硬要钻进发光的结界缝隙再探一次，结果遭遇怪异袭击，梅莉悄悄藏起手背擦伤，莲子发现后难得收起玩笑认真帮她包扎。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_th16_narumi_c059",
@@ -70,6 +69,10 @@
       "title": "魔理沙与“成子”的秘策商讨",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_th16_narumi",
+        "char_marisa_th06"
+      ],
       "when": {
         "ids": [
           "char_th16_narumi"
@@ -81,17 +84,7 @@
           "afternoon"
         ]
       },
-      "director_note": "魔理沙大大咧咧地拿成美当军师讨论奇怪的魔法道具，成美一边吐槽别叫自己成子，一边顺手用生命力给她的火球加料。若雾雨魔理沙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_marisa_th06"
-      ],
-      "variants": [
-        {
-          "title": "魔理沙与“成子”的秘策商讨",
-          "director_note": "魔理沙大大咧咧地拿成美当军师讨论奇怪的魔法道具，成美一边吐槽别叫自己成子，一边顺手用生命力给她的火球加料。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "魔理沙大大咧咧地拿成美当军师讨论奇怪的魔法道具，成美一边吐槽别叫自己成子，一边顺手用生命力给她的火球加料。仅挑1-2条贴合眼前的细节自然切入，把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_th16_mai_c060",
@@ -99,6 +92,10 @@
       "title": "不要再往我背上开门啦！",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_th16_mai",
+        "char_th16_narumi"
+      ],
       "when": {
         "ids": [
           "char_th16_mai"
@@ -110,17 +107,7 @@
           "evening"
         ]
       },
-      "director_note": "舞又溜回魔法森林想看成美有没有改变主意，成美吓得立刻原地蹲下装石像。若矢田寺成美不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_th16_narumi"
-      ],
-      "variants": [
-        {
-          "title": "不要再往我背上开门啦！",
-          "director_note": "舞又溜回魔法森林想看成美有没有改变主意，成美吓得立刻原地蹲下装石像。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "舞又溜回魔法森林想看成美有没有改变主意，成美吓得立刻原地蹲下装石像。仅挑1-2条贴合眼前的细节自然切入，结尾把回应与决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_marisa_th06_c061",
@@ -155,10 +142,10 @@
           "magic_forest"
         ],
         "time_slots": [
-          "morning"
+          "night"
         ]
       },
-      "director_note": "玩家偶遇满头大汗在树林里偷偷调试八卦炉火力的魔理沙，被她红着脸要求“绝对不许告诉灵梦”。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+      "director_note": "深夜偶遇满头大汗在树林里偷偷调试八卦炉火力的魔理沙，被她红着脸要求“绝对不许告诉灵梦”。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_rumia_th06_c063",
@@ -213,7 +200,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -233,10 +219,10 @@
           "magic_forest"
         ],
         "time_slots": [
-          "noon"
+          "afternoon"
         ],
         "seasons": [
-          "早春"
+          "盛夏"
         ]
       },
       "director_note": "在阳光毒辣的日子里偶遇蔫头耷脑躲在背阴处避暑的蕾蒂，帮她找冰块降温。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
@@ -338,7 +324,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },

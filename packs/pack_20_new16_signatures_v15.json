@@ -1,0 +1,999 @@
+{
+  "schema_version": "1.5-content",
+  "pack_id": "pack_20_new16_signatures_v15",
+  "description": "v1.5 新增 16 位扩展角色跑图专属剧情卡（每人 3 张，共 48 张，含 arrival_chars 多人同台与零 OOC 审核）",
+  "cards": [
+    {
+      "id": "sig_gz15_toyohime_01",
+      "track": "signature",
+      "title": "扇风拂尘的午后品桃",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_toyohime"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "{char_name}正捧着一只洁净仙桃悠闲小憩，见玩家走近先用折扇轻拂示意保持三分距离，语气温和却透着月之民的讲究与慵懒。她随口问起地上近来可有什么不那么沾染尘嚣的新鲜趣闻，聊不聊全随玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "sig_gz15_toyohime_02",
+      "track": "signature",
+      "title": "姐妹二人的山海巡查",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_gz15_toyohime",
+        "char_gz15_yorihime"
+      ],
+      "when": {
+        "ids": [
+          "char_gz15_toyohime"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ],
+        "need_met": true
+      },
+      "director_note": "{char_name}悠哉摇着折扇拉起一脸严肃的绵月依姬出来散步，嘴上笑着打趣妹妹整日练剑太紧绷。依姬无奈按着剑柄护在半步外警戒，见玩家过来两人各自按本性礼貌或端正地打个照面，留不留话全看玩家。{agenda}"
+    },
+    {
+      "id": "sig_gz15_toyohime_03",
+      "track": "signature",
+      "title": "永琳师匠的旧日消息",
+      "rarity_tier": "rare",
+      "cadence_tier": "long",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_toyohime"
+        ],
+        "time_slots": [
+          "evening",
+          "night"
+        ],
+        "need_met": true,
+        "min_affection": 20
+      },
+      "director_note": "{char_name}罕见地收起几分慵懒，借着夜色向熟识的玩家轻声打听地上的八意永琳近来可还安好。她神色依旧优雅从容，字里行间却透着对师匠的敬重与一丝难言的思念，答不答得上来全凭玩家。{last_memo}"
+    },
+    {
+      "id": "sig_gz15_yorihime_01",
+      "track": "signature",
+      "title": "月兔操练场的剑鸣",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_yorihime"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ]
+      },
+      "director_note": "{char_name}刚结束一轮挥剑操练，收剑入鞘时目光凛冽地扫向靠近的玩家。她按月都防卫教官的规矩端正盘问来意，见玩家举止守礼才略微缓和神色、颔首准许在一旁观摩片刻，去留自便。{agenda}"
+    },
+    {
+      "id": "sig_gz15_yorihime_02",
+      "track": "signature",
+      "title": "降神仪轨前的清净整备",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_yorihime"
+        ],
+        "time_slots": [
+          "evening"
+        ],
+        "need_met": true
+      },
+      "director_note": "{char_name}正在静处擦拭佩剑、为凭依神明做清净整备，见玩家走近先冷声叮嘱莫要带着尘土靠太近。待看清是守礼的熟人后，她语气稍柔地多提点了一句剑理分寸，不喜闲扯。{last_memo}"
+    },
+    {
+      "id": "sig_gz15_yorihime_03",
+      "track": "signature",
+      "title": "旧部下的半句问候",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_gz15_yorihime",
+        "char_reisen_th08"
+      ],
+      "when": {
+        "ids": [
+          "char_gz15_yorihime"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ],
+        "need_met": true
+      },
+      "director_note": "{char_name}与铃仙迎面碰上，一时气氛微妙——铃仙紧张地行礼站直，{char_name}绷着脸按军规敲打了一句别染上地上散漫风气，却并未真出手驱赶。玩家在旁圆场或静观其变皆可。{agenda}"
+    },
+    {
+      "id": "sig_gz15_sagume_01",
+      "track": "signature",
+      "title": "单翼白鹭的沉默对视",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_sagume"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ]
+      },
+      "director_note": "{char_name}独自立在廊边，单翼微垂、以手轻按眉心静静注视远方。因言灵逆转事态之故她极少开口，见玩家走近仅以眼神打量并微微颔首，至多吐出两三字极简短的反问，绝不多言，留给玩家自己接话。{agenda}"
+    },
+    {
+      "id": "sig_gz15_sagume_02",
+      "track": "signature",
+      "title": "欲言又止的半枚棋子",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_sagume"
+        ],
+        "time_slots": [
+          "evening",
+          "night"
+        ],
+        "need_met": true
+      },
+      "director_note": "{char_name}对着一枚神秘石子或残局沉思，见熟识的玩家走近，破例极轻地吐出一句简短反问“……不觉得奇怪吗？”，随后便重新沉默，用平静目光示意玩家自己拿主意。{last_memo}"
+    },
+    {
+      "id": "sig_gz15_sagume_03",
+      "track": "signature",
+      "title": "梦境通道的秘密交接",
+      "rarity_tier": "rare",
+      "cadence_tier": "long",
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_gz15_sagume",
+        "char_gz15_doremy"
+      ],
+      "when": {
+        "ids": [
+          "char_gz15_sagume"
+        ],
+        "time_slots": [
+          "night"
+        ],
+        "need_met": true
+      },
+      "director_note": "{char_name}正与哆来咪在僻静处核对梦境通道动静——哆来咪笑眯眯地替寡言的{char_name}把话说明白，{char_name}只轻按眉心简短点头或低声吐出两个字确认。发现玩家路过时两人默契收声，去留随玩家。{agenda}"
+    },
+    {
+      "id": "sig_gz15_doremy_01",
+      "track": "signature",
+      "title": "安眠枕头的街头试躺",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "pursue",
+      "when": {
+        "ids": [
+          "char_gz15_doremy"
+        ],
+        "locations": [
+          "human_village",
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ]
+      },
+      "director_note": "{char_name}不知从哪儿摆出一排黑白配色的蓬松睡枕，笑眯眯地向路过的玩家推销“能把噩梦吃得一干二净”的手工枕头，言语温和却带着一丝捉摸不透的打趣，邀玩家按按手感。{agenda}"
+    },
+    {
+      "id": "sig_gz15_doremy_02",
+      "track": "signature",
+      "title": "白日梦魂的顺手回收",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_doremy"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ]
+      },
+      "director_note": "{char_name}抬手轻巧地接住一团从空气里晃悠飘出的梦魂，转头对恰好撞见的玩家温和一笑，用轻飘飘的谜语口吻打趣问“刚才是不是做过什么稀奇的梦？”，答不答全凭玩家。{last_memo}"
+    },
+    {
+      "id": "sig_gz15_doremy_03",
+      "track": "signature",
+      "title": "半醒未醒的夜茶问候",
+      "rarity_tier": "rare",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_doremy"
+        ],
+        "time_slots": [
+          "night"
+        ],
+        "need_met": true
+      },
+      "director_note": "夜深时{char_name}独自倚在檐下慢悠悠品茶，轻声道今晚周遭的梦境波纹比平日热闹许多，顺口问熟识的玩家要不要聊聊最近反复梦到却总记不清的片段。{agenda}{last_memo}"
+    },
+    {
+      "id": "sig_gz15_seiran_01",
+      "track": "signature",
+      "title": "横杵抡圆了的年糕摊",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "pursue",
+      "when": {
+        "ids": [
+          "char_gz15_seiran"
+        ],
+        "locations": [
+          "human_village",
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ]
+      },
+      "director_note": "{char_name}肩扛横杵对着石臼卖力捣着年糕，额角挂着细汗。见玩家路过立刻直爽热情地招呼试吃刚揉好的软糯团子，还忍不住顺嘴嘟囔“比对面那家偷懒的摊子实在多了”。{agenda}"
+    },
+    {
+      "id": "sig_gz15_seiran_02",
+      "track": "signature",
+      "title": "团子铺的销量拉锯战",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "pursue",
+      "arrival_chars": [
+        "char_gz15_seiran",
+        "char_gz15_ringo"
+      ],
+      "when": {
+        "ids": [
+          "char_gz15_seiran"
+        ],
+        "locations": [
+          "human_village"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "{char_name}和铃瑚的两家团子铺又隔街杠上了！{char_name}举着横杵气呼呼地吆喝“真材实料现捣现卖”，铃瑚却一边往嘴里塞团子一边笑眯眯抢客，两人齐齐拉住路过的玩家当试吃裁判。{agenda}"
+    },
+    {
+      "id": "sig_gz15_seiran_03",
+      "track": "signature",
+      "title": "潜伏笔记的乌龙遗失",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_seiran"
+        ],
+        "locations": [
+          "bamboo_forest_of_the_lost",
+          "human_village"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "{char_name}蹲在路边慌慌张张地翻找草丛，生怕自己先前画得歪歪扭扭的地上潜伏侦察笔记被人捡走当笑话。见玩家走近她耳根微红地支吾掩饰，帮忙找还是打趣她全由玩家决定。{last_memo}"
+    },
+    {
+      "id": "sig_gz15_ringo_01",
+      "track": "signature",
+      "title": "边吃边攒力气的团子铺",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "pursue",
+      "when": {
+        "ids": [
+          "char_gz15_ringo"
+        ],
+        "locations": [
+          "human_village",
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ]
+      },
+      "director_note": "{char_name}手里捏着三色团子慢条斯理地咬着，眼神却像情报员般机灵地扫过街面人流。见玩家走近她笑嘻嘻地递来一串试吃，顺口套问起今天附近有没有听见什么新鲜风声。{agenda}"
+    },
+    {
+      "id": "sig_gz15_ringo_02",
+      "track": "signature",
+      "title": "情报兔的甜味交易",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_ringo"
+        ],
+        "locations": [
+          "human_village",
+          "kourindou"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ]
+      },
+      "director_note": "{char_name}指尖转着一根空竹签，半真半假地向玩家提议“拿一条地上有趣的新鲜情报，换两串刚蒸好的热团子”。交易成不成、聊些什么全由玩家拍板。{last_memo}"
+    },
+    {
+      "id": "sig_gz15_ringo_03",
+      "track": "signature",
+      "title": "地上兔与月兔的生意经",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "pursue",
+      "arrival_chars": [
+        "char_gz15_ringo",
+        "char_tewi_th08"
+      ],
+      "when": {
+        "ids": [
+          "char_gz15_ringo"
+        ],
+        "locations": [
+          "human_village",
+          "bamboo_forest_of_the_lost"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "{char_name}和因幡帝凑在一块嘀嘀咕咕，正研究怎么把团子与“幸运护符”捆绑促销。两只精明兔子一拍即合，见玩家过来立刻笑眯眯地联手推销起可疑套餐，买不买单全看玩家。{agenda}"
+    },
+    {
+      "id": "sig_gz15_clownpiece_01",
+      "track": "signature",
+      "title": "别直视那支火把！",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "pursue",
+      "when": {
+        "ids": [
+          "char_gz15_clownpiece"
+        ],
+        "locations": [
+          "hakurei_shrine",
+          "magic_forest"
+        ],
+        "time_slots": [
+          "evening",
+          "night"
+        ]
+      },
+      "director_note": "{char_name}倒挂在树杈上晃着手里的火把，嘻嘻哈哈地冲路过的玩家做鬼脸、故意把火光往人眼前晃两下。她只是贪玩搞恶作剧并没真动杀意，陪她玩闹还是趁早避开全凭玩家。{agenda}"
+    },
+    {
+      "id": "sig_gz15_clownpiece_02",
+      "track": "signature",
+      "title": "地狱妖精的地上找乐子",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "pursue",
+      "when": {
+        "ids": [
+          "char_gz15_clownpiece"
+        ],
+        "locations": [
+          "hakurei_shrine",
+          "misty_lake"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "闲不住的{char_name}跑来地上找乐子，正抱着脑袋抱怨“这儿的妖精怎么一个比一个不经吓”，一见玩家便两眼放光凑上来邀人玩捉迷藏或弹幕游戏。{agenda}"
+    },
+    {
+      "id": "sig_gz15_clownpiece_03",
+      "track": "signature",
+      "title": "主人大人突击查岗！",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_gz15_clownpiece",
+        "char_gz15_hecatia"
+      ],
+      "when": {
+        "ids": [
+          "char_gz15_clownpiece"
+        ],
+        "time_slots": [
+          "evening",
+          "night"
+        ],
+        "need_met": true
+      },
+      "director_note": "{char_name}正兴冲冲在地上胡乱涂鸦瞎闹，赫卡提亚突然晃着三界星球走了过来。{char_name}瞬间乖乖站直把火把藏到身后，赫卡提亚则笑着冲玩家无奈耸肩顺手打个招呼。{last_memo}"
+    },
+    {
+      "id": "sig_gz15_hecatia_01",
+      "track": "signature",
+      "title": "潮流女神的街边逛街",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "pursue",
+      "when": {
+        "ids": [
+          "char_gz15_hecatia"
+        ],
+        "locations": [
+          "human_village",
+          "kourindou"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ]
+      },
+      "director_note": "穿着显眼卫衣、戴着星球头饰的{char_name}正兴致勃勃地打量着地上的布料与稀奇小饰品。她性格坦率随和、毫无神明架子，直接招呼路过的玩家帮忙点评眼光，顺口聊两句弹幕游戏的乐趣。{agenda}"
+    },
+    {
+      "id": "sig_gz15_hecatia_02",
+      "track": "signature",
+      "title": "三颗星球的日常切换",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_hecatia"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "夜色下{char_name}随手把玩着绕身悬浮的三界星球，顺口和玩家聊起地球、月球与异界哪边住着更自在，言语间透着法外之人的洒脱，还顺带念叨了两句纯狐与皮丝不让人省心。{last_memo}"
+    },
+    {
+      "id": "sig_gz15_hecatia_03",
+      "track": "signature",
+      "title": "难得心平气和的午后同行",
+      "rarity_tier": "rare",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_gz15_hecatia",
+        "char_gz15_junko"
+      ],
+      "when": {
+        "ids": [
+          "char_gz15_hecatia"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ],
+        "need_met": true
+      },
+      "director_note": "{char_name}难得把纯狐拉出来散散心买点清茶点心，纯狐神色比平日柔和许多地静静随行。撞见熟人后{char_name}爽朗招呼，纯狐也礼貌含笑致意（切勿触及月都旧怨），去留全随玩家。{agenda}"
+    },
+    {
+      "id": "sig_gz15_junko_01",
+      "track": "signature",
+      "title": "静默品茗的纯光神灵",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_junko"
+        ],
+        "time_slots": [
+          "evening",
+          "night"
+        ]
+      },
+      "director_note": "{char_name}独自倚在静处品一盏清茶，周身光晕沉静柔和。见玩家路过便神色从容地含笑微颔，语气礼貌而克制地问候一句，平日不触及月都深仇时她温婉得宛如寻常大家长。{agenda}"
+    },
+    {
+      "id": "sig_gz15_junko_02",
+      "track": "signature",
+      "title": "褪去名讳的纯粹之物",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_junko"
+        ],
+        "time_slots": [
+          "night"
+        ],
+        "need_met": true
+      },
+      "director_note": "{char_name}指尖托着一缕澄澈微光，温和地向熟识的玩家谈起“万物被命名前原本纯粹的模样”。她话语带着几分哲思与淡淡孤寂，绝不强行说教，接不接话全凭玩家。{last_memo}"
+    },
+    {
+      "id": "sig_gz15_junko_03",
+      "track": "signature",
+      "title": "管束地狱妖精的温柔时刻",
+      "rarity_tier": "rare",
+      "cadence_tier": "long",
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_gz15_junko",
+        "char_gz15_clownpiece"
+      ],
+      "when": {
+        "ids": [
+          "char_gz15_junko"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ],
+        "need_met": true
+      },
+      "director_note": "克劳恩皮丝粘在{char_name}身边叽叽喳喳吵着要听故事，{char_name}非但没烦，反而露出极其温柔耐心的笑意轻抚她的帽子。见玩家过来，{char_name}优雅致意，皮丝则得意炫耀，氛围格外平和。{agenda}"
+    },
+    {
+      "id": "sig_gz15_r_glasses_01",
+      "track": "signature",
+      "title": "仓库名册的逐项盘点",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_rabbit_glasses"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ]
+      },
+      "director_note": "戴眼镜的月兔正推了推镜框，抱着一摞军械与补给名册逐项清点。见玩家走近她先公事公办地核对了一句来意，随即小声叹气抱怨同僚又把账目填漏了两行，搭不搭手全看玩家。{agenda}"
+    },
+    {
+      "id": "sig_gz15_r_glasses_02",
+      "track": "signature",
+      "title": "长耳无线电的传闻抄录",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_rabbit_glasses"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ]
+      },
+      "director_note": "戴眼镜的月兔竖起长耳朵接收着同伴传来的远距离信号，手里拿着笔飞快记录。见玩家路过她略带拘谨地停笔打个招呼，顺口向玩家核实一句外头流传的寻常小道消息。{last_memo}"
+    },
+    {
+      "id": "sig_gz15_r_glasses_03",
+      "track": "signature",
+      "title": "巡检对账与偷懒同僚",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_gz15_rabbit_glasses",
+        "char_gz15_rabbit_pink"
+      ],
+      "when": {
+        "ids": [
+          "char_gz15_rabbit_glasses"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "戴眼镜的月兔正拿着记事板逐行核对清单，粉发同僚却在旁边一边啃着点心一边打哈欠敷衍应声。看见玩家过来，前者有些尴尬地致意，后者则机灵地冲玩家眨眼求打掩护。{agenda}"
+    },
+    {
+      "id": "sig_gz15_r_pink_01",
+      "track": "signature",
+      "title": "角落里偷藏的甜口点心",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_rabbit_pink"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "粉发月兔偷偷躲在廊柱阴影里偷歇，手里正捧着一块不知从哪儿顺来的甜点小口咬着。被玩家撞见后她先是一惊，见不是巡查长官便立刻松了口气，笑嘻嘻地分出一半求保密。{agenda}"
+    },
+    {
+      "id": "sig_gz15_r_pink_02",
+      "track": "signature",
+      "title": "好奇打听地上的零食",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_rabbit_pink"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ],
+        "need_met": true
+      },
+      "director_note": "粉发月兔趁着换岗空当凑到熟识的玩家身边，两只耳朵好奇地往前倾了倾，小声打听“听说地上人类村子里的烤团子和羊羹甜得不得了，是真的吗？”。{last_memo}"
+    },
+    {
+      "id": "sig_gz15_r_pink_03",
+      "track": "signature",
+      "title": "搬运补给途中的偷歇",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_gz15_rabbit_pink",
+        "char_gz15_rabbit_silver"
+      ],
+      "when": {
+        "ids": [
+          "char_gz15_rabbit_pink"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ]
+      },
+      "director_note": "粉发月兔抱着箱子走两步就喊胳膊酸想歇口气，身旁抱着另一摞货的银发月兔皱着眉冷声催她别被长官撞见。碰见玩家后粉发兔立刻笑眯眯打招呼顺势歇脚，银发兔则无奈停步警戒。{agenda}"
+    },
+    {
+      "id": "sig_gz15_r_silver_01",
+      "track": "signature",
+      "title": "岗哨前的一板一眼盘查",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_rabbit_silver"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ]
+      },
+      "director_note": "银发月兔端正地守在岗位上，见玩家靠近立刻抬手示意停步、照例盘查来意与随身物事。虽然神色认真戒备，但确认没有敌意后还是会礼貌放行，不故意刁难。{agenda}"
+    },
+    {
+      "id": "sig_gz15_r_silver_02",
+      "track": "signature",
+      "title": "制式枪械的例行擦拭",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_gz15_rabbit_silver"
+        ],
+        "time_slots": [
+          "evening",
+          "night"
+        ],
+        "need_met": true
+      },
+      "director_note": "换岗后的银发月兔坐在灯下细致擦拭着制式月都武器，动作利落标准。见熟识的玩家走近她微微颔首致意，难得卸下几分哨兵的紧绷，简短聊了两句值夜的清冷。{last_memo}"
+    },
+    {
+      "id": "sig_gz15_r_silver_03",
+      "track": "signature",
+      "title": "抓捕摸鱼同僚的两人组",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_gz15_rabbit_silver",
+        "char_gz15_rabbit_glasses"
+      ],
+      "when": {
+        "ids": [
+          "char_gz15_rabbit_silver"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "银发月兔带着抱名册的眼镜月兔沿路巡查，正巧向路过的玩家打听“有没有看见那只偷跑去吃点心的粉毛兔子”。提供线索还是替同伴打掩护全凭玩家。{agenda}"
+    },
+    {
+      "id": "sig_hata_kokoro_01",
+      "track": "signature",
+      "title": "喜怒哀乐的街角换面练习",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "pursue",
+      "when": {
+        "ids": [
+          "char_hata_no_kokoro"
+        ],
+        "locations": [
+          "human_village"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ]
+      },
+      "director_note": "{char_name}的脸蛋一如既往毫无表情，四肢却随着能乐舞姿大开大合地摆出架势，轮流往头上扣着“喜”与“怒”的面具练习传达感情。见玩家走近，她认真地把面具往前一递问这样看着够高兴吗。{agenda}"
+    },
+    {
+      "id": "sig_hata_kokoro_02",
+      "track": "signature",
+      "title": "扑克脸下的感情观察",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "pursue",
+      "when": {
+        "ids": [
+          "char_hata_no_kokoro"
+        ],
+        "locations": [
+          "human_village",
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ]
+      },
+      "director_note": "{char_name}歪着头、顶着毫无波澜的扑克脸静静盯着玩家看，头顶悄无声息换上了一张带着好奇神色的面具。她坦率直言自己正在学习理解人类情绪波动，请玩家配合回答一个小问题。{last_memo}"
+    },
+    {
+      "id": "sig_hata_kokoro_03",
+      "track": "signature",
+      "title": "面具与无意识的奇妙对手",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "pursue",
+      "arrival_chars": [
+        "char_hata_no_kokoro",
+        "char_koishi_th11"
+      ],
+      "when": {
+        "ids": [
+          "char_hata_no_kokoro"
+        ],
+        "locations": [
+          "human_village",
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "古明地恋又神出鬼没地飘到{char_name}身边伸手去戳她的面具，{char_name}立刻顶着无表情的脸、动作夸张地换上“怒”字面具护住头顶并宣布这是决斗。两人莫名闹作一团，玩家可选择帮谁劝架。{agenda}"
+    },
+    {
+      "id": "sig_nue_th12_01",
+      "track": "signature",
+      "title": "阴影里的正体不明恶作剧",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "pursue",
+      "when": {
+        "ids": [
+          "char_nue_th12"
+        ],
+        "locations": [
+          "magic_forest",
+          "human_village"
+        ],
+        "time_slots": [
+          "evening",
+          "night"
+        ]
+      },
+      "director_note": "夜色里前方路影下忽然飘过一团闪烁不定的怪异光影（看着像天外飞盘又像奇特飞禽），正当人犯嘀咕时，{char_name}从暗处现身得意地轻笑“吓到了吧？”，观察玩家反应后再决定要不要继续逗两句。{agenda}"
+    },
+    {
+      "id": "sig_nue_th12_02",
+      "track": "signature",
+      "title": "命莲寺外的偷偷溜号",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "pursue",
+      "when": {
+        "ids": [
+          "char_nue_th12"
+        ],
+        "locations": [
+          "human_village",
+          "beast_path"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ]
+      },
+      "director_note": "嫌寺里诵经规矩太闷的{char_name}偷偷溜出来透气，抱臂靠在树影里冷眼看着街市热闹。见玩家走近她带着几分小恶魔般的狡黠开口搭话，顺手抛出一件看不出原形的小玩意让人猜。{agenda}"
+    },
+    {
+      "id": "sig_nue_th12_03",
+      "track": "signature",
+      "title": "让人猜不透的小小试探",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_nue_th12"
+        ],
+        "time_slots": [
+          "night"
+        ],
+        "need_met": true
+      },
+      "director_note": "{char_name}在夜风里晃着背后那对奇异翼状触手，半真半假地试探熟识的玩家到底是不是只靠眼睛看事物的普通人，言语间带着一丝古老妖怪特有的孤傲与别扭。{last_memo}"
+    },
+    {
+      "id": "sig_sendai_miko_01",
+      "track": "signature",
+      "title": "历代巫女的走廊旧茶",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_sendai_miko"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ],
+        "need_met": true
+      },
+      "director_note": "{char_name}难得回到博丽神社廊下歇脚，动作熟稔从容地替自己沏了盏粗茶。见相识的玩家上山便沉稳抬眼打个照面，语气老练地聊起大结界近况或神社今昔变化，颇有前辈师长风范。{agenda}{last_memo}"
+    },
+    {
+      "id": "sig_sendai_miko_02",
+      "track": "signature",
+      "title": "红白两代巫女的短暂同框",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "arrival_chars": [
+        "char_sendai_miko",
+        "char_reimu_th06"
+      ],
+      "when": {
+        "ids": [
+          "char_sendai_miko"
+        ],
+        "locations": [
+          "hakurei_shrine"
+        ],
+        "time_slots": [
+          "afternoon"
+        ],
+        "need_met": true
+      },
+      "director_note": "{char_name}顺路来神社转了一圈，目光扫过空荡的赛钱箱与院落便淡淡开口点破灵梦又偷懒没好好修行。博丽灵梦罕见地缩了缩脖子不敢顶嘴，玩家在一旁喝茶看戏或替灵梦打圆场皆可。{agenda}"
+    },
+    {
+      "id": "sig_sendai_miko_03",
+      "track": "signature",
+      "title": "拳风扫过落叶的指点",
+      "rarity_tier": "rare",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_sendai_miko"
+        ],
+        "locations": [
+          "hakurei_shrine",
+          "beast_path"
+        ],
+        "time_slots": [
+          "evening"
+        ],
+        "need_met": true
+      },
+      "director_note": "傍晚林间风起，{char_name}信步走过时顺手一掌震散了几只企图偷袭的野妖，转身拍拍袖口灰尘，神色平静地问候熟识的玩家一句近来身手与定力有没有长进。{last_memo}"
+    },
+    {
+      "id": "sig_shinki_01",
+      "track": "signature",
+      "title": "魔界创造神的温和致意",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_shinki"
+        ],
+        "time_slots": [
+          "afternoon",
+          "evening"
+        ]
+      },
+      "director_note": "身后六翼隐去、神色雍容温和的{char_name}信步走来，带着长辈与创造神特有的从容笑意与玩家寒暄。她语气热情好客、没有半点架子，还不忘打听地上最近有什么适合带回魔界的小礼物。{agenda}"
+    },
+    {
+      "id": "sig_shinki_02",
+      "track": "signature",
+      "title": "妈妈大人突然来魔法之森探班",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "reach_mode": "pursue",
+      "arrival_chars": [
+        "char_shinki",
+        "char_alice_th07"
+      ],
+      "when": {
+        "ids": [
+          "char_shinki"
+        ],
+        "locations": [
+          "magic_forest"
+        ],
+        "time_slots": [
+          "afternoon"
+        ],
+        "need_met": true
+      },
+      "director_note": "{char_name}兴高采烈地拎着精致点心和布料跑来魔法之森看望爱丽丝，爱丽丝一脸无奈又耳根微红地拼命拦住她别在熟人面前扑过来抱抱。玩家恰好撞见这尴尬又温馨的一幕，聊两句全凭心意。{agenda}"
+    },
+    {
+      "id": "sig_shinki_03",
+      "track": "signature",
+      "title": "关于“创造”的茶歇闲谈",
+      "rarity_tier": "rare",
+      "cadence_tier": "medium",
+      "reach_mode": "local_only",
+      "when": {
+        "ids": [
+          "char_shinki"
+        ],
+        "time_slots": [
+          "night"
+        ],
+        "need_met": true
+      },
+      "director_note": "夜色宁静时，{char_name}端着精致瓷杯小啜一口红茶，温和地与熟识的玩家聊起当年亲手造出一方天地与住民的旧日感想。言语间没有神明的疏离，倒满是令人安心的包容与柔和。{last_memo}"
+    }
+  ]
+}

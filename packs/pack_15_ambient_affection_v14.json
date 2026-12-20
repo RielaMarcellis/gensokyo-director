@@ -54,7 +54,6 @@
         "need_met": true,
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ],
         "min_affection": 30
@@ -115,7 +114,6 @@
         ],
         "need_met": true,
         "time_slots": [
-          "noon",
           "afternoon",
           "evening"
         ],
@@ -174,6 +172,7 @@
         "exclude_tags": [
           "禁足"
         ],
+        "need_met": true,
         "time_slots": [
           "evening",
           "night"
@@ -237,7 +236,6 @@
         "outdoor_only": true,
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ],
         "seasons": [
@@ -272,7 +270,6 @@
         ],
         "need_met": true,
         "time_slots": [
-          "noon",
           "afternoon",
           "evening"
         ],
@@ -303,7 +300,6 @@
         ],
         "need_met": true,
         "time_slots": [
-          "noon",
           "afternoon",
           "evening"
         ],
@@ -370,7 +366,6 @@
         "need_met": true,
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ],
         "min_affection": 30
@@ -400,7 +395,6 @@
         ],
         "need_met": true,
         "time_slots": [
-          "noon",
           "afternoon",
           "evening"
         ],
@@ -432,7 +426,6 @@
         ],
         "need_met": true,
         "time_slots": [
-          "noon",
           "afternoon",
           "evening"
         ],
@@ -497,10 +490,15 @@
         ],
         "need_met": true,
         "time_slots": [
-          "noon",
           "afternoon"
         ],
-        "min_affection": 55
+        "min_affection": 55,
+        "locations": [
+          "scarlet_devil_mansion_interior",
+          "scarlet_devil_mansion_gate",
+          "misty_lake",
+          "human_village"
+        ]
       },
       "weight_modifiers": [],
       "director_note": "穿着紫色长裙的{char_name}难得亲自走出屋子，走几步便轻轻喘了一口气，停在玩家面前。她略显疲惫地抬手按了按太阳穴，直言听说玩家手里曾出现过来自玩家原本所处的世界的奇怪符号或印刷物，自己正缺类似的对照参考，问玩家方不方便借她看一眼或口述一二，配不配合全看玩家。{agenda}{last_memo}",
@@ -528,7 +526,6 @@
         "need_met": true,
         "outdoor_only": true,
         "time_slots": [
-          "noon",
           "afternoon",
           "evening"
         ],
@@ -560,7 +557,6 @@
         "need_met": true,
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ],
         "min_affection": 55
@@ -600,7 +596,7 @@
         "min_affection": 55
       },
       "weight_modifiers": [],
-      "director_note": "春夜微风里，{char_name}轻飘飘地从月色下晃了过来，衣袖沾着几片樱花瓣。她笑眯眯地拦在玩家身前，兴致盎然地叹了口气说今年的樱花开得真不错，可惜一个人看总觉得少了点吃食气氛，问玩家过几天得不得空上山走一趟，或者干脆现在就陪她吹吹夜风聊两句，应不应约全由玩家自己定。{agenda}{last_memo}",
+      "director_note": "春夜微风里，{char_name}轻飘飘地从月色下晃了过来，衣袖沾着几片樱花瓣。她笑眯眯地拦在玩家身前，兴致盎然地叹了口气说今年的樱花开得真不错，可惜一个人看总觉得少了点吃食气氛，问玩家过几天得不得空去白玉楼走一趟，或者干脆现在就陪她吹吹夜风聊两句，应不应约全由玩家自己定。{agenda}{last_memo}",
       "variants": [],
       "track": "ambient"
     }

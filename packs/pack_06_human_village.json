@@ -19,7 +19,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -34,6 +33,9 @@
       "title": "商演合同危机",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_lyrica_th07"
+      ],
       "when": {
         "ids": [
           "char_lunasa_th07"
@@ -43,19 +45,21 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
-      "director_note": "露娜萨发现莉莉卡又擅自接了离谱的露天演出，正按着太阳穴准备发火，需要帮忙打圆场。若莉莉卡不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_lyrica_th07"
-      ],
+      "director_note": "露娜萨发现莉莉卡又擅自接了离谱的露天演出，正按着太阳穴准备发火，需要帮忙打圆场。若莉莉卡不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "morning",
+              "afternoon"
+            ]
+          },
           "title": "商演合同危机",
-          "director_note": "露娜萨发现同伴又擅自接了离谱的露天演出，正按着太阳穴准备发火，需要帮忙打圆场。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "{char_name}独自站在人里街角盯着手里一纸离谱的露天商演契约，无奈地按着太阳穴直叹气，见玩家走近便随口问一句有没有靠谱点的演出场地门路。把回应留给玩家。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -65,6 +69,9 @@
       "title": "冷场宴会急救员",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_lunasa_th07"
+      ],
       "when": {
         "ids": [
           "char_merlin_th07"
@@ -77,15 +84,17 @@
           "night"
         ]
       },
-      "director_note": "宴会气氛突然尴尬冷场，梅露兰自告奋勇吹号救场，却差点把屋顶掀翻。若露娜萨不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_lunasa_th07"
-      ],
+      "director_note": "宴会气氛突然尴尬冷场，梅露兰自告奋勇吹号救场，却差点把屋顶掀翻。若露娜萨不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，把决定权留给玩家。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "night"
+            ]
+          },
           "title": "冷场宴会急救员",
-          "director_note": "宴会气氛突然尴尬冷场，梅露兰自告奋勇吹号救场，却差点把屋顶掀翻。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "夜色下的聚会气氛突然尴尬冷场，{char_name}乐呵呵地抱起小号自告奋勇吹响极其欢快高亢的独奏救场，震得屋檐落灰，还不忘回头拉玩家一起打拍子。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -95,6 +104,9 @@
       "title": "幻想乡露天音乐节筹备",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_mystia_th08"
+      ],
       "when": {
         "ids": [
           "char_lyrica_th07"
@@ -106,15 +118,17 @@
           "evening"
         ]
       },
-      "director_note": "莉莉卡正眉飞色舞地推销联合演出门票，拉人帮忙搬音箱和发传单。若米斯蒂娅不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_mystia_th08"
-      ],
+      "director_note": "莉莉卡正眉飞色舞地推销联合演出门票，拉人帮忙搬音箱和发传单。若米斯蒂娅不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，把决定权留给玩家。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "evening"
+            ]
+          },
           "title": "幻想乡露天音乐节筹备",
-          "director_note": "莉莉卡正眉飞色舞地推销联合演出门票，拉人帮忙搬音箱和发传单。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "{char_name}抱着一叠自己手写的露天演出传单在街口眉飞色舞地吆喝推销，一看见玩家就眼睛一亮凑上来推销门票，顺便想拉个免费壮丁帮忙搬乐器箱。去留全由玩家决定。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -124,6 +138,10 @@
       "title": "打工人茶话会",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_youmu_th07",
+        "char_reisen_th08"
+      ],
       "when": {
         "ids": [
           "char_youmu_th07"
@@ -135,17 +153,7 @@
           "afternoon"
         ]
       },
-      "director_note": "两位刚跑完腿的苦命部下在茶屋偶遇，端着绿茶开始大倒苦水。若铃仙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_reisen_th08"
-      ],
-      "variants": [
-        {
-          "title": "打工人茶话会",
-          "director_note": "两位刚跑完腿的苦命部下在茶屋偶遇，端着绿茶开始大倒苦水。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "妖梦和铃仙这两位刚跑完腿的苦命部下在茶屋偶遇，端着绿茶开始大倒苦水。仅挑1-2条贴合眼前的细节自然切入，结尾把回应与决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_komachi_th09_c077",
@@ -153,6 +161,9 @@
       "title": "摸鱼死神大抓捕！快藏起来！",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_eiki_th09"
+      ],
       "when": {
         "ids": [
           "char_komachi_th09"
@@ -162,19 +173,21 @@
         ],
         "time_slots": [
           "afternoon",
-          "morning",
-          "noon"
+          "morning"
         ]
       },
-      "director_note": "翘班在茶屋喝茶嗑瓜子的小野塚小町突然看见拎着悔悟之棒满街查岗的四季映姬，一把拉住玩家帮她打掩护（玩家也可选向映姬告密）。若四季映姬不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_eiki_th09"
-      ],
+      "director_note": "翘班在茶屋喝茶嗑瓜子的小野塚小町突然看见拎着悔悟之棒满街查岗的四季映姬，一把拉住玩家帮她打掩护（玩家也可选向映姬告密）。若四季映姬不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "afternoon",
+              "morning"
+            ]
+          },
           "title": "摸鱼死神大抓捕！快藏起来！",
-          "director_note": "翘班在茶屋喝茶嗑瓜子的小野塚小町突然看见拎着悔悟之棒满街查岗的同伴，一把拉住玩家帮她打掩护（玩家也可选向映姬告密）。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "翘班在人里茶屋喝茶嗑瓜子的{char_name}正惬意晃着腿，忽然神色一紧疑心外头是不是上司查岗的脚步声，赶紧一把拽住玩家衣袖压低声音求你帮忙望风。帮不帮全看玩家。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -184,6 +197,10 @@
       "title": "嘘！别告诉永琳的微服私访",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_kaguya_th08",
+        "char_mokou_th06"
+      ],
       "when": {
         "ids": [
           "char_kaguya_th08"
@@ -195,17 +212,7 @@
           "night"
         ]
       },
-      "director_note": "辉夜穿着斗篷在妹红带路下偷偷溜进人里逛庙会，玩家撞见后可选择替她打掩护防着永琳抓包，或带她尝遍村里小吃。若藤原妹红不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_mokou_th06"
-      ],
-      "variants": [
-        {
-          "title": "嘘！别告诉永琳的微服私访",
-          "director_note": "辉夜穿着斗篷在妹红带路下偷偷溜进人里逛庙会，玩家撞见后可选择替她打掩护防着永琳抓包，或带她尝遍村里小吃。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "辉夜穿着斗篷在妹红带路下偷偷溜进人里逛庙会，玩家撞见后可选择替她打掩护防着永琳抓包，或带她尝遍村里小吃。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_akyuu_c079",
@@ -213,6 +220,9 @@
       "title": "畅销作家“阿加莎克里斯Q”的卡文危机",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_kosuzu"
+      ],
       "when": {
         "ids": [
           "char_akyuu"
@@ -225,15 +235,17 @@
           "afternoon"
         ]
       },
-      "director_note": "新连载推理小说快到截稿日，小铃在一旁疯狂催稿，阿求急需玩家提供现实里的离奇见闻当破案灵感。若本居小铃不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_kosuzu"
-      ],
+      "director_note": "新连载推理小说快到截稿日，小铃在一旁疯狂催稿，阿求急需玩家提供现实里的离奇见闻当破案灵感。若本居小铃不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "afternoon"
+            ]
+          },
           "title": "畅销作家“阿加莎克里斯Q”的卡文危机",
-          "director_note": "新连载推理小说快到截稿日，小铃在一旁疯狂催稿，阿求急需玩家提供现实里的离奇见闻当破案灵感。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "新连载推理小说眼看快到截稿日，{char_name}独自趴在铃奈庵书桌前对着半页空白稿纸发愁，看见熟识的玩家进门便仿佛抓到救星般求你分享点奇闻当破案灵感。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -243,6 +255,9 @@
       "title": "稗田邸的高危茶话会",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_marisa_th06"
+      ],
       "when": {
         "ids": [
           "char_akyuu"
@@ -255,15 +270,17 @@
           "afternoon"
         ]
       },
-      "director_note": "阿求又想邀请各路大妖怪来家里做访谈，玩家得帮忙端茶倒水、控制火药味，并在灵梦杀进来清场前赶紧做好笔记。若雾雨魔理沙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_marisa_th06"
-      ],
+      "director_note": "阿求又想邀请各路大妖怪来家里做访谈，玩家得帮忙端茶倒水、控制火药味，并在灵梦杀进来清场前赶紧做好笔记。若雾雨魔理沙不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "afternoon"
+            ]
+          },
           "title": "稗田邸的高危茶话会",
-          "director_note": "阿求又想邀请各路大妖怪来家里做访谈，玩家得帮忙端茶倒水、控制火药味，并在灵梦杀进来清场前赶紧做好笔记。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "{char_name}在稗田邸书房里兴致勃勃地摆开茶具、摊出一张拟邀大妖怪来做访谈的危险名单，见玩家来访便温声请你参谋参谋顺序，或者帮忙把控茶话会场面。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -273,6 +290,10 @@
       "title": "深夜书店的异响",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_marisa_th06",
+        "char_reimu_th06"
+      ],
       "when": {
         "ids": [
           "char_kosuzu"
@@ -285,16 +306,17 @@
           "night"
         ]
       },
-      "director_note": "打烊后的铃奈庵二楼突然传出纸页乱翻的沙沙声，小铃提着油灯瑟瑟发抖，玩家可协助排查是妖魔书暴走还是魔理沙又来“借”书。若雾雨魔理沙、博丽灵梦不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_marisa_th06",
-        "char_reimu_th06"
-      ],
+      "director_note": "打烊后的铃奈庵二楼突然传出纸页乱翻的沙沙声，小铃提着油灯瑟瑟发抖，玩家可协助排查是妖魔书暴走还是魔理沙又来“借”书。若雾雨魔理沙、博丽灵梦不在场则只由{char_name}独自展开，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "night"
+            ]
+          },
           "title": "深夜书店的异响",
-          "director_note": "打烊后的铃奈庵二楼突然传出纸页乱翻的沙沙声，小铃提着油灯瑟瑟发抖，玩家可协助排查是妖魔书暴走还是魔理沙又来“借”书。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "打烊后的铃奈庵二楼突然传出纸页乱翻的沙沙异响，{char_name}独自提着油灯在楼梯口瑟瑟发抖不敢上去，撞见夜行的玩家便赶紧小声求你陪她上去查明是妖魔书异动还是野猫。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -304,6 +326,10 @@
       "title": "红白与绿白的赛钱箱对决",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_sanae_x1",
+        "char_reimu_th06"
+      ],
       "when": {
         "ids": [
           "char_sanae_x1"
@@ -316,17 +342,7 @@
           "evening"
         ]
       },
-      "director_note": "早苗和灵梦为了抢路人的香火钱各出奇招，玩家夹在中间左右为难，决定把零钱投给哪一边。若博丽灵梦不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_reimu_th06"
-      ],
-      "variants": [
-        {
-          "title": "红白与绿白的赛钱箱对决",
-          "director_note": "早苗和灵梦为了抢路人的香火钱各出奇招，玩家夹在中间左右为难，决定把零钱投给哪一边。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "早苗和灵梦为了抢路人的香火钱各出奇招，玩家夹在中间左右为难，决定把零钱投给哪一边。仅挑1-2条贴合眼前的细节自然切入，结尾把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_rumia_th06_c083",
@@ -370,7 +386,7 @@
       "id": "char_flandre_th06_c085",
       "track": "signature",
       "title": "伪装失败的夜市大冒险",
-      "rarity_tier": "common",
+      "rarity_tier": "rare",
       "cadence_tier": "medium",
       "when": {
         "ids": [
@@ -381,9 +397,11 @@
         ],
         "time_slots": [
           "night"
-        ]
+        ],
+        "need_met": true,
+        "min_affection": 40
       },
-      "director_note": "裹着宽大斗篷、七彩水晶翅膀却藏不住露在外面的芙兰正盯着糖人摊发呆，玩家得帮她打掩护别引起路人恐慌。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+      "director_note": "深夜的村落夜市角落里，裹着宽大斗篷、七彩水晶翅膀却藏不住露在外面的芙兰正盯着糖人摊发呆。既然和熟人撞了个正着，她便理直气壮地拉住玩家替她打掩护，免得引起路人恐慌或被姐姐抓包。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_alice_th07_c086",
@@ -419,7 +437,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -499,7 +516,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -596,7 +612,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -637,7 +652,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -659,7 +673,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -701,7 +714,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -742,7 +754,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -763,7 +774,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },

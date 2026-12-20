@@ -6,8 +6,11 @@ const FRONTEND := "res://mods/gensokyo_director/director_ui.gd"
 const DEFAULT_CHARS := "res://mods/gensokyo_director/defaults/gensokyo_director_characters.json"
 const DEFAULT_EVENTS := "res://mods/gensokyo_director/defaults/gensokyo_director_events.json"
 const TEMPLATES := "res://mods/gensokyo_director/defaults/narrative_templates.json"
-const DEFAULT_PACK := "res://../../../dist/gensokyo_director.pck"
+const TASTE_FALLBACK := "res://mods/gensokyo_director/defaults/taste_fallback_db.json"
+const ROOM_OWNERS := "res://mods/gensokyo_director/defaults/room_owners.json"
+const NODE_OVERRIDES := "res://mods/gensokyo_director/defaults/node_overrides.json"
 const CID := "char_aya_th09"
+const EXPECTED_RUNTIME_GD := 13
 
 class ErrorCounter extends Logger:
 	var errors := 0
@@ -28,8 +31,75 @@ func check(ok: bool, label: String) -> void:
 		failures += 1
 		print("FAIL ", label)
 
+func _collect_gd(dir_path: String, out: Array[String]) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	for name: String in dir.get_files():
+		if name.ends_with(".gd"):
+			out.append(dir_path.path_join(name))
+	for sub: String in dir.get_directories():
+		_collect_gd(dir_path.path_join(sub), out)
+
+func _pack_stats(builtin_dir: String, base_ids: Dictionary) -> Dictionary:
+	var dir := DirAccess.open(builtin_dir)
+	if dir == null:
+		return {"exists": false}
+	var files: Array[String] = []
+	for name: String in dir.get_files():
+		if name.ends_with(".json"):
+			files.append(name)
+	files.sort()
+	var seen := base_ids.duplicate()
+	var cards := 0
+	var empty_packs := 0
+	for name in files:
+		var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(builtin_dir.path_join(name)))
+		if not doc is Dictionary or not doc.get("cards") is Array:
+			return {"exists": true, "error": name}
+		var rows: Array = doc.get("cards")
+		if rows.is_empty():
+			empty_packs += 1
+		for card: Variant in rows:
+			cards += 1
+			if card is Dictionary:
+				var cid := str(card.get("id", ""))
+				if not seen.has(cid):
+					seen[cid] = true
+	return {"exists": true, "packs": files.size(), "cards": cards,
+		"empty_packs": empty_packs, "unique": seen.size()}
+
+func _public_leaks(cards: Array, whitelist: Dictionary) -> int:
+	var token_re := RegEx.create_from_string("\\bchar_[a-z0-9_]+")
+	var suffix_re := RegEx.create_from_string("^(char_[a-z0-9_]+)_c\\d{3}$")
+	var leaks := 0
+	for card: Variant in cards:
+		for match_obj: RegExMatch in token_re.search_all(JSON.stringify(card)):
+			var token := match_obj.get_string()
+			if token == "char_name" or whitelist.has(token):
+				continue
+			var suffix := suffix_re.search(token)
+			if suffix != null and whitelist.has(suffix.get_string(1)):
+				continue
+			leaks += 1
+	return leaks
+
+func _json_leaks(doc: Variant, whitelist: Dictionary) -> int:
+	var token_re := RegEx.create_from_string("\\bchar_[a-z0-9_]+")
+	var suffix_re := RegEx.create_from_string("^(char_[a-z0-9_]+)_c\\d{3}$")
+	var leaks := 0
+	for match_obj: RegExMatch in token_re.search_all(JSON.stringify(doc)):
+		var token := match_obj.get_string()
+		if token == "char_name" or whitelist.has(token):
+			continue
+		var suffix := suffix_re.search(token)
+		if suffix != null and whitelist.has(suffix.get_string(1)):
+			continue
+		leaks += 1
+	return leaks
+
 func _parse_args() -> Dictionary:
-	var opts := {"pck": DEFAULT_PACK, "variant": "full"}
+	var opts := {"pck": "", "variant": "personal"}
 	var args := OS.get_cmdline_user_args()
 	var i := 0
 	while i < args.size():
@@ -47,6 +117,33 @@ func _parse_args() -> Dictionary:
 		i += 1
 	return opts
 
+func _repo_root() -> String:
+	# 从隔离工程 res:// 向上寻找含 modmeta/mod.json 的仓库根；找不到返回空串。
+	var dir := ProjectSettings.globalize_path("res://")
+	for _i in range(8):
+		if dir == "":
+			break
+		if FileAccess.file_exists(dir.path_join("modmeta/mod.json")):
+			return dir
+		var parent := dir.get_base_dir()
+		if parent == "" or parent == dir:
+			break
+		dir = parent
+	return ""
+
+func _default_pack_path(variant: String) -> String:
+	# P2：未传 --pck 时按 --variant 与 modmeta/mod.json 版本号拼 dist/gensokyo_director_{variant}_v{ver}.pck。
+	var root := _repo_root()
+	if root == "":
+		return ""
+	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(root.path_join("modmeta/mod.json")))
+	var ver := ""
+	if meta is Dictionary:
+		ver = str(meta.get("version", ""))
+	if ver == "":
+		return ""
+	return root.path_join("dist").path_join("gensokyo_director_%s_v%s.pck" % [variant, ver])
+
 func _smoke_bucket() -> Dictionary:
 	return {"records": [], "visitors": {}, "card_triggers": {}, "consumed_hooks": {},
 		"card_until": {}, "char_until": {}, "recent_cast": [], "remote_until": -1}
@@ -54,9 +151,22 @@ func _smoke_bucket() -> Dictionary:
 func run() -> void:
 	OS.add_logger(diagnostics)
 	var opts := _parse_args()
-	var pack_path: String = opts.pck
 	var variant: String = opts.variant
+	if variant == "full":
+		variant = "personal"
+	var pack_path: String = opts.pck
+	if pack_path == "":
+		pack_path = _default_pack_path(variant)
+		if pack_path == "":
+			printerr("FAIL 未能从 --variant 与 modmeta/mod.json 推导默认成品路径，请显式传 --pck")
+			quit(1)
+			return
+		if not FileAccess.file_exists(pack_path):
+			printerr("FAIL 默认成品 PCK 缺失（拒绝静默挂载旧包）: " + pack_path)
+			quit(1)
+			return
 	var is_lite := variant == "lite"
+	var is_public := variant == "public"
 	var card_id := "aya_interview" if is_lite else "aya_scoop_visit"
 	var version := Engine.get_version_info()
 	check([version.major, version.minor, version.patch] == [4, 7, 2] and version.status == "stable", "官方 Godot 4.7.2")
@@ -65,7 +175,19 @@ func run() -> void:
 		quit(1)
 		return
 	var mounted := ProjectSettings.load_resource_pack(pack_path)
-	check(mounted and ResourceLoader.exists(ENTRY) and ResourceLoader.exists(FRONTEND), "入口与前端均由最终 PCK 提供")
+	check(mounted and ResourceLoader.exists(ENTRY) and ResourceLoader.exists(FRONTEND), "入口与前端均由成品 PCK 提供")
+	var gd_paths: Array[String] = []
+	_collect_gd("res://mods", gd_paths)
+	gd_paths.sort()
+	check(gd_paths.size() == EXPECTED_RUNTIME_GD, "包内 .gd 数量=%d（实际 %d）" % [EXPECTED_RUNTIME_GD, gd_paths.size()])
+	var gd_bad := 0
+	for gd_path in gd_paths:
+		var script: Variant = load(gd_path)
+		if script == null or not script is GDScript or not script.can_instantiate():
+			gd_bad += 1
+			print("FAIL 包内脚本不可实例化: ", gd_path)
+	check(gd_bad == 0, "包内全部 .gd 均可 load 且 can_instantiate=true")
+	print("MOUNT variant=%s load_resource_pack=true gd_total=%d gd_ok=%d" % [variant, gd_paths.size(), gd_paths.size() - gd_bad])
 	if is_lite:
 		check(not FileAccess.file_exists(DEFAULT_CHARS) and not FileAccess.file_exists(DEFAULT_EVENTS), "纯净轻量版不含内置默认双表")
 	else:
@@ -87,6 +209,55 @@ func run() -> void:
 		"res://mods/gensokyo_director/writeback_gate.gd",
 	]:
 		check(load(gd_path) != null, "PCK 内置 v1.5 运行时模块可加载: " + gd_path.get_file())
+	if failures:
+		quit(1)
+		return
+	# 内置卡包：personal / public 必须由包内 BUILTIN_PACKS_DIR 实载；lite 必须没有该目录。
+	var content_probe: GDScript = load("res://mods/gensokyo_director/director_content.gd")
+	var constants: Dictionary = content_probe.get_script_constant_map() if content_probe != null else {}
+	var builtin_dir := str(constants.get("BUILTIN_PACKS_DIR", ""))
+	check(not builtin_dir.is_empty(), "包内 Content.BUILTIN_PACKS_DIR 常量可用")
+	var base_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(DEFAULT_EVENTS)) if FileAccess.file_exists(DEFAULT_EVENTS) else null
+	var base_ids := {}
+	if base_doc is Dictionary and base_doc.get("cards") is Array:
+		for card: Variant in base_doc.get("cards"):
+			if card is Dictionary:
+				base_ids[str(card.get("id", ""))] = true
+	var pack_stats: Dictionary = _pack_stats(builtin_dir, base_ids) if not builtin_dir.is_empty() else {"exists": false}
+	if is_lite:
+		check(not pack_stats.get("exists", false), "分离版无内置 event_packs 目录")
+	else:
+		check(pack_stats.get("exists", false) and not pack_stats.has("error"), "完整/公开版内置 event_packs 目录可读")
+		check(int(pack_stats.get("empty_packs", 1)) == 0, "内置卡包无 0 卡空包")
+		if variant == "personal":
+			check(int(pack_stats.get("packs", 0)) == 21 and int(pack_stats.get("cards", 0)) == 392, "自用完整版内置 21 包 / 392 卡")
+		else:
+			check(int(pack_stats.get("packs", 0)) > 0 and int(pack_stats.get("cards", 0)) > 0, "公开版内置卡包非空")
+		var probe_dir := ProjectSettings.globalize_path("res://runs/%s-packs-%d-%d" % [variant, OS.get_process_id(), Time.get_ticks_usec()])
+		check(DirAccess.make_dir_recursive_absolute(probe_dir) == OK, "空用户卡包目录可建立")
+		var loaded: Dictionary = content_probe.call("load_event_packs", base_doc, probe_dir, builtin_dir)
+		check(not loaded.has("error") and (loaded.get("rejected", []) as Array).is_empty(), "内置卡包 load_event_packs 0 拒载")
+		var loaded_cards: Array = loaded.get("cards", [])
+		check(loaded_cards.size() == int(pack_stats.get("unique", -1)), "内置卡包实载卡数与会话统计一致")
+		if is_public:
+			var chars_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(DEFAULT_CHARS))
+			var whitelist := {}
+			if chars_doc is Dictionary and chars_doc.get("characters") is Dictionary:
+				for cid: Variant in chars_doc.get("characters"):
+					whitelist[str(cid)] = true
+			check(whitelist.size() == 37, "公开版内置 37 原版角色白名单")
+			var leaks := _public_leaks(loaded_cards, whitelist)
+			check(leaks == 0, "公开版实载卡 0 非原版角色引用（实际 %d）" % leaks)
+			print("PUBLIC leaks=%d" % leaks)
+			# P1：public 变体 3 张内置运行时 JSON 必须 0 非原版 char_* 残留。
+			for json_path: String in [TASTE_FALLBACK, ROOM_OWNERS, NODE_OVERRIDES]:
+				if FileAccess.file_exists(json_path):
+					var jdoc: Variant = JSON.parse_string(FileAccess.get_file_as_string(json_path))
+					var jleaks := _json_leaks(jdoc, whitelist)
+					check(jleaks == 0, "公开版内置 JSON 0 非原版角色引用 (%s=%d)" % [json_path.get_file(), jleaks])
+				else:
+					check(false, "公开版缺少内置运行时 JSON: " + json_path)
+		print("BUILTIN variant=%s packs=%d cards=%d loaded=%d empty=%d" % [variant, int(pack_stats.get("packs", 0)), int(pack_stats.get("cards", 0)), loaded_cards.size(), int(pack_stats.get("empty_packs", 0))])
 	if failures:
 		quit(1)
 		return

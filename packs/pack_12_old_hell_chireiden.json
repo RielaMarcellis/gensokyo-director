@@ -10,6 +10,10 @@
       "title": "山女的“手提行李”",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_kisume_th11",
+        "char_yamame_th11"
+      ],
       "when": {
         "ids": [
           "char_kisume_th11"
@@ -20,21 +24,10 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
-      "director_note": "黑谷山女大大咧咧拎着一只木桶路过，桶里传出琪斯美小声的抗议，玩家可以顺路陪她们一起去旧都买东西。若黑谷山女不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_yamame_th11"
-      ],
-      "variants": [
-        {
-          "title": "山女的“手提行李”",
-          "director_note": "同伴大大咧咧拎着一只木桶路过，桶里传出琪斯美小声的抗议，玩家可以顺路陪她们一起去旧都买东西。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "黑谷山女大大咧咧拎着一只木桶路过，桶里传出琪斯美小声的抗议，玩家可以顺路陪她们一起去旧都买东西。仅挑1-2条贴合眼前的细节自然切入，把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_yamame_th11_c168",
@@ -42,6 +35,10 @@
       "title": "地底洞窟加固工程",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_nitori_th09",
+        "char_kisume_th11"
+      ],
       "when": {
         "ids": [
           "char_yamame_th11"
@@ -54,20 +51,21 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
-      "director_note": "山女正带着工头气势修补松动的洞壁，荷取或琪斯美在旁边打下手，玩家可以搭把手搬石头赚一笔跑腿费。若河城荷取、琪斯美不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_nitori_th09",
-        "char_kisume_th11"
-      ],
+      "director_note": "山女正带着工头气势修补松动的洞壁，荷取或琪斯美在旁边打下手，玩家可以搭把手搬石头赚一笔跑腿费。若河城荷取、琪斯美不在场则只由{char_name}独自展开，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "morning",
+              "afternoon"
+            ]
+          },
           "title": "地底洞窟加固工程",
-          "director_note": "山女正带着工头气势修补松动的洞壁，荷取或同伴在旁边打下手，玩家可以搭把手搬石头赚一笔跑腿费。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "{char_name}独自挽起袖子带着工头气势在洞窟壁前修补松动的岩层，挥舞蛛丝拉得绷紧，看见路过的玩家便爽朗招手问要不要搭把手搬几块石头赚点跑腿费。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -77,6 +75,10 @@
       "title": "别拉我，我才不去喝酒！",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_parsee_th11",
+        "char_yuugi_th11"
+      ],
       "when": {
         "ids": [
           "char_parsee_th11"
@@ -90,17 +92,7 @@
           "evening"
         ]
       },
-      "director_note": "星熊勇仪豪爽地拽着死死抱住桥柱不肯撒手的帕露西去喝酒，向路过的玩家喊话“你也一起来凑一桌！”。若星熊勇仪不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_yuugi_th11"
-      ],
-      "variants": [
-        {
-          "title": "别拉我，我才不去喝酒！",
-          "director_note": "同伴豪爽地拽着死死抱住桥柱不肯撒手的帕露西去喝酒，向路过的玩家喊话“你也一起来凑一桌！”。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "星熊勇仪豪爽地拽着死死抱住桥柱不肯撒手的帕露西去喝酒，向路过的玩家喊话“你也一起来凑一桌！”。仅挑1-2条贴合眼前的细节自然切入，把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_satori_th11_c170",
@@ -133,6 +125,10 @@
       "title": "地底侦探的案情复盘",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_marisa_th06",
+        "char_reimu_th06"
+      ],
       "when": {
         "ids": [
           "char_satori_th11"
@@ -145,16 +141,17 @@
           "night"
         ]
       },
-      "director_note": "觉把地上的怪事线索摊满书桌，靠读心审问来客顺便记录成小说素材，触发推理小分支。若雾雨魔理沙、博丽灵梦不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_marisa_th06",
-        "char_reimu_th06"
-      ],
+      "director_note": "觉把地上的怪事线索摊满书桌，靠读心审问来客顺便记录成小说素材，触发推理小分支。若雾雨魔理沙、博丽灵梦不在场则只由{char_name}独自展开，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "night"
+            ]
+          },
           "title": "地底侦探的案情复盘",
-          "director_note": "觉把地上的怪事线索摊满书桌，靠读心审问来客顺便记录成小说素材，触发推理小分支。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "夜色中的地灵殿书房，{char_name}独自把地上流传的奇闻线索摊满长桌仔细梳理，见玩家来访便平静抬眼，顺势借你的想法与近况当起推理小说的新素材。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -164,6 +161,9 @@
       "title": "闺蜜防爆应急预案",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_utsuho_th11"
+      ],
       "when": {
         "ids": [
           "char_rin_th11"
@@ -175,15 +175,17 @@
           "afternoon"
         ]
       },
-      "director_note": "阿燐发现阿空炉温又飙高了，紧急拉住路过的玩家一起想办法把阿空从反应堆边哄开。若灵乌路空不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_utsuho_th11"
-      ],
+      "director_note": "阿燐发现阿空炉温又飙高了，紧急拉住路过的玩家一起想办法把阿空从反应堆边哄开。若灵乌路空不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "afternoon"
+            ]
+          },
           "title": "闺蜜防爆应急预案",
-          "director_note": "阿燐发现阿空炉温又飙高了，紧急拉住路过的玩家一起想办法把阿空从反应堆边哄开。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "{char_name}在灼热地狱遗址边一边嗅着空气里隐约升高的热浪、一边警惕地盘算防爆预案，生怕自家那位鸟脑袋闺蜜等会回来又把炉温调过头，见着玩家便顺势拉住你帮忙出出主意。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -193,6 +195,11 @@
       "title": "太阳火候的烤红薯实验",
       "rarity_tier": "landmark",
       "cadence_tier": "once",
+      "max_triggers": 1,
+      "optional_co_present": [
+        "char_sanae_x1",
+        "char_rin_th11"
+      ],
       "when": {
         "ids": [
           "char_utsuho_th11"
@@ -205,17 +212,17 @@
           "evening"
         ]
       },
-      "director_note": "阿空兴冲冲想用微调后的核聚变烤红薯请大家吃，结果炉温越调越高，众人手忙脚乱抢救食材。若东风谷早苗、火焰猫燐不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "max_triggers": 1,
-      "optional_co_present": [
-        "char_sanae_x1",
-        "char_rin_th11"
-      ],
+      "director_note": "阿空兴冲冲想用微调后的核聚变烤红薯请大家吃，结果炉温越调越高，众人手忙脚乱抢救食材。若东风谷早苗、火焰猫燐不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "evening"
+            ]
+          },
           "title": "太阳火候的烤红薯实验",
-          "director_note": "阿空兴冲冲想用微调后的核聚变烤红薯请大家吃，结果炉温越调越高，众人手忙脚乱抢救食材。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "{char_name}兴冲冲抱来一筐生红薯架在核聚变炉口旁准备大显身手，结果一不小心把“小火”越调越旺、眼看红薯都要化作焦炭，急得她高举第三足向玩家求救一起抢救食材。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -297,7 +304,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -341,7 +347,7 @@
           "evening"
         ]
       },
-      "director_note": "玩家过桥时撞见倚在栏杆边的帕露西，不管玩家回答“今天过得不错”还是“今天挺倒霉”，她都能精准找到角度开始“帕露帕露”碎碎念，但只要顺着她夸一句“你守的这座桥真气派”，她就会立刻耳根发红放行。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+      "director_note": "玩家过桥时撞见倚在栏杆边的帕露西，不管玩家说“今天过得不错”还是“今天挺倒霉”，她都能精准挑出刺来“帕露帕露”碎碎念；就算顺着她夸这座桥气派，她也会冷哼一声嫉妒玩家“连奉承话都能说得这么顺溜”，最后才别扭地摆手放行。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_parsee_th11_c180",
@@ -483,7 +489,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },

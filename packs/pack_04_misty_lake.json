@@ -10,6 +10,9 @@
       "title": "雾之湖的救急小保姆",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_cirno_th06"
+      ],
       "when": {
         "ids": [
           "char_daiyousei_th06"
@@ -21,15 +24,17 @@
           "afternoon"
         ]
       },
-      "director_note": "琪露诺刚去挑衅路过的大妖怪被打得满头包，大妖精急得团团转，向路过的玩家求助冰袋和创可贴。若琪露诺不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_cirno_th06"
-      ],
+      "director_note": "琪露诺刚去挑衅路过的大妖怪被打得满头包，大妖精急得团团转，向路过的玩家求助冰袋和创可贴。若琪露诺不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "afternoon"
+            ]
+          },
           "title": "雾之湖的救急小保姆",
-          "director_note": "同伴刚去挑衅路过的大妖怪被打得满头包，大妖精急得团团转，向路过的玩家求助冰袋和创可贴。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "{char_name}抱着几块干净布条和草药在雾之湖畔急得团团转——说是要赶紧备好以防哪只莽撞的小妖精又去挑衅大妖怪被打成满头包，腼腆地向路过的玩家打听有没有带伤药。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -39,6 +44,9 @@
       "title": "琪露诺的完美算术教室",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_daiyousei_th06"
+      ],
       "when": {
         "ids": [
           "char_cirno_th06"
@@ -50,15 +58,17 @@
           "afternoon"
         ]
       },
-      "director_note": "琪露诺搬来一块歪歪扭扭的小黑板，指着“1+1=9”强迫路过的玩家回答，答对（按她的逻辑）能拿一根冻得硬邦邦的冰棍。若大妖精不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_daiyousei_th06"
-      ],
+      "director_note": "琪露诺搬来一块歪歪扭扭的小黑板，指着“1+1=9”强迫路过的玩家回答，答对（按她的逻辑）能拿一根冻得硬邦邦的冰棍。若大妖精不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "afternoon"
+            ]
+          },
           "title": "琪露诺的完美算术教室",
-          "director_note": "琪露诺搬来一块歪歪扭扭的小黑板，指着“1+1=9”强迫路过的玩家回答，答对（按她的逻辑）能拿一根冻得硬邦邦的冰棍。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "{char_name}兴冲冲搬来一块歪歪扭扭的小黑板立在湖边，用粉笔写上大大的“1+1=9”，双手叉腰拦住路过的玩家非要你当场作答，答顺了她的心意才肯分一根冻冰棍。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -68,6 +78,9 @@
       "title": "冰面带娃日常",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_cirno_th06"
+      ],
       "when": {
         "ids": [
           "char_letty_th07"
@@ -82,15 +95,17 @@
           "寒冬"
         ]
       },
-      "director_note": "蕾蒂在湖边看着琪露诺冻青蛙翻车，顺手把冻僵的笨蛋拎回岸边训话。若琪露诺不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_cirno_th06"
-      ],
+      "director_note": "蕾蒂在湖边看着琪露诺冻青蛙翻车，顺手把冻僵的笨蛋拎回岸边训话。若琪露诺不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}",
       "variants": [
         {
+          "when": {
+            "time_slots": [
+              "afternoon"
+            ]
+          },
           "title": "冰面带娃日常",
-          "director_note": "蕾蒂在湖边看着同伴冻青蛙翻车，顺手把冻僵的笨蛋拎回岸边训话。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
+          "director_note": "寒冬午后，{char_name}站在结冰的雾之湖畔看着岸边一排不知是谁胡乱冻成冰坨的倒霉青蛙，无奈地摇摇头叹着气顺手替它们化去几分寒气。仅挑1-2条细节切入，把接话权留给玩家。{agenda}{last_memo}",
+          "soft_move": false
         }
       ]
     },
@@ -100,6 +115,10 @@
       "title": "冬春交界追逐战",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_lily_th07",
+        "char_letty_th07"
+      ],
       "when": {
         "ids": [
           "char_lily_th07"
@@ -114,17 +133,7 @@
           "早春"
         ]
       },
-      "director_note": "莉莉白带着暖风追着想多留几天冬天的蕾蒂满湖跑，玩家可选择帮哪一边拉偏架。若蕾蒂不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_letty_th07"
-      ],
-      "variants": [
-        {
-          "title": "冬春交界追逐战",
-          "director_note": "莉莉白带着暖风追着想多留几天冬天的同伴满湖跑，玩家可选择帮哪一边拉偏架。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "莉莉白带着暖风追着想多留几天冬天的蕾蒂满湖跑，玩家可选择帮哪一边拉偏架。仅挑1-2条贴合眼前的细节自然切入，结尾把回应与决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_lunasa_th07_c046",
@@ -132,6 +141,11 @@
       "title": "骚灵三姐妹的排练与甩锅大作战",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_lunasa_th07",
+        "char_merlin_th07",
+        "char_lyrica_th07"
+      ],
       "when": {
         "ids": [
           "char_lunasa_th07"
@@ -144,18 +158,7 @@
           "afternoon"
         ]
       },
-      "director_note": "三姐妹为祭典排练试音，露娜萨拼命压节奏，梅露兰即兴吹号把器材震乱，莉莉卡则趁乱试图忽悠姐姐和玩家替她收拾烂摊子。若梅露兰、莉莉卡不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_merlin_th07",
-        "char_lyrica_th07"
-      ],
-      "variants": [
-        {
-          "title": "骚灵三姐妹的排练与甩锅大作战",
-          "director_note": "三姐妹为祭典排练试音，露娜萨拼命压节奏，同伴即兴吹号把器材震乱，同伴则趁乱试图忽悠姐姐和玩家替她收拾烂摊子。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "骚灵三姐妹为祭典排练试音，露娜萨拼命压节奏，梅露兰即兴吹号把器材震乱，莉莉卡则趁乱试图忽悠姐姐和玩家替她收拾烂摊子。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_suwako_th10_c047",
@@ -163,6 +166,10 @@
       "title": "雾之湖的青蛙保卫战",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_suwako_th10",
+        "char_cirno_th06"
+      ],
       "when": {
         "ids": [
           "char_suwako_th10"
@@ -172,21 +179,10 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
-      "director_note": "诹访子当场抓包正在兴冲冲冻青蛙的琪露诺，玩家选择帮忙把青蛙解冻放生，还是在旁边看这场“神明与笨蛋”的追逐战。若琪露诺不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_cirno_th06"
-      ],
-      "variants": [
-        {
-          "title": "雾之湖的青蛙保卫战",
-          "director_note": "诹访子当场抓包正在兴冲冲冻青蛙的同伴，玩家选择帮忙把青蛙解冻放生，还是在旁边看这场“神明与笨蛋”的追逐战。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "诹访子当场抓包正在兴冲冲冻青蛙的琪露诺，玩家选择帮忙把青蛙解冻放生，还是在旁边看这场“神明与笨蛋”的追逐战。仅挑1-2条贴合眼前的细节自然切入，把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_rumia_th06_c048",
@@ -242,7 +238,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },
@@ -263,7 +258,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ],
         "seasons": [
@@ -346,10 +340,11 @@
           "bamboo_forest_of_the_lost"
         ],
         "time_slots": [
-          "afternoon"
+          "evening",
+          "night"
         ]
       },
-      "director_note": "影狼正摆开点心筹备草根妖怪网络的小型茶会，热情邀请看起来“不像是大妖怪”的玩家入座聊聊幻想乡八卦。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+      "director_note": "夜色渐浓时，影狼拉紧披风在林间空地悄悄摆开点心，筹备草根妖怪网络的小型聚会。撞见路过的玩家后，她先是微露戒备，确认对方并无恶意且不是大妖怪，才略带腼腆地轻声邀请玩家一同坐下歇脚。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_koishi_th11_c056",
@@ -367,7 +362,6 @@
         ],
         "time_slots": [
           "morning",
-          "noon",
           "afternoon"
         ]
       },

@@ -10,6 +10,11 @@
       "title": "贤者们的存在感暗战",
       "rarity_tier": "landmark",
       "cadence_tier": "long",
+      "max_triggers": 2,
+      "arrival_chars": [
+        "char_th16_okina",
+        "char_yukari_th07"
+      ],
       "when": {
         "ids": [
           "char_th16_okina"
@@ -22,19 +27,7 @@
           "night"
         ]
       },
-      "director_note": "隐岐奈和紫隔着门与隙间互相阴阳怪气，玩家被迫充当“谁更有威严”的裁判。若茨木华扇、八云紫不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "max_triggers": 2,
-      "optional_co_present": [
-        "char_kasen",
-        "char_yukari_th07"
-      ],
-      "variants": [
-        {
-          "title": "贤者们的存在感暗战",
-          "director_note": "隐岐奈和紫隔着门与隙间互相阴阳怪气，玩家被迫充当“谁更有威严”的裁判。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "隐岐奈和紫隔着门与隙间互相阴阳怪气，玩家被迫充当“谁更有威严”的裁判。仅挑1-2条贴合眼前的细节自然切入，结尾把回应与决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_th16_satono_c188",
@@ -42,6 +35,10 @@
       "title": "后户之国的杂务摸鱼时间",
       "rarity_tier": "uncommon",
       "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_th16_satono",
+        "char_th16_mai"
+      ],
       "when": {
         "ids": [
           "char_th16_satono"
@@ -53,18 +50,7 @@
           "night"
         ]
       },
-      "director_note": "里乃趁隐岐奈闭目养神时小声和舞吐槽今天挑中的候选人有多不靠谱，结果背后之门“吱呀”一响，隐岐奈的声音冷不丁传来。若摩多罗隐岐奈、丁礼田舞不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-      "optional_co_present": [
-        "char_th16_okina",
-        "char_th16_mai"
-      ],
-      "variants": [
-        {
-          "title": "后户之国的杂务摸鱼时间",
-          "director_note": "里乃趁隐岐奈闭目养神时小声和舞吐槽今天挑中的候选人有多不靠谱，结果背后之门“吱呀”一响，隐岐奈的声音冷不丁传来。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-          "soft_move": "solo_fallback"
-        }
-      ]
+      "director_note": "里乃趁隐岐奈不注意时小声和舞吐槽今天挑中的候选人有多不靠谱，结果背后之门突然“吱呀”一响让两人瞬间僵住。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}"
     },
     {
       "id": "char_yukari_th07_c189",
