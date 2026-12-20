@@ -9,7 +9,6 @@
 <p><b>以前是你在逛幻想乡；装上它，幻想乡开始主动来找你。</b></p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.5.0-b03a2e?style=for-the-badge" alt="Version v1.5.0" />
   <img src="https://img.shields.io/badge/Game-幻想乡沙盒_V1.2.4+-3f51b5?style=for-the-badge" alt="幻想乡沙盒 V1.2.4+" />
   <img src="https://img.shields.io/badge/Framework-东方幻想绘卷_v2.0+-8e44ad?style=for-the-badge" alt="东方幻想绘卷框架 v2.0+" />
   <img src="https://img.shields.io/badge/Godot-4.7.2-478cbf?style=for-the-badge&logo=godotengine&logoColor=white" alt="Godot 4.7.2" />
@@ -29,8 +28,7 @@
   <a href="#-不是无脑随机借鉴经典大作的-ai-导演机制">🎬 导演机制</a> &nbsp;·&nbsp;
   <a href="#-核心体验">💫 核心体验</a> &nbsp;·&nbsp;
   <a href="#-跨-mod-联动可选不装也能正常玩">🔗 跨 MOD 联动</a> &nbsp;·&nbsp;
-  <a href="#-diy-扩展接入第三方角色-mod--自写事件卡">🛠️ DIY 扩展</a> &nbsp;·&nbsp;
-  <a href="#-后续计划v13-规划中">🗺️ 后续计划</a>
+  <a href="#-diy-扩展接入第三方角色-mod--自写事件卡">🛠️ DIY 扩展</a>
 </p>
 
 </div>
@@ -69,14 +67,14 @@ flowchart LR
 ## 🚀 安装与上手
 
 ### 1. 公开完整版（推荐，工坊一键安装即满血）
-1. 直接在 [东方幻想绘卷 · 幻想工坊](https://mod.thsandboxworkshop.top/) 一键安装，或从 GitHub Releases 下载 **`gensokyo_director_public_v1.5.0.pck`**（无需解压）放进游戏目录的 `mods/` 文件夹（如装过旧版请先删除）。
+1. 直接在 [东方幻想绘卷 · 幻想工坊](https://mod.thsandboxworkshop.top/) 一键安装，或从 GitHub Releases 下载 **`gensokyo_director.pck`**（无需解压）放进游戏目录的 `mods/` 文件夹（如装过旧版请先删除）。
 2. 启动游戏，按 `F12` 确认 `GensokyoDirector` 已开启，右侧栏会自动出现可折叠的控制卡片。
-3. **开箱即含原版 37 角色社交网 + 19 个原版主题卡包（209 张事件卡）**：首次启动自动释放基础可编辑配置至 `user://mods/`，**已有自定义配置绝不会被覆盖**；默认兼容第三方新地图 MOD，无需额外配置白名单。
+3. **开箱即含原版角色社交网与内置事件卡包**：首次启动自动释放基础可编辑配置至 `user://mods/`，**已有自定义配置绝不会被覆盖**；默认兼容第三方新地图 MOD，无需额外配置白名单。
 
 ### 2. 分离轻量版（DIY 玩家可选）
 
 > [!TIP]
-> 如果你打算完全从零自建或外置管理卡池，Releases 另提供纯引擎分离版 **`gensokyo_director_lite_v1.5.0.pck`**（与完整版二选一安装，勿同时放进 `mods/`）。
+> 如果你打算完全从零自建或外置管理卡池，Releases 另提供纯引擎分离版 **`gensokyo_director_lite.pck`**（与完整版二选一安装，勿同时放进 `mods/`）。
 
 - 如需随时重置或单独查阅原版 37 角色双表，可从 Releases 下载独立模板 **`public_vanilla_pack.zip`**，将解压出的 `gensokyo_director_characters.json` 和 `gensokyo_director_events.json` 放进 `user://mods/`，**不用重启、不用重新打包**，下一回合自动生效。
 
@@ -238,48 +236,12 @@ flowchart LR
 
 ---
 
-## ⚙️ 进阶配置与运行期文件
+## 📜 开源说明
 
-以下两个低频选项没有放进右侧面板，可在 `user://mods/gensokyo_director_config.json` 的 `"options"` 里手动修改，保存后下一回合生效：
-
-- **`arrival_draw`（默认 `true`）**：换地图落脚当回合是否允许直接开始刷新；设为 `false` 则换图当回合必跳过。
-- **`allow_intimacy_visitor`（默认 `false`）**：关闭时亲密回合完全不介入；开启后仅允许本体认证的恋人/配偶（`lover_id` / `lover_ids` / `spouse_id` / `spouse_ids`）在门外产生敲门、轻唤等可忽略动静，不会推门闯入，也不对其他角色生效。
-
-<details>
-<summary><b>📂 点此展开：user://mods/ 目录下的运行期文件清单</b></summary>
-
-| 文件名 / 目录 | 用途说明 |
-| :--- | :--- |
-| `gensokyo_director_events.json` | 主事件卡库与抽签参数 |
-| `gensokyo_director_packs/*.json` | 多文件独立扩展卡包目录 |
-| `gensokyo_director_characters.json` | 角色标签、挚友圈与日常手头事 |
-| `gensokyo_director_config.json` | 面板开关、频率与进阶选项 |
-| `gensokyo_director_state.json` | 独立冷却与来访记录（不修改原版存档） |
-| `gensokyo_director_debug.log` | 本地排查日志（自动限体积轮转，不记录对话正文） |
-
-</details>
+- **免费开源声明**：本 MOD **永久免费开源**，唯一官方发布源为本 GitHub 仓库的 Releases 页面，严禁任何形式的付费倒卖或二次打包收费。
+- **第三方归属声明**：本 MOD 为第三方独立开源扩展，不包含任何游戏本体或框架文件；《幻想乡沙盒》与《东方幻想绘卷框架》相关名称及权利归其各自原作者所有。
 
 ---
-
-## 🗺️ 后续计划（v1.3 规划中）
-
-- [ ] **按角色实力与常驻地限制可到达地点**：直接读取角色卡自带实力档位与老家设置，避免普通人类等低战力角色无故随机出现在永远亭、地灵殿、后户之国等高危或封闭秘境（保留老家与专属事件豁免）。
-- [ ] **普通人深夜出行限制**：避免非战斗型普通人在凌晨深夜随机满地图乱跑。
-- [ ] **游戏内设置弹窗**：在右侧栏增加一个小设置入口，把进阶选项、门禁开关、单卡启停和当前角色 `char_id` 查询收进去，不用再手改配置文件。
-- [ ] **一键导卡与可视化配置工具**：帮普通玩家一键装卡包，也方便创作者填空生成事件卡和角色配置并实时检查格式。
-
----
-
-## 📜 文件校验与开源说明
-
-| 发布包 | 说明 | SHA256 |
-| :--- | :--- | :--- |
-| **`gensokyo_director.pck`** | 完整一键版（Godot 4.7.2，内置 37 角色 + 22 卡自动释放，工坊主推） | `fdab71074de4f469fbdd1185aea4a562342ea17cdccd0d7cc777847fa6e51e38` |
-| **`gensokyo_director_lite.pck`** | 纯净轻量版（Godot 4.7.2，仅内置 4 张保底日常卡，不自动释放） | `80604674d271b6d76e3f77d8e88893326ada4ecf0317f02f7b26fddff30bce61` |
-
-> [!CAUTION]
-> - **免费开源声明**：本 MOD **永久免费开源**，唯一官方发布源为本 GitHub 仓库的 Releases 页面，严禁任何形式的付费倒卖或二次打包收费。
-> - **第三方归属声明**：本 MOD 为第三方独立开源扩展，不包含任何游戏本体或框架文件；《幻想乡沙盒》与《东方幻想绘卷框架》相关名称及权利归其各自原作者所有。
 
 <div align="center">
 
