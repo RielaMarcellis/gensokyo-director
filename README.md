@@ -9,7 +9,6 @@
 <p><b>以前是你在逛幻想乡；装上它，幻想乡开始主动来找你。</b></p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.4.0-b03a2e?style=for-the-badge" alt="Version v1.4.0" />
   <img src="https://img.shields.io/badge/Game-幻想乡沙盒_V1.2.4+-3f51b5?style=for-the-badge" alt="幻想乡沙盒 V1.2.4+" />
   <img src="https://img.shields.io/badge/Framework-东方幻想绘卷_v2.0+-8e44ad?style=for-the-badge" alt="东方幻想绘卷框架 v2.0+" />
   <img src="https://img.shields.io/badge/Godot-4.7.2-478cbf?style=for-the-badge&logo=godotengine&logoColor=white" alt="Godot 4.7.2" />
@@ -27,12 +26,9 @@
   <a href="#-这个-mod-解决什么问题">✨ 核心简介</a> &nbsp;·&nbsp;
   <a href="#-安装与上手">🚀 安装上手</a> &nbsp;·&nbsp;
   <a href="#-不是无脑随机借鉴经典大作的-ai-导演机制">🎬 导演机制</a> &nbsp;·&nbsp;
-  <a href="#-v13-新特性空间一致性与在场通道重构">🌍 v1.3 新特性</a> &nbsp;·&nbsp;
-  <a href="#-v14-新特性三层事件漏斗单池空签与-15-个内置卡包">🌌 v1.4 新特性</a> &nbsp;·&nbsp;
   <a href="#-核心体验">💫 核心体验</a> &nbsp;·&nbsp;
   <a href="#-跨-mod-联动可选不装也能正常玩">🔗 跨 MOD 联动</a> &nbsp;·&nbsp;
   <a href="#-diy-扩展接入第三方角色-mod--自写事件卡">🛠️ DIY 扩展</a> &nbsp;·&nbsp;
-  <a href="#-后续计划v13-规划中">🗺️ 后续计划</a>
 </p>
 
 </div>
@@ -73,14 +69,14 @@ flowchart LR
 ### 1. 完整一键版（推荐，工坊一键安装即满血）
 1. 直接在 [东方幻想绘卷 · 幻想工坊](https://mod.thsandboxworkshop.top/) 一键安装，或从 GitHub Releases 下载 **`gensokyo_director.pck`**（无需解压）放进游戏目录的 `mods/` 文件夹（如装过旧版测试包请先删除）。
 2. 启动游戏，按 `F12` 确认 `GensokyoDirector` 已开启，右侧栏会自动出现可折叠的控制卡片。
-3. **开箱即含原版 37 角色社交网 + v1.4 的 14 个内置卡包（168 张事件卡）+ 4 张保底基础卡**：首次启动会自动释放可编辑的角色表与内置卡包到存档目录的 `user://mods/`（Windows 一般在 `%APPDATA%\Godot\app_userdata\<游戏名>\mods\`）；**如果你之前已有自定义配置，绝不会被覆盖**。
+3. **开箱即含原版角色社交网与内置事件卡包**：首次启动会自动释放可编辑的角色表与内置卡包到存档目录的 `user://mods/`（Windows 一般在 `%APPDATA%\Godot\app_userdata\<游戏名>\mods\`）；**如果你之前已有自定义配置，绝不会被覆盖**。
 
 ### 2. 纯净轻量版与独立模板（DIY 玩家可选）
 
 > [!TIP]
 > 如果你打算完全从零自建卡池、不想自动释放原版 37 角色配置，Releases 另提供仅内置 4 张保底日常卡的 **`gensokyo_director_lite.pck`**（与完整版二选一安装，勿同时放进 `mods/`）。
 
-- 如需随时重置或单独查阅原版 37 角色 + 22 张基础事件卡，可从 Releases 下载独立模板 **`public_vanilla_pack.zip`**（v1.4 的 14 个卡包已内置完整版，此模板用于重置/查阅基础表），将解压出的 `gensokyo_director_characters.json` 和 `gensokyo_director_events.json` 放进 `user://mods/`，**不用重启、不用重新打包**，下一回合自动生效。
+- 如需随时重置或单独查阅原版 37 角色 + 22 张基础事件卡，可从 Releases 下载独立模板 **`public_vanilla_pack.zip`**（此模板用于重置/查阅基础表），将解压出的 `gensokyo_director_characters.json` 和 `gensokyo_director_events.json` 放进 `user://mods/`，**不用重启、不用重新打包**，下一回合自动生效。
 
 ### 3. 右侧面板与频率档位
 
@@ -93,46 +89,6 @@ flowchart LR
 | **`低`** | 每 **8** 个空闲回合后开始刷新 | 最多 **1 次 / 日** | 偏爱安静独处、偶尔串门的慢节奏长篇档 |
 | **`中`（默认）** | 每 **5** 个空闲回合后开始刷新 | 最多 **2 次 / 日** | 日常与社交最均衡的推荐档位 |
 | **`高`** | 每 **3** 个空闲回合后开始刷新 | 最多 **3 次 / 日** | 喜欢热闹、希望熟人常来走动的存档 |
-
----
-
-## 🌍 v1.3 新特性：空间一致性与在场通道重构
-
-> 解决“普通人类半夜被瞬移进永远亭”“博丽巫女顺路路过避世妖怪”等空间一致性破防问题；既有底层权重公式与节奏参数保持不变。
-
-- **先定人，再配卡**：每位候选角色先经过一次 `presence_of` 在场通道分流，按“物理铁律 → 本地身份 → 熟人邀请 → 外地访客”单行道依次判定，互斥归入 `local` / `invited` / `traveler` 三态；生病、战斗、别处行程中或正在客房/私室歇息的角色会被物理铁律直接排除，任何事件卡与关系都无法穿透。
-- **地点档案单一真源**：48 个已验证地点节点的开放/闭塞属性、实力门槛、同城生活圈与私宅屋主统一收口到 `nodes` 配置；未登记的第三方地图节点默认按 `open`、`max_tier: 5` 处理，避免误杀。
-- **闭塞地点分流与原著白名单**：偏僻秘境只允许本地人自然偶遇；`purposeful` 专程来访在闭塞节点受本地加权与熟人/外地访客分桶占比封顶约束；华扇宫、地灵殿、红魔馆内部启用原著访客白名单，仅放行本地、熟人与白名单访客。
-- **私室与熟人圈收口**：`owner_circle` 仅认房主本人双向 `close_to`，不再把同 `bind_node` 居民或单向熟人算作私室主人圈；同行者与路人立绘不会授予 `invited`。
-- **`exempt_nodes` 定点豁免**：角色档案可为特定角色声明常去地点（如 `char_yukari_th07` 的 `hakugyokurou`），在这些地点视同 `local` 豁免“宅居”等惩罚标签。
-- **事件卡三态 `encounter` 与异地隐藏 `{agenda}`**：事件卡支持 `casual` / `purposeful` / `special` 三态与 `when.outdoor_only` 室内外门控；非本地在场时按配置隐藏角色手头事 `{agenda}`，避免 AI 硬编“顺路路过”的老家日常；旧 `appointment` 字段仍可读取以兼容旧自定义卡包。
-- **浸入感总开关**：`immersion.enabled` 可关闭整套在场分流、夜间门禁与偶遇门控（只保留物理铁律）；`pending_power_tier`、`curfew_min_tier`、`nocturnal_tag`、闭塞倍率/封顶、`hide_nonlocal_agenda`、歇息关键词等均可在配置中调整。
-
----
-
----
-
-## 🌌 v1.4 新特性：三层事件漏斗、单池空签与 14 个内置卡包
-
-> v1.4 在 v1.3 的空间一致性之上重做了事件抽取的底层：先判层、再抽签、最后结算；专属事件不再被日常卡稀释，空签也不会无限连。
-
-- **三层优先级漏斗**：`reactive`（瞬时钩子）→ `signature`（角色专属）→ `ambient`（日常填充），每层独立配额与冷却；反应/专属卡优先，日常卡只在余量里补位。
-- **CK3 单池空签槽与永久账本**：以 `nothing_weight` / `rest_mult` / `pity_div` 单一真源替代旧两段式门禁；连续空签递减 `pity_div`，把专属事件保底抬回来；`card_triggers` / `consumed_hooks` 永久账本与回放裁剪隔离，终身限次与读档回退不再冲突。
-- **事件/状态解耦与全局时间坐标**：`reactive` 层只消费瞬时钩子（原生 `memory_hooks` + 外部信箱）；记忆与钩子按全局 `total_mins = day×1440 + mins` 记账，跨房 `hist_len` 不再误杀。
-- **14 个内置内容卡包（168 张卡）**：按地点/场景拆分的 14 个事件包直接内置在完整版 pck；安装即含 37 角色社交网 + 168 张 v1.4 事件卡 + 4 张保底基础卡。外部卡包仍可热加载。
-- **可观测性与单一真源**：`debug.log` 补齐 `track` / `location` / `hook_id` / `nothing_w` / `miss_streak` / `reactive_cap`；调参与叙事模板外置，Option B 去硬编码。
-- **v1.3 全部保留**：空间一致性、闭塞地点分流、原著白名单、私室熟人圈、`encounter` 三态、异地隐藏 `{agenda}`、浸入感总开关继续生效。
-
-> 已知问题（已转 v1.5）：PT-005、PT-201、PT-103~105、PT-202；不影响安装与主要玩法，详见 `PLAYTEST_ISSUES.md` / `v1.5_BACKLOG.md`。
-
----
-
-## ⬆️ 从 v1.2.x 升级与兼容说明
-
-- **存档兼容**：本 MOD 不修改《幻想乡沙盒》原版存档；独立账本 `user://mods/gensokyo_director_state.json` 仍沿用 `version: 1` 结构，v1.2.x 的冷却、来访与流言/口味记录可直接沿用，读档回退仍会自动回滚。
-- **旧配置兼容**：`gensokyo_director_config.json` 中若仍保留旧版 `remote.regions`，读取时会按低优先级并入对应地点的 `cluster`（若 `nodes` 中已显式配置 `cluster` 则以显式值为准），不会报错；缺失的新 `nodes` / `immersion` 键会逐键回退默认值。
-- **旧双表如何处理**：完整一键版只在 `user://mods/` 下**尚无对应文件**时自动释放内置默认双表，**不会覆盖**你已有的 `gensokyo_director_events.json` / `gensokyo_director_characters.json`。旧版 v1.2.x 双表仍可正常加载：缺少 `encounter` 的旧卡按默认 `purposeful` 处理、缺少 `when.outdoor_only` 按 `false` 处理、旧 `appointment` 字段继续兼容；角色缺少 `power_tier` 时回退读取游戏本体角色卡的原生实力档位（再缺省按 `pending_power_tier: 5`），缺少 `exempt_nodes` 视为空数组。若想获得 v1.3 的完整卡面标注（`casual` / `special`、`outdoor_only`、场外卡地点限制、文案微调）与 `char_yukari_th07` 的 `exempt_nodes`，请先备份旧双表，再删除旧文件让完整版重新释放，或用新版 `public_vanilla_pack.zip` 覆盖；`gensokyo_director_packs/` 里的自定义卡包可继续保留。
-- **旧双表自动迁移/提示机制**：待确认（当前代码仅保留旧文件、不自动改写；是否在后续版本提供自动迁移或游戏内提示待定）。
 
 ---
 
@@ -213,7 +169,7 @@ flowchart LR
 }
 ```
 
-支持以下字段（最后两项为 v1.3 可选新增）：
+支持以下字段：
 - `enabled`（bool）：是否允许被抽中，设为 `false` 可彻底屏蔽该角色来访。
 - `gender`：`"female"` 或 `"male"`。
 - `tags`（字符串数组）：性格标签，用于匹配事件卡条件和权重。常用标签：`爱热闹`、`爱搞事`、`嗜酒`、`吃货`、`猎奇`、`乐于助人`、`文艺雅趣`、`手工匠人`、`音乐演艺`、`爱试药`、`正事`、`宅居`、`地底`、`孩童心智`、`禁足`（带 `禁足` 标签的角色默认不触发通用外出卡）。
@@ -264,15 +220,15 @@ flowchart LR
   - `director_note`：给 AI 的导演提示，支持占位符 `{char_name}`、`{agenda}`、`{last_memo}`、`{pending_promise}`、`{arrival_reason}`。
 - **常用可选字段**（不填则继承 `defaults`）：
   - `type`：`"visitor_arrival"`（角色来访）或 `"offstage"`（场外风声/动静，不拉角色入场）。
-  - `enabled`、`base_weight`（基础权重）、`salience`（重要度）、`cooldown_mins`（单卡冷却游戏分钟数，整数 ≥ 0）、`base_turns`（基础停留回合数）、`appointment`（旧字段，仍可读取兼容；v1.3 起推荐用 `encounter`）。
-  - `encounter`（v1.3，默认 `"purposeful"`）：`"casual"` 偶遇/顺路（仅室外，且仅开放节点或本地在场）、`"purposeful"` 专程来访、`"special"` 破格设定（可跳过 `inaccessible`，但不可跳过物理铁律 `unavailable` / `scheduled_elsewhere`）。
+  - `enabled`、`base_weight`（基础权重）、`salience`（重要度）、`cooldown_mins`（单卡冷却游戏分钟数，整数 ≥ 0）、`base_turns`（基础停留回合数）、`appointment`（旧字段，仍可读取兼容；推荐用 `encounter`）。
+  - `encounter`（默认 `"purposeful"`）：`"casual"` 偶遇/顺路（仅室外，且仅开放节点或本地在场）、`"purposeful"` 专程来访、`"special"` 破格设定（可跳过 `inaccessible`，但不可跳过物理铁律 `unavailable` / `scheduled_elsewhere`）。
   - `time_slots` / `season_affinity` / `allow_culprit`（卡面时段、季节倾向、是否允许异变黑手触发）。
 - **`when` 触发条件（仅支持以下 8 个键）**：
   - `need_met`（bool：`true` 仅限已认识角色；`false` 表示不限，不是“仅限陌生人”）。
   - `ids`（限定角色 ID 数组）、`any_tags`（命中任一标签）、`exclude_tags`（排除标签）、`locations`（限定地点 ID 数组）。
   - `time_slots`（可选值：`morning` / `noon` / `afternoon` / `evening` / `night`）。
   - `seasons`（可选值：`盛夏` / `深秋` / `寒冬` / `早春`）。
-  - `outdoor_only`（v1.3，bool，默认 `false`）：设为 `true` 时仅室外可触发，室内/私室/未知一律拦截。
+  - `outdoor_only`（bool，默认 `false`）：设为 `true` 时仅室外可触发，室内/私室/未知一律拦截。
 - **`weight_modifiers`**：权重修正数组，每项格式为 `{"if_tag": "标签名", "op": "add" | "factor", "val": 数值}`。
 - **`variants`**：情境变体数组，每项包含 `when`（支持 `time_slots` / `has_agenda` / `has_memo` / `indoor`）和需要覆盖的 `director_note` 等字段。
 
@@ -284,50 +240,12 @@ flowchart LR
 
 ---
 
-## ⚙️ 进阶配置与运行期文件
+## 📜 开源说明
 
-以下两个低频选项没有放进右侧面板，可在 `user://mods/gensokyo_director_config.json` 的 `"options"` 里手动修改，保存后下一回合生效：
-
-- **`arrival_draw`（默认 `true`）**：换地图落脚当回合是否允许直接开始刷新；设为 `false` 则换图当回合必跳过。
-- **`allow_intimacy_visitor`（默认 `false`）**：关闭时亲密回合完全不介入；开启后仅允许本体认证的恋人/配偶（`lover_id` / `lover_ids` / `spouse_id` / `spouse_ids`）在门外产生敲门、轻唤等可忽略动静，不会推门闯入，也不对其他角色生效。
-- **`immersion`（v1.3 浸入感配置）**：`gensokyo_director_config.json` 的 `"options.immersion"` 可调整 `enabled`（总开关，默认 `true`）、`pending_power_tier`、`curfew_min_tier`、`nocturnal_tag`、`secluded_local_mult`、`secluded_invited_cap`、`secluded_traveler_cap`、`hide_nonlocal_agenda`、`rest_spot_keywords`、`rest_reason_keywords`、`local_exempt_penalty_tags`；`"options.nodes"` 可按节点 ID 覆盖 `access` / `max_tier` / `cluster` / `home_group` / `residents` / `visitor_mode` / `allowed_visitors` / `local_mult` / `invited_cap` / `traveler_cap`。
-
-<details>
-<summary><b>📂 点此展开：user://mods/ 目录下的运行期文件清单</b></summary>
-
-| 文件名 / 目录 | 用途说明 |
-| :--- | :--- |
-| `gensokyo_director_events.json` | 主事件卡库与抽签参数 |
-| `gensokyo_director_packs/*.json` | 多文件独立扩展卡包目录 |
-| `gensokyo_director_characters.json` | 角色标签、挚友圈与日常手头事 |
-| `gensokyo_director_config.json` | 面板开关、频率与进阶选项 |
-| `gensokyo_director_state.json` | 独立冷却与来访记录（不修改原版存档） |
-| `gensokyo_director_debug.log` | 本地排查日志（自动限体积轮转，不记录对话正文） |
-
-</details>
+- **免费开源声明**：本 MOD **永久免费开源**，唯一官方发布源为本 GitHub 仓库的 Releases 页面，严禁任何形式的付费倒卖或二次打包收费。
+- **第三方归属声明**：本 MOD 为第三方独立开源扩展，不包含任何游戏本体或框架文件；《幻想乡沙盒》与《东方幻想绘卷框架》相关名称及权利归其各自原作者所有。
 
 ---
-
-## 🗺️ 后续计划
-
-- [x] **按角色实力与常驻地限制可到达地点**（已在 v1.3.0 实现）：直接读取角色卡自带实力档位与老家设置，避免普通人类等低战力角色无故随机出现在永远亭、地灵殿、后户之国等高危或封闭秘境（保留老家与专属事件豁免）。
-- [x] **普通人深夜出行限制**（已在 v1.3.0 实现）：避免非战斗型普通人在凌晨深夜随机满地图乱跑。
-- [ ] **游戏内设置弹窗**：在右侧栏增加一个小设置入口，把进阶选项、门禁开关、单卡启停和当前角色 `char_id` 查询收进去，不用再手改配置文件。
-- [ ] **一键导卡与可视化配置工具**：帮普通玩家一键装卡包，也方便创作者填空生成事件卡和角色配置并实时检查格式。
-
----
-
-## 📜 文件校验与开源说明
-
-| 发布包 | 说明 | SHA256 |
-| :--- | :--- | :--- |
-| **`gensokyo_director.pck`** | 完整一键版（Godot 4.7.2，内置 37 角色 + 14 个 v1.4 卡包（168 卡）+ 4 张保底基础卡，共 172 张） | `8bbec3a62894463ec26e7c00a044510ed54d5cdd79aafbb131a69286bd460979` |
-| **`gensokyo_director_lite.pck`** | 纯净轻量版（Godot 4.7.2，仅内置 4 张保底日常卡，不自动释放） | `75f90a833ecf4cdf75fa345ad379386e43af3cf7a67c244f04daa97b2984fbe2` |
-| **`public_vanilla_pack.zip`** | 基础模板（37 角色 + 22 张基础事件卡；v1.4 的 14 个卡包已内置完整版） | `1ab14b052122d7a2bc6d26e2e80fc19765803d78f1d83b1cc0df5b263d4cfd21` |
-
-> [!CAUTION]
-> - **免费开源声明**：本 MOD **永久免费开源**，唯一官方发布源为本 GitHub 仓库的 Releases 页面，严禁任何形式的付费倒卖或二次打包收费。
-> - **第三方归属声明**：本 MOD 为第三方独立开源扩展，不包含任何游戏本体或框架文件；《幻想乡沙盒》与《东方幻想绘卷框架》相关名称及权利归其各自原作者所有。
 
 <div align="center">
 
