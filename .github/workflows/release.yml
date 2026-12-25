@@ -1,0 +1,82 @@
+name: Publish Public Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.6.0; leave empty to use modmeta/mod.json version)'
+        required: false
+        default: ''
+      make_latest:
+        description: 'Mark as Latest release'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [[ -n "${{ inputs.tag }}" ]]; then
+            TAG="${{ inputs.tag }}"
+          else
+            VER=$(python3 -c 'import json; print(json.load(open("modmeta/mod.json", encoding="utf-8-sig"))["version"])')
+            TAG="v${VER}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag: ${TAG}"
+
+      - name: Build and verify public release artifacts
+        run: |
+          python3 .github/scripts/build_public_release.py \
+            --out-dir dist_ci \
+            --expected-tag "${{ steps.meta.outputs.tag }}"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          MAKE_LATEST: ${{ github.event_name == 'push' && 'true' || inputs.make_latest }}
+        run: |
+          LATEST_FLAG=""
+          if [[ "${MAKE_LATEST}" == "true" ]]; then
+            LATEST_FLAG="--latest"
+          fi
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            gh release upload "${RELEASE_TAG}" \
+              dist_ci/gensokyo_director_public_*.pck \
+              dist_ci/gensokyo_director_lite_*.pck \
+              dist_ci/public_vanilla_pack.zip \
+              --clobber
+            gh release edit "${RELEASE_TAG}" \
+              --title "🌸 更真实的幻想乡 ${RELEASE_TAG}" \
+              --notes-file dist_ci/RELEASE_NOTES.md \
+              ${LATEST_FLAG}
+          else
+            gh release create "${RELEASE_TAG}" \
+              dist_ci/gensokyo_director_public_*.pck \
+              dist_ci/gensokyo_director_lite_*.pck \
+              dist_ci/public_vanilla_pack.zip \
+              --title "🌸 更真实的幻想乡 ${RELEASE_TAG}" \
+              --notes-file dist_ci/RELEASE_NOTES.md \
+              ${LATEST_FLAG}
+          fi
