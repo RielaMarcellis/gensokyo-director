@@ -1,331 +1,369 @@
 {
- "schema_version": "1.4-content",
- "pack_id": "v14_region_03",
- "region": "红魔馆",
- "track": "signature",
- "cards": [
-  {
-   "id": "char_marisa_th06_c025",
-   "track": "signature",
-   "title": "“借到我死为止”潜入行动",
-   "rarity_tier": "uncommon",
-   "cadence_tier": "medium",
-   "when": {
-    "ids": [
-     "char_marisa_th06"
-    ],
-    "locations": [
-     "scarlet_devil_mansion_interior"
-    ],
-    "time_slots": [
-     "night"
-    ]
-   },
-   "director_note": "魔理沙正抱着一摞魔导书准备跳窗，撞见玩家，邀请玩家帮忙放风或引开小恶魔。若小恶魔、帕秋莉不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-   "optional_co_present": [
-    "char_koakuma_th06",
-    "char_patchouli_th06"
-   ],
-   "variants": [
+  "schema_version": "1.4-content",
+  "pack_id": "v14_region_03",
+  "region": "红魔馆",
+  "track": "signature",
+  "cards": [
     {
-     "title": "“借到我死为止”潜入行动",
-     "director_note": "魔理沙正抱着一摞魔导书准备跳窗，撞见玩家，邀请玩家帮忙放风或引开同伴。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-     "soft_move": "solo_fallback"
-    }
-   ]
-  },
-  {
-   "id": "char_daiyousei_th06_c026",
-   "track": "signature",
-   "title": "道中组的秘密吐槽会",
-   "rarity_tier": "uncommon",
-   "cadence_tier": "medium",
-   "when": {
-    "ids": [
-     "char_daiyousei_th06"
-    ],
-    "locations": [
-     "scarlet_devil_mansion_gate",
-     "misty_lake"
-    ],
-    "time_slots": [
-     "evening"
-    ]
-   },
-   "director_note": "大妖精和出来透气的小恶魔偶遇，两人小声吐槽“为什么大家都有酷炫的符卡名字，我们只有代号”。若小恶魔不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-   "optional_co_present": [
-    "char_koakuma_th06"
-   ],
-   "variants": [
+      "id": "char_marisa_th06_c025",
+      "track": "signature",
+      "title": "“借到我死为止”潜入行动",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_koakuma_th06",
+        "char_patchouli_th06"
+      ],
+      "when": {
+        "ids": [
+          "char_marisa_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_interior"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "魔理沙正抱着一摞魔导书准备跳窗，撞见玩家，邀请玩家帮忙放风或引开小恶魔。若小恶魔、帕秋莉不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}",
+      "variants": [
+        {
+          "when": {
+            "time_slots": [
+              "night"
+            ]
+          },
+          "title": "“借到我死为止”潜入行动",
+          "director_note": "趁着夜深馆内静悄悄，{char_name}正怀里抱着一摞刚“借”来的魔导书准备翻窗溜走，一转头正好撞见玩家，压低声音冲你招手问要不要帮忙望个风。把决定权留给玩家。{agenda}{last_memo}",
+          "soft_move": false
+        }
+      ]
+    },
     {
-     "title": "道中组的秘密吐槽会",
-     "director_note": "大妖精和出来透气的同伴偶遇，两人小声吐槽“为什么大家都有酷炫的符卡名字，我们只有代号”。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-     "soft_move": "solo_fallback"
-    }
-   ]
-  },
-  {
-   "id": "char_meiling_th06_c027",
-   "track": "signature",
-   "title": "门岗午睡保卫战",
-   "rarity_tier": "landmark",
-   "cadence_tier": "long",
-   "when": {
-    "ids": [
-     "char_meiling_th06"
-    ],
-    "locations": [
-     "scarlet_devil_mansion_gate"
-    ],
-    "time_slots": [
-     "afternoon"
-    ]
-   },
-   "director_note": "美铃靠着大门流口水打盹，远处传来咲夜的脚步声，玩家可以选择叫醒她、帮她替班，还是看咲夜精准投掷飞刀。若十六夜咲夜不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-   "max_triggers": 2,
-   "optional_co_present": [
-    "char_sakuya_th06"
-   ],
-   "variants": [
+      "id": "char_daiyousei_th06_c026",
+      "track": "signature",
+      "title": "道中组的秘密吐槽会",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_daiyousei_th06",
+        "char_koakuma_th06"
+      ],
+      "when": {
+        "ids": [
+          "char_daiyousei_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_gate",
+          "misty_lake"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "大妖精和出来透气的小恶魔偶遇，两人小声吐槽“为什么大家都有酷炫的符卡名字，我们只有代号”。仅挑1-2条贴合眼前的细节自然切入，结尾把回应与决定权留给玩家。{agenda}{last_memo}"
+    },
     {
-     "title": "门岗午睡保卫战",
-     "director_note": "美铃靠着大门流口水打盹，远处传来咲夜的脚步声，玩家可以选择叫醒她、帮她替班，还是看咲夜精准投掷飞刀。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-     "soft_move": "solo_fallback"
-    }
-   ]
-  },
-  {
-   "id": "char_koakuma_th06_c028",
-   "track": "signature",
-   "title": "大图书馆书山崩塌与哮喘危机",
-   "rarity_tier": "uncommon",
-   "cadence_tier": "medium",
-   "when": {
-    "ids": [
-     "char_koakuma_th06"
-    ],
-    "locations": [
-     "scarlet_devil_mansion_interior"
-    ],
-    "time_slots": [
-     "afternoon",
-     "morning",
-     "noon"
-    ]
-   },
-   "director_note": "魔理沙刚光顾完把书架弄塌了一排，帕秋莉强行施法整理顶层古籍结果被灰尘呛得哮喘发作，小恶魔抱着书堆手忙脚乱向玩家求救。若帕秋莉不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-   "optional_co_present": [
-    "char_patchouli_th06"
-   ],
-   "variants": [
+      "id": "char_meiling_th06_c027",
+      "track": "signature",
+      "title": "门岗午睡保卫战",
+      "rarity_tier": "landmark",
+      "cadence_tier": "long",
+      "max_triggers": 2,
+      "optional_co_present": [
+        "char_sakuya_th06"
+      ],
+      "when": {
+        "ids": [
+          "char_meiling_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_gate"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "美铃靠着大门流口水打盹，远处传来咲夜的脚步声，玩家可以选择叫醒她、帮她替班，还是看咲夜精准投掷飞刀。若十六夜咲夜不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。{agenda}{last_memo}",
+      "variants": [
+        {
+          "when": {
+            "time_slots": [
+              "afternoon"
+            ]
+          },
+          "title": "门岗午睡保卫战",
+          "director_note": "午后阳光暖洋洋的，{char_name}靠着红魔馆大门流口水打起盹来，嘴里还在迷迷糊糊念叨着防备女仆长突击查岗。玩家可选择叫醒她、陪她聊两句提神，或看她能睡到什么时候。{agenda}{last_memo}",
+          "soft_move": false
+        }
+      ]
+    },
     {
-     "title": "大图书馆书山崩塌与哮喘危机",
-     "director_note": "魔理沙刚光顾完把书架弄塌了一排，同伴强行施法整理顶层古籍结果被灰尘呛得哮喘发作，小恶魔抱着书堆手忙脚乱向玩家求救。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-     "soft_move": "solo_fallback"
-    }
-   ]
-  },
-  {
-   "id": "char_patchouli_th06_c029",
-   "track": "signature",
-   "title": "委托跑腿：奇特的能力卡牌",
-   "rarity_tier": "uncommon",
-   "cadence_tier": "medium",
-   "when": {
-    "ids": [
-     "char_patchouli_th06"
-    ],
-    "locations": [
-     "scarlet_devil_mansion_interior"
-    ],
-    "time_slots": [
-     "morning",
-     "noon",
-     "afternoon"
-    ]
-   },
-   "director_note": "帕秋莉盯着桌上的神秘道具/卡牌陷入沉思，正准备差遣咲夜出门调查，顺手把玩家也拉入跑腿清单。若十六夜咲夜不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条贴合眼前的细节自然切入，严禁报菜名，结尾把回应与决定权留给玩家。{agenda}{last_memo}",
-   "optional_co_present": [
-    "char_sakuya_th06"
-   ],
-   "variants": [
+      "id": "char_koakuma_th06_c028",
+      "track": "signature",
+      "title": "大图书馆书山崩塌与哮喘危机",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_patchouli_th06"
+      ],
+      "when": {
+        "ids": [
+          "char_koakuma_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_interior"
+        ],
+        "time_slots": [
+          "afternoon",
+          "morning"
+        ]
+      },
+      "director_note": "魔理沙刚光顾完把书架弄塌了一排，帕秋莉强行施法整理顶层古籍结果被灰尘呛得哮喘发作，小恶魔抱着书堆手忙脚乱向玩家求救。若帕秋莉不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。{agenda}{last_memo}",
+      "variants": [
+        {
+          "when": {
+            "time_slots": [
+              "afternoon",
+              "morning"
+            ]
+          },
+          "title": "大图书馆书山崩塌与哮喘危机",
+          "director_note": "大图书馆的一排书架不知被谁弄塌了半边，灰尘呛得人直咳嗽，{char_name}抱着散落一地的厚重魔导书堆手忙脚乱，生怕主人回来前收拾不完，急忙向路过的玩家求援。{agenda}{last_memo}",
+          "soft_move": false
+        }
+      ]
+    },
     {
-     "title": "委托跑腿：奇特的能力卡牌",
-     "director_note": "帕秋莉盯着桌上的神秘道具/卡牌陷入沉思，正准备差遣咲夜出门调查，顺手把玩家也拉入跑腿清单。此刻仅{char_name}独自在场，由她单人自然展开眼前的状况，只挑1-2条贴合当下的细节，严禁虚构缺席角色在场或替玩家做决定。{agenda}{last_memo}",
-     "soft_move": "solo_fallback"
+      "id": "char_patchouli_th06_c029",
+      "track": "signature",
+      "title": "委托跑腿：奇特的能力卡牌",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "optional_co_present": [
+        "char_sakuya_th06"
+      ],
+      "when": {
+        "ids": [
+          "char_patchouli_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_interior"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ]
+      },
+      "director_note": "帕秋莉盯着桌上的神秘道具/卡牌陷入沉思，正准备差遣咲夜出门调查，顺手把玩家也拉入跑腿清单。若十六夜咲夜不在场则只由{char_name}独自展开并自然带过其去向，绝不虚构缺席者在场。仅挑1-2条细节切入，把决定权留给玩家。{agenda}{last_memo}",
+      "variants": [
+        {
+          "when": {
+            "time_slots": [
+              "morning",
+              "afternoon"
+            ]
+          },
+          "title": "委托跑腿：奇特的能力卡牌",
+          "director_note": "{char_name}坐在书桌前盯着几枚神秘能力卡牌陷入沉思，见侍从一时不在手边，便淡漠地抬眼看向路过的玩家，顺势把外出调查的跑腿差事递到了你面前。接不接由玩家决定。{agenda}{last_memo}",
+          "soft_move": false
+        }
+      ]
+    },
+    {
+      "id": "char_sakuya_th06_c030",
+      "track": "signature",
+      "title": "绝口不提那个三个字母的词",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "arrival_chars": [
+        "char_sakuya_th06",
+        "char_marisa_th06"
+      ],
+      "when": {
+        "ids": [
+          "char_sakuya_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_interior"
+        ],
+        "time_slots": [
+          "morning",
+          "afternoon"
+        ]
+      },
+      "director_note": "魔理沙嘴欠随口开了一个关于“女仆服尺码”的玩笑，走廊瞬间泛起怀表滴答声和银色刀光，玩家得决定劝架还是赶紧卧倒。仅挑1-2条贴合眼前的细节自然切入，结尾把决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_remilia_th06_c031",
+      "track": "signature",
+      "title": "阳台红茶会的“威严危机”",
+      "rarity_tier": "uncommon",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_remilia_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_interior"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "蕾米莉亚在月光下高谈阔论“命运尽在掌握”，结果一块蛋糕碎屑掉在裙子上或红茶太苦呛到，强装镇定试图维护大小姐威严。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}",
+      "required_co_present": [
+        "char_sakuya_th06"
+      ]
+    },
+    {
+      "id": "char_meiling_th06_c034",
+      "track": "signature",
+      "title": "庭院太极拳免费体验课",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_meiling_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_interior"
+        ],
+        "time_slots": [
+          "morning"
+        ]
+      },
+      "director_note": "美铃在雾气缭绕的红魔馆花园里打太极，热情地拉路过的玩家一起扎马步，顺便递上一壶热乎乎的中国茶。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_meiling_th06_c035",
+      "track": "signature",
+      "title": "红魔馆门口的神秘外卖",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_meiling_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_gate"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "美铃偷偷在门卫室里藏了一笼刚蒸好的肉包子，一边四处张望怕被咲夜发现，一边分给玩家吃。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_koakuma_th06_c036",
+      "track": "signature",
+      "title": "帕琪大人的续命下午茶",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_koakuma_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_interior"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "小恶魔端着特制润肺花茶和点心穿过走廊，小心翼翼避开打闹的妖精女仆，请玩家帮忙开一下沉重的图书馆大门。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_koakuma_th06_c037",
+      "track": "signature",
+      "title": "图书馆静音执法者",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_koakuma_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_interior"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "玩家不小心在图书馆打了个喷嚏或弄掉一本书，原本温顺的小恶魔突然无声无息飘到身后，笑眯眯地竖起食指。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_patchouli_th06_c038",
+      "track": "signature",
+      "title": "防盗魔法阵测试志愿兵",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_patchouli_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_interior"
+        ],
+        "time_slots": [
+          "evening"
+        ]
+      },
+      "director_note": "为了抓住魔理沙，帕秋莉在书架间布下七曜防盗陷阱，面无表情地请路过的玩家“走两步试试看有没有用”。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_sakuya_th06_c039",
+      "track": "signature",
+      "title": "时间暂停中的一秒茶歇",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_sakuya_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_interior"
+        ],
+        "time_slots": [
+          "afternoon"
+        ]
+      },
+      "director_note": "周围的灰尘和妖精女仆突然静止，咲夜在时停中优雅地给你倒了一杯热气腾腾的红茶，顺便让你帮忙尝尝新烤的司康饼甜不甜。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_remilia_th06_c040",
+      "track": "signature",
+      "title": "命运的硬币占卜",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_remilia_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_interior"
+        ],
+        "time_slots": [
+          "night"
+        ]
+      },
+      "director_note": "蕾米莉亚兴致勃勃要替玩家“操纵命运”，让你猜硬币正反面，如果她猜错了就会面红耳赤地宣布“一定是刚才手滑了，再来一局！”。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    },
+    {
+      "id": "char_flandre_th06_c041",
+      "track": "signature",
+      "title": "地下室的“不准玩坏”茶会",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_flandre_th06"
+        ],
+        "locations": [
+          "scarlet_devil_mansion_interior"
+        ]
+      },
+      "director_note": "芙兰盘腿坐在满地碎掉的玩偶中间，亮晶晶地看着新来的玩家，举起一块布丁问：“你会像之前的玩具一样一碰就碎掉吗？”请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
     }
-   ]
-  },
-  {
-   "id": "char_remilia_th06_c031",
-   "track": "signature",
-   "title": "阳台红茶会的“威严危机”",
-   "rarity_tier": "uncommon",
-   "cadence_tier": "medium",
-   "when": {
-    "ids": [
-     "char_remilia_th06"
-    ],
-    "locations": [
-     "scarlet_devil_mansion_interior"
-    ],
-    "time_slots": [
-     "night"
-    ]
-   },
-   "director_note": "蕾米莉亚在月光下高谈阔论“命运尽在掌握”，结果一块蛋糕碎屑掉在裙子上或红茶太苦呛到，强装镇定试图维护大小姐威严。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}",
-   "required_co_present": [
-    "char_sakuya_th06"
-   ]
-  },
-  {
-   "id": "char_meiling_th06_c034",
-   "track": "signature",
-   "title": "庭院太极拳免费体验课",
-   "rarity_tier": "common",
-   "cadence_tier": "medium",
-   "when": {
-    "ids": [
-     "char_meiling_th06"
-    ],
-    "locations": [
-     "scarlet_devil_mansion_interior"
-    ],
-    "time_slots": [
-     "morning"
-    ]
-   },
-   "director_note": "美铃在雾气缭绕的红魔馆花园里打太极，热情地拉路过的玩家一起扎马步，顺便递上一壶热乎乎的中国茶。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
-  },
-  {
-   "id": "char_meiling_th06_c035",
-   "track": "signature",
-   "title": "红魔馆门口的神秘外卖",
-   "rarity_tier": "common",
-   "cadence_tier": "medium",
-   "when": {
-    "ids": [
-     "char_meiling_th06"
-    ],
-    "locations": [
-     "scarlet_devil_mansion_gate"
-    ],
-    "time_slots": [
-     "noon"
-    ]
-   },
-   "director_note": "美铃偷偷在门卫室里藏了一笼刚蒸好的肉包子，一边四处张望怕被咲夜发现，一边分给玩家吃。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
-  },
-  {
-   "id": "char_koakuma_th06_c036",
-   "track": "signature",
-   "title": "帕琪大人的续命下午茶",
-   "rarity_tier": "common",
-   "cadence_tier": "medium",
-   "when": {
-    "ids": [
-     "char_koakuma_th06"
-    ],
-    "locations": [
-     "scarlet_devil_mansion_interior"
-    ],
-    "time_slots": [
-     "afternoon"
-    ]
-   },
-   "director_note": "小恶魔端着特制润肺花茶和点心穿过走廊，小心翼翼避开打闹的妖精女仆，请玩家帮忙开一下沉重的图书馆大门。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
-  },
-  {
-   "id": "char_koakuma_th06_c037",
-   "track": "signature",
-   "title": "图书馆静音执法者",
-   "rarity_tier": "common",
-   "cadence_tier": "medium",
-   "when": {
-    "ids": [
-     "char_koakuma_th06"
-    ],
-    "locations": [
-     "scarlet_devil_mansion_interior"
-    ],
-    "time_slots": [
-     "night"
-    ]
-   },
-   "director_note": "玩家不小心在图书馆打了个喷嚏或弄掉一本书，原本温顺的小恶魔突然无声无息飘到身后，笑眯眯地竖起食指。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
-  },
-  {
-   "id": "char_patchouli_th06_c038",
-   "track": "signature",
-   "title": "防盗魔法阵测试志愿兵",
-   "rarity_tier": "common",
-   "cadence_tier": "medium",
-   "when": {
-    "ids": [
-     "char_patchouli_th06"
-    ],
-    "locations": [
-     "scarlet_devil_mansion_interior"
-    ],
-    "time_slots": [
-     "evening"
-    ]
-   },
-   "director_note": "为了抓住魔理沙，帕秋莉在书架间布下七曜防盗陷阱，面无表情地请路过的玩家“走两步试试看有没有用”。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
-  },
-  {
-   "id": "char_sakuya_th06_c039",
-   "track": "signature",
-   "title": "时间暂停中的一秒茶歇",
-   "rarity_tier": "common",
-   "cadence_tier": "medium",
-   "when": {
-    "ids": [
-     "char_sakuya_th06"
-    ],
-    "locations": [
-     "scarlet_devil_mansion_interior"
-    ],
-    "time_slots": [
-     "afternoon"
-    ]
-   },
-   "director_note": "周围的灰尘和妖精女仆突然静止，咲夜在时停中优雅地给你倒了一杯热气腾腾的红茶，顺便让你帮忙尝尝新烤的司康饼甜不甜。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
-  },
-  {
-   "id": "char_remilia_th06_c040",
-   "track": "signature",
-   "title": "命运的硬币占卜",
-   "rarity_tier": "common",
-   "cadence_tier": "medium",
-   "when": {
-    "ids": [
-     "char_remilia_th06"
-    ],
-    "locations": [
-     "scarlet_devil_mansion_interior"
-    ],
-    "time_slots": [
-     "night"
-    ]
-   },
-   "director_note": "蕾米莉亚兴致勃勃要替玩家“操纵命运”，让你猜硬币正反面，如果她猜错了就会面红耳赤地宣布“一定是刚才手滑了，再来一局！”。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
-  },
-  {
-   "id": "char_flandre_th06_c041",
-   "track": "signature",
-   "title": "地下室的“不准玩坏”茶会",
-   "rarity_tier": "common",
-   "cadence_tier": "medium",
-   "when": {
-    "ids": [
-     "char_flandre_th06"
-    ],
-    "locations": [
-     "scarlet_devil_mansion_interior"
-    ]
-   },
-   "director_note": "芙兰盘腿坐在满地碎掉的玩偶中间，亮晶晶地看着新来的玩家，举起一块布丁问：“你会像之前的玩具一样一碰就碎掉吗？”请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
-  }
- ]
+  ]
 }

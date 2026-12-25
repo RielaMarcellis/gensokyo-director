@@ -4,9 +4,9 @@ extends RefCounted
 const EVENTS := "gensokyo_director_events.json"
 const CHARACTERS := "gensokyo_director_characters.json"
 const PACKS_DIR := "user://mods/gensokyo_director_packs"
-const BUILTIN_PACKS_DIR := "res://mods/gensokyo_director/defaults/event_packs"
-const Store = preload("res://mods/gensokyo_director/store.gd")
-const TIME_SLOTS := Store.TIME_SLOTS
+const Defaults = preload("res://mods/gensokyo_director/director_defaults.gd")
+const BUILTIN_PACKS_DIR := Defaults.BUILTIN_PACKS_DIR
+const TIME_SLOTS := Defaults.TIME_SLOTS
 ## v1.2 M1：GameState.SEASONS 的四季名（SPEC 已验）。when.seasons 为硬门控；卡面 season_affinity 为软偏好。
 const SEASONS := ["盛夏", "深秋", "寒冬", "早春"]
 ## v1.4：when 白名单与 Track B 专属卡字段/档位枚举。
@@ -14,8 +14,11 @@ const WHEN_KEYS := ["need_met", "ids", "any_tags", "exclude_tags", "locations", 
 	"min_affection", "max_affection", "has_promise", "hook_types"]
 const RARITY_TIERS := ["common", "uncommon", "rare", "landmark"]
 const CADENCE_TIERS := ["short", "medium", "long", "once"]
-const EXTRA_FIELDS := ["track", "rarity_tier", "cadence_tier", "max_triggers", "required_co_present", "optional_co_present"]
-const POOL := {"stranger_cap": 0.30, "w_floor": Store.W_FLOOR, "idle_share": 0.67, "familiarity_half": 5.0, "familiarity_floor": 0.30}
+const EXTRA_FIELDS := ["track", "rarity_tier", "cadence_tier", "max_triggers", "required_co_present", "optional_co_present",
+	"reach_mode", "ignore_time_domain", "arrival_chars"]
+## v1.5 Wave 1A：角色侧可选黑名单标签（夜间/避世/仅室内）与归属节点。
+const DOMAIN_TAGS := ["nocturnal", "reclusive", "indoor_only"]
+const POOL := {"stranger_cap": 0.30, "w_floor": Defaults.W_FLOOR, "idle_share": 0.67, "familiarity_half": 5.0, "familiarity_floor": 0.30}
 const CARD := {"type": "visitor_arrival", "enabled": true, "base_weight": 24.0, "salience": 10,
 	"cooldown_mins": 90, "base_turns": 5.0, "when": {}, "weight_modifiers": [], "appointment": false,
 	"encounter": "purposeful"}
@@ -77,10 +80,14 @@ static func _valid_card(c: Dictionary) -> bool:
 		return false
 	if not c.get("director_note") is String or c.director_note.strip_edges().is_empty() or not c.get("title", "") is String:
 		return false
+	var sig_no_cd: bool = c.get("track", "") == "signature" and not c.has("cooldown_mins")
 	for k: String in ["base_weight", "salience", "cooldown_mins", "base_turns"]:
-		if not finite(c[k]) or absf(c[k]) > 1000000:
+		if k == "cooldown_mins" and sig_no_cd:
+			continue
+		var v: Variant = c.get(k)
+		if not finite(v) or absf(float(v)) > 1000000:
 			return false
-	if c.cooldown_mins < 0 or c.cooldown_mins != floor(c.cooldown_mins) or c.base_turns < 0 or not c.when is Dictionary:
+	if (not sig_no_cd and (float(c.get("cooldown_mins", -1)) < 0 or float(c.get("cooldown_mins", -1)) != floor(float(c.get("cooldown_mins", -1))))) or float(c.get("base_turns", -1)) < 0 or not c.get("when") is Dictionary:
 		return false
 	if not _only(c.when, WHEN_KEYS) or not c.when.get("need_met", false) is bool:
 		return false
@@ -89,6 +96,13 @@ static func _valid_card(c: Dictionary) -> bool:
 	if (c.when.has("seasons") and not _seasons(c.when.seasons)) or (c.has("season_affinity") and not _seasons(c.season_affinity)):
 		return false
 	if not c.get("allow_culprit", false) is bool:
+		return false
+	# v1.5 Wave 1A：反应卡追踪语义与破例字段（均为可选）。
+	if c.has("reach_mode") and c.reach_mode not in ["local_only", "pursue"]:
+		return false
+	if c.has("ignore_time_domain") and not c.ignore_time_domain is bool:
+		return false
+	if c.has("arrival_chars") and not _strings(c.arrival_chars, true):
 		return false
 	if (c.has("time_slots") and not _slots(c.time_slots)) or (c.when.has("time_slots") and not _slots(c.when.time_slots)):
 		return false
@@ -193,6 +207,11 @@ static func _parse_card(raw: Variant, defaults: Dictionary, allowed: Array) -> D
 			if slots.is_empty():
 				return {"error":"invalid_card"}
 		c.when = c.when.merged({"time_slots":slots}, true)
+	# v1.6 Phase 2 Fix2：签名卡（或声明 cadence_tier 的卡）不继承默认继承链注入的 cooldown_mins，
+	# 冷却一律由 cadence_tier（short/medium/long/once）经 opts.track_b.cadence_cooldown_mins 现算，
+	# 避免默认 90 分钟污染卡面定义、误覆盖 once 等终身限次语义。
+	if signature_card:
+		c.erase("cooldown_mins")
 	return c
 
 # schema_version 是可选文档元数据；旧表没有版本键也可直接读。
@@ -242,7 +261,7 @@ static func events(doc: Variant) -> Dictionary:
 	# Store 只对文档级错误回退；零张好卡同样是有效的空池。
 	return {} if report.has("error") else report
 
-static func _merge_pack_dir(result: Dictionary, positions: Dictionary, dir_path: String, ordinal_state: Array[int], strict_open: bool) -> void:
+static func _merge_pack_dir(result: Dictionary, positions: Dictionary, dir_path: String, ordinal_state: Array[int], strict_open: bool, logger: Callable = Callable()) -> void:
 	if dir_path.is_empty():
 		return
 	var dir := DirAccess.open(dir_path)
@@ -268,13 +287,16 @@ static func _merge_pack_dir(result: Dictionary, positions: Dictionary, dir_path:
 		for card: Dictionary in pack.cards:
 			if positions.has(card.id):
 				result.cards[positions[card.id]] = card
+				# Level 2 外挂包同名 card_id 覆写：记明确诊断日志（仅记录 ID 与文件名，不含正文）。
+				if strict_open and logger.is_valid():
+					logger.call("pack_override card=%s source=%s" % [card.id, name])
 			else:
 				positions[card.id] = result.cards.size()
 				result.cards.append(card)
 
 # 主文档控制全局池。包内 defaults 仅用于该包的卡；后加载的有效卡原位覆盖。
 # 内置包先合并（缺失静默跳过），外置包后合并（同名卡覆盖内置包，仅外置目录打开失败报错）。
-static func load_event_packs(doc: Variant, packs_dir: String = PACKS_DIR, builtin_dir: String = "") -> Dictionary:
+static func load_event_packs(doc: Variant, packs_dir: String = PACKS_DIR, builtin_dir: String = "", logger: Callable = Callable()) -> Dictionary:
 	var result := events_report(doc)
 	if result.has("error"):
 		return result
@@ -282,8 +304,8 @@ static func load_event_packs(doc: Variant, packs_dir: String = PACKS_DIR, builti
 	for i: int in result.cards.size():
 		positions[result.cards[i].id] = i
 	var ordinal_state: Array[int] = [0]
-	_merge_pack_dir(result, positions, builtin_dir, ordinal_state, false)
-	_merge_pack_dir(result, positions, packs_dir, ordinal_state, true)
+	_merge_pack_dir(result, positions, builtin_dir, ordinal_state, false, logger)
+	_merge_pack_dir(result, positions, packs_dir, ordinal_state, true, logger)
 	return result
 
 static func _valid_power_tier(v: Variant) -> bool:
@@ -307,11 +329,17 @@ static func characters(doc: Variant) -> Dictionary:
 	var valid := {}
 	for cid: Variant in doc.characters:
 		var ex: Variant = doc.characters[cid]
-		if not identifier(cid) or not ex is Dictionary or not _only(ex, ["tags", "trait_stay_mult", "enabled", "gender", "close_to", "agenda", "power_tier", "exempt_nodes"]) or not _strings(ex.get("tags", [])):
+		if not identifier(cid) or not ex is Dictionary or not _only(ex, ["tags", "trait_stay_mult", "enabled", "gender", "close_to", "agenda", "power_tier", "exempt_nodes", "domain_tags", "home_nodes"]) or not _strings(ex.get("tags", [])):
 			continue
 		if not ex.get("enabled", true) is bool or ex.get("gender", "female") not in ["male", "female"] or not _strings(ex.get("close_to", []), true) or not _strings(ex.get("agenda", [])):
 			continue
 		if not _strings(ex.get("exempt_nodes", []), true):
+			continue
+		# v1.5 Wave 1A：可选 domain_tags（夜间/避世/仅室内）与 home_nodes（归属节点标识）。
+		var domain: Variant = ex.get("domain_tags", [])
+		if not _strings(domain) or (domain as Array).any(func(t: Variant) -> bool: return t not in DOMAIN_TAGS):
+			continue
+		if not _strings(ex.get("home_nodes", []), true):
 			continue
 		if ex.has("power_tier") and not _valid_power_tier(ex.power_tier):
 			continue
@@ -320,4 +348,301 @@ static func characters(doc: Variant) -> Dictionary:
 		if not finite(ex.get("trait_stay_mult", 1)) or ex.get("trait_stay_mult", 1) <= 0 or ex.get("trait_stay_mult", 1) > 1000:
 			continue
 		valid[cid] = ex
-	return {"trait_multipliers": traits, "characters": valid}
+	var out := {"trait_multipliers": traits, "characters": valid}
+	var dis: Array = _ids(doc.get("disabled_characters"))
+	if not dis.is_empty():
+		out["disabled_characters"] = dis
+	return out
+
+## 提取合法 identifier 字符串（去重保序）。
+static func _ids(v: Variant) -> Array:
+	var out: Array = []
+	if v is Array:
+		for k: Variant in v:
+			if identifier(k) and k not in out:
+				out.append(k)
+	return out
+
+## 把 patch 的 time_slots / when.time_slots 单侧改动同步到另一侧，避免 _blocked 交集为空永久锁卡。
+static func _sync_slots(c: Dictionary, patch: Dictionary, base_row: Variant, has_base: bool) -> void:
+	var has_ts: bool = patch.has("time_slots")
+	if has_ts and not patch.has("when") and c.get("when") is Dictionary and (patch["time_slots"] != null or has_base):
+		var bw: Variant = (base_row as Dictionary).get("when") if base_row is Dictionary else null
+		if patch["time_slots"] != null:
+			c.when["time_slots"] = _deep(c.get("time_slots"))
+		elif bw is Dictionary and (bw as Dictionary).has("time_slots"):
+			c.when["time_slots"] = _deep(bw.time_slots)
+		else:
+			c.when.erase("time_slots")
+	elif patch.has("when") and not has_ts:
+		if patch["when"] != null:
+			c.erase("time_slots")
+		elif has_base and base_row is Dictionary and (base_row as Dictionary).has("time_slots"):
+			c["time_slots"] = _deep((base_row as Dictionary).time_slots)
+		elif has_base:
+			c.erase("time_slots")
+
+# v1.6 Phase 2B · Level 3 轻量差量覆写：overrides.json 增删改（逐键 fail_open + null 还原底本）。
+# disabled_cards / disabled_characters / disabled_nodes 显式剔除；坏字段跳过记 overrides_skip。
+
+static func _deep(v: Variant) -> Variant:
+	if v is Dictionary:
+		return (v as Dictionary).duplicate(true)
+	if v is Array:
+		return (v as Array).duplicate(true)
+	return v
+
+## 单行诊断：仅在调用方提供 log_cb 时写 overrides_skip（不含正文，仅范围/ID/字段名）。
+static func _log_skip(log_cb: Callable, scope: String, id: String, field: String) -> void:
+	if log_cb.is_valid():
+		log_cb.call("overrides_skip scope=%s id=%s field=%s" % [scope, id, field])
+
+## null 还原：仅在提供底本时处理：底本含该字段取深拷贝、无该字段删除；
+## 未提供底本则保留当前值。
+static func _restore_null(row: Dictionary, base_row: Variant, has_base: bool, field: String) -> void:
+	if not has_base:
+		return
+	if base_row is Dictionary and (base_row as Dictionary).has(field):
+		row[field] = _deep((base_row as Dictionary)[field])
+	else:
+		row.erase(field)
+
+## 事件卡单字段合法性：在卡副本上应用该字段后用现有 _valid_card 与 _valid_variants 校验。
+static func _valid_card_field(row: Dictionary, field: String, value: Variant) -> bool:
+	var candidate: Dictionary = row.duplicate(true)
+	candidate[field] = value
+	return _valid_card(candidate) and _valid_variants(candidate)
+
+## 角色单字段合法性：复用 characters() 的字段类型/值域规则；未知字段一律拒收。
+static func _valid_char_field(field: String, value: Variant) -> bool:
+	match field:
+		"tags":
+			return _strings(value)
+		"trait_stay_mult":
+			return finite(value) and float(value) > 0.0 and float(value) <= 1000.0
+		"enabled":
+			return value is bool
+		"gender":
+			return value is String and value in ["male", "female"]
+		"close_to":
+			return _strings(value, true)
+		"agenda":
+			if not _strings(value):
+				return false
+			return (value as Array).all(func(item: Variant) -> bool: return (item as String).length() <= 30)
+		"power_tier":
+			return _valid_power_tier(value)
+		"exempt_nodes", "home_nodes":
+			return _strings(value, true)
+		"domain_tags":
+			if not _strings(value):
+				return false
+			return (value as Array).all(func(t: Variant) -> bool: return t in DOMAIN_TAGS)
+		_:
+			return false
+
+## 节点单字段合法性：仅校验已知字段类型/值域，未知扩展字段放行（无类型契约）。
+static func _valid_node_field(field: String, value: Variant) -> bool:
+	match field:
+		"tags", "residents", "allowed_visitors", "home_nodes":
+			return _strings(value)
+		"scene_type", "region":
+			return value is String and not (value as String).strip_edges().is_empty()
+		"home_group", "cluster":
+			return value is String
+		"access":
+			return value is String and value in ["open", "secluded"]
+		"visitor_mode":
+			return value is String and value in ["prob", "whitelist"]
+		"max_tier":
+			return finite(value) and float(value) >= 0.0 and float(value) <= 5.0 \
+					and float(value) == floor(float(value))
+		"local_mult", "traveler_cap", "invited_cap":
+			return finite(value) and float(value) >= 0.0
+		_:
+			return true
+
+static func _disable_rows(table: Dictionary, ids: Variant) -> void:
+	if not ids is Array:
+		return
+	for key: Variant in ids:
+		if key is String:
+			table.erase(key)
+
+static func _disable_cards(cards: Array, ids: Variant) -> void:
+	if not ids is Array:
+		return
+	var blocked := {}
+	for key: Variant in ids:
+		if key is String:
+			blocked[key] = true
+	var kept: Array = cards.filter(func(c: Variant) -> bool: return not (c is Dictionary and blocked.has(str((c as Dictionary).get("id", "")))))
+	cards.clear()
+	cards.append_array(kept)
+
+## events 整卡校验前置守卫：必填字段健全时才做整卡 _valid_card，避免精简 fixture 属性访问越界。
+## 签名卡（track=="signature"）在 _parse_card 后不保留 cooldown_mins，此处允许缺省。
+static func _card_ready(c: Dictionary) -> bool:
+	var sig: bool = c.get("track", "") == "signature"
+	for k: String in ["id", "type", "enabled", "appointment", "director_note", "title",
+			"base_weight", "salience", "cooldown_mins", "base_turns", "when", "weight_modifiers"]:
+		if k == "cooldown_mins" and sig:
+			continue
+		if not c.has(k):
+			return false
+	return true
+
+## events 单卡覆写：先在副本上整体应用整份 patch（含 null 还原底本）并做整卡校验，
+## 整单合法即直接采纳（消除键序依赖，支持 ambient→signature 等跨字段联动覆写）；
+## 仅当整单不合法时才回退逐键校验，坏字段跳过记日志、null 还原底本，绝不连累整条卡。
+static func _apply_event_overrides(cards: Array, partials: Variant, base_cards: Variant,
+		has_base: bool, log_cb: Callable) -> void:
+	if not partials is Dictionary:
+		return
+	var index := {}
+	for i: int in cards.size():
+		if cards[i] is Dictionary:
+			index[str((cards[i] as Dictionary).get("id", ""))] = i
+	var base_index := {}
+	if has_base and base_cards is Array:
+		for bc: Variant in base_cards:
+			if bc is Dictionary:
+				base_index[str((bc as Dictionary).get("id", ""))] = bc
+	for card_id: Variant in partials:
+		if not card_id is String or not index.has(card_id):
+			continue
+		var patch: Variant = (partials as Dictionary)[card_id]
+		if not patch is Dictionary:
+			continue
+		var idx: int = int(index[card_id])
+		var row: Dictionary = cards[idx]
+		var base_row: Variant = base_index.get(card_id) if (has_base and base_index.has(card_id)) else null
+		# 整单候选：先把本卡 patch 全部字符串键写入副本（null 经底本还原），再整卡校验。
+		var candidate: Dictionary = row.duplicate(true)
+		for field: Variant in (patch as Dictionary):
+			if not field is String:
+				continue
+			var fname := str(field)
+			var value: Variant = (patch as Dictionary)[field]
+			if value == null:
+				_restore_null(candidate, base_row, has_base, fname)
+			else:
+				candidate[fname] = value
+		_sync_slots(candidate, patch, base_row, has_base)
+		if _card_ready(candidate) and _valid_card(candidate) and _valid_variants(candidate):
+			cards[idx] = candidate
+			continue
+		# 整单不合法：回退逐键校验，坏字段 fail_open 跳过并记单行日志、null 还原底本（禁把完整卡删残）。
+		var row_ready: bool = _card_ready(row)
+		for field2: Variant in (patch as Dictionary):
+			if not field2 is String:
+				continue
+			var fname2 := str(field2)
+			var value2: Variant = (patch as Dictionary)[field2]
+			if value2 == null:
+				if row_ready:
+					var probe: Dictionary = row.duplicate(true)
+					_restore_null(probe, base_row, has_base, fname2)
+					_sync_slots(probe, {fname2: null}, base_row, has_base)
+					if _card_ready(probe) and _valid_card(probe) and _valid_variants(probe):
+						row.clear()
+						row.merge(probe, true)
+					else:
+						_log_skip(log_cb, "events", card_id, fname2)
+				else:
+					_restore_null(row, base_row, has_base, fname2)
+				continue
+			if _valid_card_field(row, fname2, value2):
+				row[fname2] = value2
+				_sync_slots(row, {fname2: value2}, base_row, has_base)
+			else:
+				_log_skip(log_cb, "events", card_id, fname2)
+
+## characters 逐键覆写：支持非底本合法 ID（无有效字段不注空壳），坏字段跳过记日志、null 还原底本。
+static func _apply_character_overrides(table: Dictionary, partials: Variant, base_chars: Variant,
+		has_base: bool, log_cb: Callable) -> void:
+	if not partials is Dictionary:
+		return
+	for cid: Variant in partials:
+		if not identifier(cid):
+			continue
+		var patch: Variant = (partials as Dictionary)[cid]
+		if not patch is Dictionary:
+			continue
+		var existed: bool = table.get(cid) is Dictionary
+		var row: Dictionary = table[cid] if existed else {}
+		var base_row: Variant = (base_chars as Dictionary)[cid] if (has_base and base_chars is Dictionary and (base_chars as Dictionary).get(cid) is Dictionary) else null
+		for field: Variant in (patch as Dictionary):
+			if not field is String: continue
+			var fname := str(field)
+			var value: Variant = (patch as Dictionary)[field]
+			if value == null:
+				_restore_null(row, base_row, has_base, fname)
+			elif _valid_char_field(fname, value):
+				row[fname] = value
+			else:
+				_log_skip(log_cb, "characters", cid, fname)
+		if not existed and not row.is_empty():
+			table[cid] = row
+
+## 对底本 events/characters 文档应用 overrides（逐键校验 + null 还原底本，兼容 2 参数调用）。
+static func apply_overrides(doc: Variant, overrides: Variant, base_doc: Variant = null,
+		log_cb: Callable = Callable()) -> Variant:
+	if not doc is Dictionary or not overrides is Dictionary:
+		return doc
+	var d: Dictionary = (doc as Dictionary).duplicate(true)
+	var has_base: bool = base_doc is Dictionary
+	if d.get("characters") is Dictionary:
+		var base_chars: Variant = (base_doc as Dictionary).get("characters") if has_base else null
+		_apply_character_overrides(d.characters, overrides.get("characters"), base_chars, has_base, log_cb)
+		_disable_rows(d.characters, overrides.get("disabled_characters"))
+		var dis: Array = _ids(d.get("disabled_characters")) + _ids(overrides.get("disabled_characters"))
+		if not dis.is_empty():
+			d["disabled_characters"] = _ids(dis)
+	if d.get("cards") is Array:
+		var base_cards: Variant = (base_doc as Dictionary).get("cards") if has_base else null
+		_apply_event_overrides(d.cards, overrides.get("events"), base_cards, has_base, log_cb)
+		_disable_cards(d.cards, overrides.get("disabled_cards"))
+	return d
+
+## 对节点目录应用 nodes / disabled_nodes 覆写（逐键校验 + null 还原底本）。
+## 命中 nodes 中未出现的合法动态节点名时保留其已校验字段供后续目录合并；空壳不注入。
+static func apply_node_overrides(nodes: Variant, overrides: Variant, base_nodes: Variant = null,
+		log_cb: Callable = Callable()) -> Dictionary:
+	if not nodes is Dictionary:
+		return {}
+	var d: Dictionary = (nodes as Dictionary).duplicate(true)
+	if not overrides is Dictionary:
+		return d
+	var has_base: bool = base_nodes is Dictionary
+	var partials: Variant = overrides.get("nodes")
+	if partials is Dictionary:
+		for node_id: Variant in partials:
+			if not node_id is String or (node_id as String).strip_edges().is_empty():
+				continue
+			var patch: Variant = (partials as Dictionary)[node_id]
+			if not patch is Dictionary:
+				continue
+			var existed: bool = d.get(node_id) is Dictionary
+			if not existed:
+				d[node_id] = {}
+			var row: Dictionary = d[node_id]
+			var base_row: Variant = null
+			if has_base and (base_nodes as Dictionary).get(node_id) is Dictionary:
+				base_row = (base_nodes as Dictionary)[node_id]
+			for field: Variant in (patch as Dictionary):
+				if not field is String:
+					continue
+				var fname := str(field)
+				var value: Variant = (patch as Dictionary)[field]
+				if value == null:
+					_restore_null(row, base_row, has_base, fname)
+					continue
+				if _valid_node_field(fname, value):
+					row[fname] = _deep(value)
+				else:
+					_log_skip(log_cb, "nodes", node_id, fname)
+			if not existed and row.is_empty():
+				d.erase(node_id)
+	_disable_rows(d, overrides.get("disabled_nodes"))
+	return d

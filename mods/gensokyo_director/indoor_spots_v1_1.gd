@@ -1,113 +1,59 @@
 extends RefCounted
 ## gensokyo-director v1.1 三态室内地点精确白名单（严格对齐 SPEC.md §3.2）
-## 可直接并入 mods/gensokyo_director/world.gd 或由 world.gd preload 引用。
+## v1.5 Wave 0：9 张静态表与 INDOOR_LIGHT_HINT 已外置到 defaults/indoor_spots.json。
+## 加载契约：res:// 资源路径 + 单次惰性缓存；缺失/损坏只告警并安全降级为空表，绝不崩溃。
 
-const INDOOR_NODES: Dictionary = {
-	"kourindou": true,
-	"scarlet_devil_mansion_interior": true,
-}
+const PATH := "res://mods/gensokyo_director/defaults/indoor_spots.json"
 
-const PRIVATE_ROOMS: Dictionary = {
-	"私宅主卧": true,
-	"八云紫的方格天顶寝殿": true,
-	"蓬莱山辉夜的深闺奥座敷": true,
-	"幽幽子的本殿私室": true,
-	"蕾米莉亚的馆主私室": true,
-	"禁忌地下室": true,
-	"巫女后堂起居室": true,
-	"铃仙的侍从居室": true,
-	"妖梦的侍从居室": true,
-	"八云蓝的式神居室": true,
-	"咲夜的侍从室": true,
-	"美铃的休息室": true,
-	"八意永琳的私人书斋与秘药库": true,
-	"映姬的彼岸静室": true,
-	"地灵殿·觉的书斋": true,
-	"地灵殿·恋的房间": true,
-}
+static var _LOADED: bool = false
+static var _CACHE: Dictionary = {}
+static var INDOOR_NODES: Dictionary = _table("INDOOR_NODES")
+static var PRIVATE_ROOMS: Dictionary = _table("PRIVATE_ROOMS")
+static var PRIVATE_KEYWORDS: Array[String] = _strings("PRIVATE_KEYWORDS")
+static var BATH_SPOTS_PUBLIC: Dictionary = _table("BATH_SPOTS_PUBLIC")
+static var BATH_SPOTS_PRIVATE: Dictionary = _table("BATH_SPOTS_PRIVATE")
+static var BATH_SPOTS_INDOOR: Dictionary = _table("BATH_SPOTS_INDOOR")
+static var LODGING_INDOOR_SPOTS: Dictionary = _table("LODGING_INDOOR_SPOTS")
+static var PUBLIC_INDOOR_SPOTS: Dictionary = _table("PUBLIC_INDOOR_SPOTS")
+static var OUTDOOR_EXPLICIT_SPOTS: Dictionary = _table("OUTDOOR_EXPLICIT_SPOTS")
+static var INDOOR_LIGHT_HINT: String = _hint()
 
-const PRIVATE_KEYWORDS: Array[String] = [
-	"私室", "卧室", "主卧", "寝室", "闺房", "寝殿",
-]
+static func _data() -> Dictionary:
+	if not _LOADED:
+		_LOADED = true
+		var file := FileAccess.open(PATH, FileAccess.READ)
+		if file == null:
+			push_warning("indoor_spots.json 缺失，室内地点白名单退回空表")
+		else:
+			var parsed: Variant = JSON.parse_string(file.get_as_text())
+			if parsed is Dictionary:
+				_CACHE = parsed
+			else:
+				push_warning("indoor_spots.json 不可解析，室内地点白名单退回空表")
+	return _CACHE
 
-const BATH_SPOTS_PUBLIC: Dictionary = {
-	"村中汤屋·大众浴池": true,
-	"山麓秘汤野温泉": true,
-}
+static func _table(key: String) -> Dictionary:
+	var v: Variant = _data().get(key, {})
+	return v if v is Dictionary else {}
 
-const BATH_SPOTS_PRIVATE: Dictionary = {
-	"村中汤屋·贷切私汤": true,
-	"私宅汤池": true,
-}
+static func _strings(key: String) -> Array[String]:
+	var out: Array[String] = []
+	var v: Variant = _data().get(key, [])
+	if v is Array:
+		for item: Variant in v:
+			if item is String:
+				out.append(item)
+	return out
 
-const BATH_SPOTS_INDOOR: Dictionary = {
-	"村中汤屋·大众浴池": true,
-	"村中汤屋·贷切私汤": true,
-	"私宅汤池": true,
-	"山麓秘汤野温泉": true,
-	"村中汤屋": true,
-}
-
-const LODGING_INDOOR_SPOTS: Dictionary = {
-	"永远亭客卿居室": true,
-	"白玉楼客卿居室": true,
-	"八云古宅客卿房": true,
-	"神社偏院厢房": true,
-	"红魔馆二楼客房": true,
-	"旅笼客房": true,
-	"私宅客用厢房": true,
-	"私宅偏房": true,
-	"私宅厨房": true,
-	"私宅茶室与书阁": true,
-	"私宅长子房": true,
-	"私宅次子房": true,
-}
-
-const PUBLIC_INDOOR_SPOTS: Dictionary = {
-	"香霖堂店内": true,
-	"寺子屋": true,
-	"寺子屋后堂书斋": true,
-	"竹叶旅笼(客栈)": true,
-	"万屋杂货农具铺": true,
-	"鹤屋吴服店(裁缝)": true,
-	"雀桥团子茶屋与食堂": true,
-	"村口豆腐坊": true,
-	"村长宅邸": true,
-	"蓬莱药局诊疗室与药膳房": true,
-	"白玉楼本殿回廊与厨房": true,
-	"艮之境·古宅客堂与膳房": true,
-	"橙的遮风旧屋与冬日被炉": true,
-	"一楼大厅与厨房": true,
-	"地下大图书馆": true,
-	"二楼红毯长廊": true,
-	"雾雨魔法店": true,
-	"玛格特洛依德邸": true,
-	"林间空地的奇怪木屋": true,
-	"竹林隐居小屋": true,
-	"琪露诺的小冰屋": true,
-	"废弃洋馆": true,
-	"花田深处的洋馆": true,
-	"小町的渡口木屋": true,
-	"文文的山腰取材室": true,
-	"是非曲直厅大殿": true,
-	"华扇宫正殿": true,
-	"铃奈庵·店内": true,
-	"铃奈庵·里间": true,
-	"鬼之酒馆": true,
-	"地灵殿·大厅": true,
-}
-
-const OUTDOOR_EXPLICIT_SPOTS: Dictionary = {
-	"我的私宅院落": true,
-}
-
-const INDOOR_LIGHT_HINT: String = "此刻在室内，按她的性格与能力自然进场，不要无交代直接站在屋里。"
+static func _hint() -> String:
+	var v: Variant = _data().get("INDOOR_LIGHT_HINT", "")
+	return v if v is String else ""
 
 static func is_bath_same_gender_spot(sub_spot: String) -> bool:
 	var s := sub_spot.strip_edges()
 	return BATH_SPOTS_PUBLIC.has(s) or BATH_SPOTS_PRIVATE.has(s)
 
-static func classify_indoor_state(node_id: String, sub_spot: String) -> String:
+static func classify_indoor_state(node_id: String, sub_spot: String, extra_private: Variant = null) -> String:
 	var s := sub_spot.strip_edges()
 	if s == "" or s == "主区域":
 		return "indoor" if INDOOR_NODES.has(node_id) else "outdoor"
@@ -115,7 +61,22 @@ static func classify_indoor_state(node_id: String, sub_spot: String) -> String:
 		return "outdoor"
 	if PRIVATE_ROOMS.has(s) or BATH_SPOTS_INDOOR.has(s) or LODGING_INDOOR_SPOTS.has(s) or PUBLIC_INDOOR_SPOTS.has(s):
 		return "indoor"
+	var removed: Array[String] = []
+	var added: Array[String] = []
+	if extra_private is Array:
+		for item: Variant in (extra_private as Array):
+			if item is String:
+				var text := (item as String).strip_edges()
+				if text.begins_with("-") and text.length() > 1:
+					var rm := text.substr(1).strip_edges()
+					if not rm.is_empty():
+						removed.append(rm)
+				elif not text.is_empty():
+					added.append(text)
 	for kw: String in PRIVATE_KEYWORDS:
+		if kw not in removed and s.find(kw) != -1:
+			return "indoor"
+	for kw: String in added:
 		if s.find(kw) != -1:
 			return "indoor"
 	return "unknown"

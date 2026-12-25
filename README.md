@@ -28,7 +28,7 @@
   <a href="#-不是无脑随机借鉴经典大作的-ai-导演机制">🎬 导演机制</a> &nbsp;·&nbsp;
   <a href="#-核心体验">💫 核心体验</a> &nbsp;·&nbsp;
   <a href="#-跨-mod-联动可选不装也能正常玩">🔗 跨 MOD 联动</a> &nbsp;·&nbsp;
-  <a href="#-diy-扩展接入第三方角色-mod--自写事件卡">🛠️ DIY 扩展</a> &nbsp;·&nbsp;
+  <a href="#-diy-扩展接入第三方角色-mod--自写事件卡">🛠️ DIY 扩展</a>
 </p>
 
 </div>
@@ -66,17 +66,17 @@ flowchart LR
 
 ## 🚀 安装与上手
 
-### 1. 完整一键版（推荐，工坊一键安装即满血）
-1. 直接在 [东方幻想绘卷 · 幻想工坊](https://mod.thsandboxworkshop.top/) 一键安装，或从 GitHub Releases 下载 **`gensokyo_director.pck`**（无需解压）放进游戏目录的 `mods/` 文件夹（如装过旧版测试包请先删除）。
+### 1. 公开完整版（推荐，工坊一键安装即满血）
+1. 直接在 [东方幻想绘卷 · 幻想工坊](https://mod.thsandboxworkshop.top/) 一键安装，或从 GitHub Releases 下载 **`gensokyo_director_public_v1.6.0.pck`**（无需解压）放进游戏目录的 `mods/` 文件夹（如装过旧版请先删除）。
 2. 启动游戏，按 `F12` 确认 `GensokyoDirector` 已开启，右侧栏会自动出现可折叠的控制卡片。
-3. **开箱即含原版角色社交网与内置事件卡包**：首次启动会自动释放可编辑的角色表与内置卡包到存档目录的 `user://mods/`（Windows 一般在 `%APPDATA%\Godot\app_userdata\<游戏名>\mods\`）；**如果你之前已有自定义配置，绝不会被覆盖**。
+3. **开箱即含原版角色社交网与内置事件卡包**：升级新版本后内置底本会自动生效、不会被旧配置文件遮盖；如需自定义微调，可通过 `user://mods/overrides.json` 或外置卡包覆写，**已有自定义改动绝不会被覆盖**；默认兼容第三方新地图 MOD，无需额外配置白名单。
 
-### 2. 纯净轻量版与独立模板（DIY 玩家可选）
+### 2. 分离轻量版（DIY 玩家可选）
 
 > [!TIP]
-> 如果你打算完全从零自建卡池、不想自动释放原版 37 角色配置，Releases 另提供仅内置 4 张保底日常卡的 **`gensokyo_director_lite.pck`**（与完整版二选一安装，勿同时放进 `mods/`）。
+> 如果你打算完全从零自建或外置管理卡池，Releases 另提供纯引擎分离版 **`gensokyo_director_lite_v1.6.0.pck`**（与完整版二选一安装，勿同时放进 `mods/`）。
 
-- 如需随时重置或单独查阅原版 37 角色 + 22 张基础事件卡，可从 Releases 下载独立模板 **`public_vanilla_pack.zip`**（此模板用于重置/查阅基础表），将解压出的 `gensokyo_director_characters.json` 和 `gensokyo_director_events.json` 放进 `user://mods/`，**不用重启、不用重新打包**，下一回合自动生效。
+- 如需随时重置或单独查阅原版 37 角色双表，可从 Releases 下载独立模板 **`public_vanilla_pack.zip`**，将解压出的 `gensokyo_director_characters.json` 和 `gensokyo_director_events.json` 放进 `user://mods/`，**不用重启、不用重新打包**，下一回合自动生效。
 
 ### 3. 右侧面板与频率档位
 
@@ -86,9 +86,9 @@ flowchart LR
 
 | 频率档位 | 空闲触发间隔（按无访客回合计数） | 每日触发上限 | 推荐场景 |
 | :---: | :--- | :---: | :--- |
-| **`低`** | 每 **8** 个空闲回合后开始刷新 | 最多 **1 次 / 日** | 偏爱安静独处、偶尔串门的慢节奏长篇档 |
-| **`中`（默认）** | 每 **5** 个空闲回合后开始刷新 | 最多 **2 次 / 日** | 日常与社交最均衡的推荐档位 |
-| **`高`** | 每 **3** 个空闲回合后开始刷新 | 最多 **3 次 / 日** | 喜欢热闹、希望熟人常来走动的存档 |
+| **`低`** | 较舒缓的自然冷却与降温节奏 | 默认不限（可手动封顶） | 偏爱安静独处、偶尔串门的慢节奏长篇档 |
+| **`中`（默认）** | 日常与事件最均衡的自然节奏 | 默认不限（可手动封顶） | 推荐档位，连续触发后自然降温、跨夜舒缓 |
+| **`高`** | 更快的回温与刷新节奏 | 默认不限（可手动封顶） | 喜欢热闹、希望熟人常来走动的存档 |
 
 ---
 
@@ -150,9 +150,9 @@ flowchart LR
 装了新角色 MOD 后，哪怕不改任何配置，导演也能自动识别她们并用通用事件卡抽中。如果想给她们加上专属性格标签、挚友圈和日常手头事，编辑 `user://mods/gensokyo_director_characters.json` 即可。
 
 <details>
-<summary><b>📄 点此展开：角色配置 JSON 示例与字段说明</b></summary>
+<summary><b>📄 点此展开：角色配置 JSON 示例与 6 个字段说明</b></summary>
 
-先查清角色的 `char_id`（看该角色 MOD 的说明文件或游戏存档，例如 `char_marisa_th06`、`char_reimu_th06`），然后往 `"characters"` 对象里加一条：
+先查清角色的 `char_id`（看该角色 MOD 的说明文件或游戏存档，例如 `char_kosuzu`、`char_satori_th11`），然后往 `"characters"` 对象里加一条：
 
 ```json
 "char_your_mod_id": {
@@ -169,15 +169,13 @@ flowchart LR
 }
 ```
 
-支持以下字段：
+仅支持以下 6 个字段：
 - `enabled`（bool）：是否允许被抽中，设为 `false` 可彻底屏蔽该角色来访。
 - `gender`：`"female"` 或 `"male"`。
 - `tags`（字符串数组）：性格标签，用于匹配事件卡条件和权重。常用标签：`爱热闹`、`爱搞事`、`嗜酒`、`吃货`、`猎奇`、`乐于助人`、`文艺雅趣`、`手工匠人`、`音乐演艺`、`爱试药`、`正事`、`宅居`、`地底`、`孩童心智`、`禁足`（带 `禁足` 标签的角色默认不触发通用外出卡）。
 - `trait_stay_mult`（数值）：停留回合倍率（如爱凑热闹 `1.4`，忙着办正事 `0.7`，常规 `1.0`）。
 - `close_to`（角色 ID 数组）：挚友/熟人圈。
-- `agenda`（字符串数组，每条 ≤ 30 字）：角色平时手头在忙的 2–4 件具体小事，模板里带 `{agenda}` 时会随机挑一条给 AI 当开场引子；当角色在非本地地点在场且开启 `immersion.hide_nonlocal_agenda` 时，`{agenda}` 会被自动隐藏。
-- `power_tier`（可选，整数 `0..5` 或 `"T0".."T5"` 字符串）：覆盖游戏本体角色卡的原生实力档位；不填时读取原生 `power_tier`，仍缺失则按 `immersion.pending_power_tier`（默认 `5`）保守兜底。
-- `exempt_nodes`（可选，节点 ID 字符串数组）：该角色在这些地点视同本地人，豁免“宅居”等惩罚标签（例如 `["hakugyokurou"]`）。
+- `agenda`（字符串数组，每条 ≤ 30 字）：角色平时手头在忙的 2–4 件具体小事，模板里带 `{agenda}` 时会随机挑一条给 AI 当开场引子。
 
 </details>
 
@@ -220,15 +218,13 @@ flowchart LR
   - `director_note`：给 AI 的导演提示，支持占位符 `{char_name}`、`{agenda}`、`{last_memo}`、`{pending_promise}`、`{arrival_reason}`。
 - **常用可选字段**（不填则继承 `defaults`）：
   - `type`：`"visitor_arrival"`（角色来访）或 `"offstage"`（场外风声/动静，不拉角色入场）。
-  - `enabled`、`base_weight`（基础权重）、`salience`（重要度）、`cooldown_mins`（单卡冷却游戏分钟数，整数 ≥ 0）、`base_turns`（基础停留回合数）、`appointment`（旧字段，仍可读取兼容；推荐用 `encounter`）。
-  - `encounter`（默认 `"purposeful"`）：`"casual"` 偶遇/顺路（仅室外，且仅开放节点或本地在场）、`"purposeful"` 专程来访、`"special"` 破格设定（可跳过 `inaccessible`，但不可跳过物理铁律 `unavailable` / `scheduled_elsewhere`）。
+  - `enabled`、`base_weight`（基础权重）、`salience`（重要度）、`cooldown_mins`（单卡冷却游戏分钟数，整数 ≥ 0）、`base_turns`（基础停留回合数）、`appointment`（是否为正式邀约）。
   - `time_slots` / `season_affinity` / `allow_culprit`（卡面时段、季节倾向、是否允许异变黑手触发）。
-- **`when` 触发条件（仅支持以下 8 个键）**：
+- **`when` 触发条件（仅支持以下 7 个键）**：
   - `need_met`（bool：`true` 仅限已认识角色；`false` 表示不限，不是“仅限陌生人”）。
   - `ids`（限定角色 ID 数组）、`any_tags`（命中任一标签）、`exclude_tags`（排除标签）、`locations`（限定地点 ID 数组）。
   - `time_slots`（可选值：`morning` / `noon` / `afternoon` / `evening` / `night`）。
   - `seasons`（可选值：`盛夏` / `深秋` / `寒冬` / `早春`）。
-  - `outdoor_only`（bool，默认 `false`）：设为 `true` 时仅室外可触发，室内/私室/未知一律拦截。
 - **`weight_modifiers`**：权重修正数组，每项格式为 `{"if_tag": "标签名", "op": "add" | "factor", "val": 数值}`。
 - **`variants`**：情境变体数组，每项包含 `when`（支持 `time_slots` / `has_agenda` / `has_memo` / `indoor`）和需要覆盖的 `director_note` 等字段。
 

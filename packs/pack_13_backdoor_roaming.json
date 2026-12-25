@@ -1,25 +1,25 @@
 {
- "schema_version": "1.4-content",
- "pack_id": "v14_region_13",
- "region": "后户之国与跨地点游走",
- "track": "signature",
- "cards": [
-  {
-   "id": "char_yukari_th07_c189",
-   "track": "signature",
-   "title": "背后裂开的眼睛",
-   "rarity_tier": "common",
-   "cadence_tier": "medium",
-   "when": {
-    "ids": [
-     "char_yukari_th07"
-    ],
-    "time_slots": [
-     "evening",
-     "night"
-    ]
-   },
-   "director_note": "走路时突然感觉背后发凉，一道隙间凭空张开，紫笑眯眯地递出一件来历不明的外界小玩意让你鉴定。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
-  }
- ]
+  "schema_version": "1.4-content",
+  "pack_id": "v14_region_13",
+  "region": "后户之国与跨地点游走",
+  "track": "signature",
+  "cards": [
+    {
+      "id": "char_yukari_th07_c189",
+      "track": "signature",
+      "title": "背后裂开的眼睛",
+      "rarity_tier": "common",
+      "cadence_tier": "medium",
+      "when": {
+        "ids": [
+          "char_yukari_th07"
+        ],
+        "time_slots": [
+          "evening",
+          "night"
+        ]
+      },
+      "director_note": "走路时突然感觉背后发凉，一道隙间凭空张开，紫笑眯眯地递出一件来历不明的外界小玩意让你鉴定。请紧扣角色一设口癖自然切入，仅挑1-2条贴合眼前的细节，严禁报菜名或替玩家表态，把接话与决定权留给玩家。{agenda}{last_memo}"
+    }
+  ]
 }

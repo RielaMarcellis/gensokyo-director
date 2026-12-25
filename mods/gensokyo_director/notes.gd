@@ -2,13 +2,13 @@ extends RefCounted
 ## 只给下一次 PB 的临时镜头衔接；不碰立绘、对话历史或游戏记忆。
 
 const CONTEXT := "romance_and_memo_context"
-const Store = preload("res://mods/gensokyo_director/store.gd")
+const Defaults = preload("res://mods/gensokyo_director/director_defaults.gd")
 ## v1.4-r3 Option B：叙事模板整段外置到只读资源，代码内不再写死整段文案。
 ## 加载失败或键缺失时退回「安全极简自然句」并记一条告警，绝不阻塞出话。
 const TEMPLATES := "res://mods/gensokyo_director/defaults/narrative_templates.json"
-const BUDGET := Store.PROMPT_LIMITS["budget"]
-const HOOK_MAX := Store.PROMPT_LIMITS["hook_max"]
-const ARRIVAL_MAX := Store.PROMPT_LIMITS["arrival_max"]
+const BUDGET := Defaults.PROMPT_LIMITS["budget"]
+const HOOK_MAX := Defaults.PROMPT_LIMITS["hook_max"]
+const ARRIVAL_MAX := Defaults.PROMPT_LIMITS["arrival_max"]
 const Spots = preload("res://mods/gensokyo_director/indoor_spots_v1_1.gd")
 const MIN_HEADER := "【本回合提示】"
 const MIN_AFTER := "接着写眼前的人正在做什么。"

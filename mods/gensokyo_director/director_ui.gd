@@ -17,9 +17,9 @@ const FREQ_LABELS: Dictionary = {
 	"high": "高",
 }
 const FREQ_TOOLTIPS: Dictionary = {
-	"low": "低频：退场后空闲 8 回合 · 每日上限 1 次",
-	"medium": "中频（默认）：退场后空闲 5 回合 · 每日上限 2 次",
-	"high": "高频：退场后空闲 3 回合 · 每日上限 3 次",
+	"low": "低频：温度计张力衰减慢 · 拜访间隔自然拉长（阈值随当日温度与保底动态决定）",
+	"medium": "中频（默认）：温度计张力衰减适中 · 拜访节奏均衡",
+	"high": "高频：温度计张力衰减快 · 拜访更频繁",
 }
 
 var _director: Node = null
@@ -102,6 +102,7 @@ func sync_ui(scene: Node, snapshot: Dictionary) -> void:
 
 	var sig: String = _build_render_signature(snapshot)
 	if sig == _last_sig:
+		_sync_height_if_drifted()
 		return
 	_last_sig = sig
 	_render_snapshot(snapshot)
@@ -403,7 +404,7 @@ func _build_card_tree() -> void:
 	count_row.add_child(_count_key_lbl)
 
 	_count_val_lbl = Label.new()
-	_count_val_lbl.text = "0 / 2"
+	_count_val_lbl.text = "0 次"
 	_count_val_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_count_val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_count_val_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -496,7 +497,6 @@ func _build_render_signature(snapshot: Dictionary) -> String:
 		"cc=" + str(bool(snapshot.get("character_created", false))),
 		"fr=" + str(snapshot.get("frequency", "medium")),
 		"tc=" + str(int(snapshot.get("today_count", 0))),
-		"dc=" + str(int(snapshot.get("daily_cap", 2))),
 		"cd=" + str(int(snapshot.get("cooldown_remaining_turns", 0))),
 		"hv=" + str(bool(snapshot.get("has_active_visitors", false))),
 		"ls=" + str(snapshot.get("last_skip", "")),
@@ -514,7 +514,6 @@ func _render_snapshot(snapshot: Dictionary) -> void:
 	var char_created: bool = bool(snapshot.get("character_created", false))
 	var freq: String = str(snapshot.get("frequency", "medium"))
 	var today_count: int = int(snapshot.get("today_count", 0))
-	var daily_cap: int = int(snapshot.get("daily_cap", 2))
 	var cooldown_rem: int = int(snapshot.get("cooldown_remaining_turns", 0))
 	var visitor_names: PackedStringArray = _extract_visitor_names(snapshot)
 	var has_visitors: bool = bool(snapshot.get("has_active_visitors", false)) or (not visitor_names.is_empty())
@@ -525,7 +524,7 @@ func _render_snapshot(snapshot: Dictionary) -> void:
 		accent_kind = "paused"
 	elif has_visitors:
 		accent_kind = "visitor"
-	elif (daily_cap > 0 and today_count >= daily_cap) or cooldown_rem > 0:
+	elif cooldown_rem > 0:
 		accent_kind = "cooldown"
 
 	if accent_kind != _last_accent_kind:
@@ -541,7 +540,7 @@ func _render_snapshot(snapshot: Dictionary) -> void:
 	if _chevron_lbl.text != want_chevron:
 		_chevron_lbl.text = want_chevron
 
-	var badge_txt: String = _format_header_badge(enabled, char_created, today_count, daily_cap, has_visitors, visitor_names)
+	var badge_txt: String = _format_header_badge(enabled, char_created, today_count, has_visitors, visitor_names)
 	if _header_badge_lbl.text != badge_txt:
 		_header_badge_lbl.text = badge_txt
 	var badge_color: Color = _pal["fg_muted"] as Color
@@ -566,23 +565,21 @@ func _render_snapshot(snapshot: Dictionary) -> void:
 			_apply_freq_btn_style(fb, is_sel, enabled)
 
 	# 5. 控件 ③：只读状态区
-	var count_txt: String = "%d / %d" % [today_count, daily_cap] if char_created else "--"
+	var count_txt: String = "--"
+	if char_created:
+		count_txt = "%d 次" % today_count
 	if _count_val_lbl.text != count_txt:
 		_count_val_lbl.text = count_txt
 	var count_color: Color = _pal["fg_main"] as Color
-	if char_created and daily_cap > 0 and today_count >= daily_cap:
-		count_color = _pal["info_fg"] as Color
 	_set_label_color(_count_val_lbl, count_color)
 
-	var next_txt: String = _format_next_status(char_created, enabled, today_count, daily_cap, has_visitors, cooldown_rem)
+	var next_txt: String = _format_next_status(char_created, enabled, today_count, has_visitors, cooldown_rem)
 	next_txt += _skip_suffix(next_txt, str(snapshot.get("last_skip", "")))
 	if _next_val_lbl.text != next_txt:
 		_next_val_lbl.text = next_txt
 	var next_color: Color = _pal["fg_muted"] as Color
 	if not char_created or not enabled:
 		next_color = _pal["fg_muted"] as Color
-	elif daily_cap > 0 and today_count >= daily_cap:
-		next_color = _pal["info_fg"] as Color
 	elif has_visitors or cooldown_rem > 0:
 		next_color = _pal["info_fg"] as Color
 	else:
@@ -645,7 +642,6 @@ func _format_header_badge(
 	enabled: bool,
 	char_created: bool,
 	today_count: int,
-	daily_cap: int,
 	has_visitors: bool,
 	visitor_names: PackedStringArray
 ) -> String:
@@ -659,18 +655,16 @@ func _format_header_badge(
 		return "来访中"
 	if not enabled:
 		return "已暂停"
-	return "%d/%d" % [today_count, daily_cap]
+	return "%d次" % today_count
 
 
-func _format_next_status(created: bool, enabled: bool, today: int, cap: int, has_visitors: bool, turns: int) -> String:
+func _format_next_status(created: bool, enabled: bool, today: int, has_visitors: bool, turns: int) -> String:
 	if not created:
 		return "--"
 	if has_visitors:
 		return "访客在场"
 	if not enabled:
 		return "已暂停"
-	if cap > 0 and today >= cap:
-		return "今日已满"
 	return "余 %d 回合" % turns if turns > 0 else "就绪"
 
 ## v1.2 UX（P1-4）：只给「余 N 回合 / 就绪」两种状态补一个轻量原因后缀；访客在场 / 已暂停 / 今日已满 / 未开局不加。
@@ -816,8 +810,22 @@ func _schedule_height_sync() -> void:
 	Callable(self, "_apply_height_sync").call_deferred()
 
 
+func _sync_height_if_drifted() -> void:
+	if not is_instance_valid(_root_panel) or not is_instance_valid(_root_margin):
+		return
+	if _root_panel.size.x < 40.0:
+		return
+	var min_sz: Vector2 = _root_margin.get_combined_minimum_size()
+	var target_h: float = maxf(36.0, ceilf(min_sz.y) + 2.0)
+	if absf(_root_panel.custom_minimum_size.y - target_h) > 1.0:
+		_root_panel.custom_minimum_size = Vector2(0.0, target_h)
+
+
 func _apply_height_sync() -> void:
 	if not is_instance_valid(_root_panel) or not is_instance_valid(_root_margin):
+		return
+	# 容器尚未获得有效宽度前不计算折行高度，避免 0 宽折成 N 行把卡片撑出大片空白。
+	if _root_panel.size.x < 40.0:
 		return
 	var min_sz: Vector2 = _root_margin.get_combined_minimum_size()
 	var target_h: float = maxf(36.0, ceilf(min_sz.y) + 2.0)
@@ -844,7 +852,7 @@ func _detect_palette_signature() -> String:
 
 
 func _get_framework_bridge() -> Node:
-	if _director == null or not is_instance_valid(_director):
+	if _director == null or not is_instance_valid(_director) or not _director.is_inside_tree():
 		return null
 	var tree: SceneTree = _director.get_tree()
 	if tree == null or tree.root == null:

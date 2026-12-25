@@ -1,0 +1,323 @@
+{
+  "schema_version": "1.5-content",
+  "pack_id": "pack_00_ambient_motives_v15",
+  "description": "v1.5 零 OOC + 白黑名单加固版：10 张基础通用动机日常卡",
+  "cards": [
+    {
+      "id": "motive_ask_help",
+      "track": "ambient",
+      "title": "有事相求",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "purposeful",
+      "base_weight": 10,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 5,
+      "when": {
+        "exclude_tags": [
+          "禁足",
+          "上位者"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "{char_name}专门寻过来，按自身一贯的口吻、身份与社交距离提起手头一桩略显棘手的私事或杂务，想请玩家搭把手帮个忙。要求具体而不强人所难，若玩家抽不开身或婉拒也会体面作罢。{agenda}{pending_promise}"
+    },
+    {
+      "id": "motive_return_favor",
+      "track": "ambient",
+      "title": "来还人情",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "purposeful",
+      "base_weight": 10,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 4,
+      "when": {
+        "need_met": true,
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "{char_name}带着一份具体的谢礼或明确的旧人情找来，或还人情或提一件具体的新请托，绝不凭空编造未发生过的旧事。{last_memo}{pending_promise}"
+    },
+    {
+      "id": "motive_share_news",
+      "track": "ambient",
+      "title": "顺路聊新鲜事",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "casual",
+      "base_weight": 10,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 4,
+      "when": {
+        "exclude_tags": [
+          "禁足",
+          "社恐"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "{char_name}顺路撞见玩家，按自身一贯的兴致与口吻提起一件刚亲眼撞见或听闻的具体新鲜事（点出具体人物、物件或地点；喜静或高冷者只作随口一提），聊完不强留。{agenda}"
+    },
+    {
+      "id": "motive_passing_by",
+      "track": "ambient",
+      "title": "路过打个照面",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "casual",
+      "base_weight": 10,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 3,
+      "when": {
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "{char_name}正忙着自己手头的一桩具体差事路过此地，顺脚停下来跟玩家打个照面聊两句，点到即止不强留。{agenda}{pending_promise}",
+      "variants": [
+        {
+          "when": {
+            "time_slots": [
+              "evening",
+              "night"
+            ]
+          },
+          "director_note": "{char_name}趁着傍晚或夜色办完事路过此地，顺脚打个照面顺口问问玩家今晚打算，自然收尾不强留。{agenda}",
+          "soft_move": false
+        }
+      ]
+    },
+    {
+      "id": "motive_hangout",
+      "track": "ambient",
+      "title": "拉人凑热闹",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "purposeful",
+      "base_weight": 10,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 5,
+      "when": {
+        "any_tags": [
+          "爱热闹",
+          "爱搞事",
+          "音乐演艺"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "{char_name}找上门或顺道碰面，按自身性子抛出一个具体的去处、比赛、演奏或热闹玩意想拉玩家一块凑趣，去不去全由玩家拍板。{agenda}"
+    },
+    {
+      "id": "motive_drink",
+      "track": "ambient",
+      "title": "拎壶小酌",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "purposeful",
+      "base_weight": 14,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 6,
+      "time_slots": [
+        "afternoon",
+        "evening",
+        "night"
+      ],
+      "when": {
+        "any_tags": [
+          "嗜酒"
+        ],
+        "exclude_tags": [
+          "禁足",
+          "孩童心智"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "{char_name}拎着一壶明确品名的好酒或下酒小菜找来，想约玩家小酌几杯聊近况，玩家可直接推辞不喝。{agenda}",
+      "variants": [
+        {
+          "when": {
+            "time_slots": [
+              "night"
+            ]
+          },
+          "director_note": "{char_name}趁夜色拎着温好的酒壶找上门，想趁夜静小酌几杯扯闲篇，玩家婉拒也会爽快作罢。{last_memo}",
+          "soft_move": false
+        }
+      ]
+    },
+    {
+      "id": "motive_food",
+      "track": "ambient",
+      "title": "顺手分点吃食",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "purposeful",
+      "base_weight": 14,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 4,
+      "when": {
+        "any_tags": [
+          "吃货"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "{char_name}提着一份刚买或刚做好的具体点心/吃食（写明食物名称与香气），按自身性子找玩家分尝、讨口尝鲜或炫耀手艺。{agenda}"
+    },
+    {
+      "id": "motive_inquire",
+      "track": "ambient",
+      "title": "打听与考据",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "purposeful",
+      "base_weight": 10,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 4,
+      "when": {
+        "any_tags": [
+          "正事",
+          "文艺雅趣",
+          "猎奇"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "{char_name}带着手头的记事、书卷或一件古怪线索找来，向玩家求证一个具体疑问、旧闻或稀奇见闻，聊完可各忙各的。{agenda}{last_memo}"
+    },
+    {
+      "id": "motive_craft",
+      "track": "ambient",
+      "title": "缺件趁手材料",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "purposeful",
+      "base_weight": 12,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 4,
+      "when": {
+        "any_tags": [
+          "手工匠人",
+          "爱试药"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "{char_name}手头的活计正好缺了一样具体材料、零件或试手帮手，拿半成品给玩家瞧并打听门路，允许婉拒。{agenda}"
+    },
+    {
+      "id": "motive_complain",
+      "track": "ambient",
+      "title": "找茬或拌嘴",
+      "type": "visitor_arrival",
+      "enabled": true,
+      "appointment": false,
+      "encounter": "purposeful",
+      "base_weight": 6,
+      "salience": 10,
+      "cooldown_mins": 180,
+      "base_turns": 4,
+      "when": {
+        "any_tags": [
+          "爱搞事",
+          "爱热闹"
+        ],
+        "exclude_tags": [
+          "禁足"
+        ]
+      },
+      "weight_modifiers": [
+        {
+          "if_tag": "宅居",
+          "op": "factor",
+          "val": 0.4
+        }
+      ],
+      "director_note": "{char_name}带着一件具体的不服气、小牢骚或恶作剧点子找上门拌嘴较真，有来有回但把握分寸不硬起冲突。{last_memo}{agenda}"
+    }
+  ]
+}
