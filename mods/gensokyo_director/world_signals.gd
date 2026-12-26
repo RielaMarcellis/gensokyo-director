@@ -7,6 +7,7 @@ const NATIVE_PROMISE_PATTERN: String = "(?:明日|明天)\\s*[（(]\\s*第\\s*(\
 const GROUP_ORDER: Array[String] = ["bunbunmaru", "village_board", "banquets", "relationships", "personal", "environment"]
 const QUEST_KEYS: Array[String] = ["accepted", "hook", "id", "reward", "title"]
 
+
 static func _is_pure(value: Variant) -> bool:
 	var t := typeof(value)
 	match t:
@@ -26,27 +27,30 @@ static func _is_pure(value: Variant) -> bool:
 			return true
 	return false
 
+
 static func _read_field(source: Variant, key: String) -> Dictionary:
 	if source == null:
-		return {"status": "missing"}
+		return { "status": "missing" }
 	if typeof(source) == TYPE_DICTIONARY:
 		var table: Dictionary = source
 		if not table.has(key):
-			return {"status": "missing"}
-		return {"status": "ok", "value": table[key]}
+			return { "status": "missing" }
+		return { "status": "ok", "value": table[key] }
 	if source is Object:
 		var obj: Object = source
 		for prop: Dictionary in obj.get_property_list():
 			if String(prop.get("name", "")) == key:
-				return {"status": "ok", "value": obj.get(key)}
-		return {"status": "missing"}
-	return {"status": "missing"}
+				return { "status": "ok", "value": obj.get(key) }
+		return { "status": "missing" }
+	return { "status": "missing" }
+
 
 static func _resolve(gs: Variant, sm: Variant, key: String) -> Dictionary:
 	var from_gs := _read_field(gs, key)
 	if String(from_gs.get("status", "")) == "ok":
 		return from_gs
 	return _read_field(sm, key)
+
 
 static func _group(group: String, data: Dictionary, pending: Array[String]) -> Dictionary:
 	return {
@@ -55,6 +59,7 @@ static func _group(group: String, data: Dictionary, pending: Array[String]) -> D
 		"pending": pending.duplicate(),
 		"data": data,
 	}
+
 
 static func _has_quest_shape(entry: Variant) -> bool:
 	if typeof(entry) != TYPE_DICTIONARY:
@@ -70,6 +75,7 @@ static func _has_quest_shape(entry: Variant) -> bool:
 		if t != TYPE_STRING and t != TYPE_STRING_NAME:
 			return false
 	return true
+
 
 static func _collect_named_prefix(source: Variant, prefix: String, data: Dictionary, pending: Array[String]) -> int:
 	var found := 0
@@ -100,6 +106,7 @@ static func _collect_named_prefix(source: Variant, prefix: String, data: Diction
 
 # ---------------------------------------------------------------- #3 六组适配器
 
+
 static func collect_bunbunmaru(gs: Variant, sm: Variant) -> Dictionary:
 	var data: Dictionary = {}
 	var pending: Array[String] = []
@@ -109,6 +116,7 @@ static func collect_bunbunmaru(gs: Variant, sm: Variant) -> Dictionary:
 	if found == 0:
 		pending.append("bunbunmaru_*")
 	return _group("bunbunmaru", data, pending)
+
 
 static func collect_village_board(gs: Variant, sm: Variant) -> Dictionary:
 	var data: Dictionary = {}
@@ -145,6 +153,7 @@ static func collect_village_board(gs: Variant, sm: Variant) -> Dictionary:
 		data["commissions"] = valid_commissions
 	data["skipped"] = skipped
 	return _group("village_board", data, pending)
+
 
 static func collect_banquets(gs: Variant, sm: Variant) -> Dictionary:
 	var data: Dictionary = {}
@@ -185,6 +194,7 @@ static func collect_banquets(gs: Variant, sm: Variant) -> Dictionary:
 			pending.append(key)
 	return _group("banquets", data, pending)
 
+
 static func collect_relationship_containers(gs: Variant, sm: Variant) -> Dictionary:
 	var data: Dictionary = {}
 	var pending: Array[String] = []
@@ -196,8 +206,9 @@ static func collect_relationship_containers(gs: Variant, sm: Variant) -> Diction
 		if typeof(field["value"]) != TYPE_DICTIONARY:
 			pending.append(key)
 			continue
-		data[key] = {"entries": (field["value"] as Dictionary).size()}
+		data[key] = { "entries": (field["value"] as Dictionary).size() }
 	return _group("relationships", data, pending)
+
 
 static func collect_personal(gs: Variant, sm: Variant) -> Dictionary:
 	var data: Dictionary = {}
@@ -228,6 +239,7 @@ static func collect_personal(gs: Variant, sm: Variant) -> Dictionary:
 			pending.append(key)
 	return _group("personal", data, pending)
 
+
 static func _valid_roam_rows(plan: Dictionary) -> Dictionary:
 	var rows_by_char: Dictionary = {}
 	var skipped := 0
@@ -243,7 +255,8 @@ static func _valid_roam_rows(plan: Dictionary) -> Dictionary:
 				continue
 			valid.append(row)
 		rows_by_char[cid] = valid
-	return {"rows": rows_by_char, "characters": rows_by_char.size(), "skipped": skipped}
+	return { "rows": rows_by_char, "characters": rows_by_char.size(), "skipped": skipped }
+
 
 static func collect_environment(gs: Variant, sm: Variant) -> Dictionary:
 	var data: Dictionary = {}
@@ -296,6 +309,7 @@ static func collect_environment(gs: Variant, sm: Variant) -> Dictionary:
 		data["future_roam_plans"] = future_counts
 	return _group("environment", data, pending)
 
+
 static func collect_all(gs: Variant = null, sm: Variant = null) -> Dictionary:
 	return {
 		"bunbunmaru": collect_bunbunmaru(gs, sm),
@@ -306,21 +320,23 @@ static func collect_all(gs: Variant = null, sm: Variant = null) -> Dictionary:
 		"environment": collect_environment(gs, sm),
 	}
 
+
 static func query_relationship(gs: Variant, sm: Variant, cid: String) -> Dictionary:
 	var out: Dictionary = {}
 	for key: String in ["stood_up_records", "jealousy", "char_gifted_keepsakes"]:
 		var field := _resolve(gs, sm, key)
 		if String(field.get("status", "")) != "ok" or typeof(field["value"]) != TYPE_DICTIONARY:
-			out[key] = {"status": "pending", "value": null}
+			out[key] = { "status": "pending", "value": null }
 			continue
 		var table: Dictionary = field["value"]
 		if table.has(cid):
-			out[key] = {"status": "ok", "value": table[cid]}
+			out[key] = { "status": "ok", "value": table[cid] }
 		else:
-			out[key] = {"status": "absent", "value": null}
+			out[key] = { "status": "absent", "value": null }
 	return out
 
 # ---------------------------------------------------------------- #4 双轨催办
+
 
 static func _hook_text(entry: Variant) -> String:
 	if typeof(entry) == TYPE_STRING or typeof(entry) == TYPE_STRING_NAME:
@@ -332,15 +348,17 @@ static func _hook_text(entry: Variant) -> String:
 				return str(row[key])
 	return ""
 
+
 static func _native_id(text: String) -> String:
 	return "native:" + text.sha256_text().substr(0, 16)
+
 
 static func _scan_native(gs: Variant, curr_day: int, consumed: Dictionary) -> Dictionary:
 	var hits: Array = []
 	var skipped := 0
 	var field := _read_field(gs, "memory_hooks")
 	if String(field.get("status", "")) != "ok" or typeof(field["value"]) != TYPE_ARRAY:
-		return {"hits": hits, "skipped": 1, "pending": "memory_hooks"}
+		return { "hits": hits, "skipped": 1, "pending": "memory_hooks" }
 	var regex := RegEx.create_from_string(NATIVE_PROMISE_PATTERN)
 	var seen_ids := {}
 	for entry: Variant in (field["value"] as Array):
@@ -367,7 +385,8 @@ static func _scan_native(gs: Variant, curr_day: int, consumed: Dictionary) -> Di
 			"overdue_days": curr_day - due_day,
 			"text": text,
 		})
-	return {"hits": hits, "skipped": skipped, "pending": ""}
+	return { "hits": hits, "skipped": skipped, "pending": "" }
+
 
 static func _scan_external(external_hooks: Array, curr_day: int, consumed: Dictionary) -> Dictionary:
 	var hits: Array = []
@@ -395,10 +414,16 @@ static func _scan_external(external_hooks: Array, curr_day: int, consumed: Dicti
 			"overdue_days": curr_day - int(due),
 			"text": _hook_text(row),
 		})
-		consumed[hook_id] = {"total_mins": curr_day * 1440, "hist_len": 0, "consumed_day": curr_day, "due_day": int(due)}
-	return {"hits": hits, "skipped": skipped}
+		consumed[hook_id] = { "total_mins": curr_day * 1440, "hist_len": 0, "consumed_day": curr_day, "due_day": int(due) }
+	return { "hits": hits, "skipped": skipped }
 
-static func scan_expired(gs: Variant, curr_day: int, external_hooks: Array = [], consumed_hooks: Dictionary = {}) -> Dictionary:
+
+static func scan_expired(
+	gs: Variant,
+	curr_day: int,
+	external_hooks: Array = [],
+	consumed_hooks: Dictionary = {},
+) -> Dictionary:
 	var consumed: Dictionary = consumed_hooks.duplicate(true)
 	var native := _scan_native(gs, curr_day, consumed)
 	var external := _scan_external(external_hooks, curr_day, consumed)
@@ -411,6 +436,7 @@ static func scan_expired(gs: Variant, curr_day: int, external_hooks: Array = [],
 	}
 
 # ---------------------------------------------------------------- #7 缘织只读探测
+
 
 static func has_moon_weave(gs: Variant) -> bool:
 	var field := _read_field(gs, "first_met_day")

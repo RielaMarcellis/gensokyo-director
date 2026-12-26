@@ -3,6 +3,7 @@ extends RefCounted
 
 const CONTEXT := "romance_and_memo_context"
 const Defaults = preload("res://mods/gensokyo_director/director_defaults.gd")
+const Types = preload("res://mods/gensokyo_director/director_types.gd")
 ## v1.4-r3 Option B：叙事模板整段外置到只读资源，代码内不再写死整段文案。
 ## 加载失败或键缺失时退回「安全极简自然句」并记一条告警，绝不阻塞出话。
 const TEMPLATES := "res://mods/gensokyo_director/defaults/narrative_templates.json"
@@ -13,6 +14,7 @@ const Spots = preload("res://mods/gensokyo_director/indoor_spots_v1_1.gd")
 const MIN_HEADER := "【本回合提示】"
 const MIN_AFTER := "接着写眼前的人正在做什么。"
 const MIN_ARRIVAL_LABEL := "这趟过来的由头："
+
 static var HEADER: String = MIN_HEADER
 static var TONES: Dictionary = {}
 static var AFTER: String = MIN_AFTER
@@ -22,16 +24,23 @@ static var SOFT_CAST: String = ""
 static var SOFT_MOVES: Array = []
 static var SOFT_TAIL: String = ""
 static var ARRIVAL_LABEL: String = MIN_ARRIVAL_LABEL
-static var LABELS: Dictionary = {"{agenda}":"手头的事：", "{last_memo}":"最近的备忘：", "{pending_promise}":"尚未了结的约定：", "{arrival_reason}":MIN_ARRIVAL_LABEL}
+static var LABELS: Dictionary = {
+	"{agenda}": "手头的事：",
+	"{last_memo}": "最近的备忘：",
+	"{pending_promise}": "尚未了结的约定：",
+	"{arrival_reason}": MIN_ARRIVAL_LABEL,
+}
 static var _loaded := false
 static var _sentences := RegEx.create_from_string(r"(?s).+?(?:[。！？!?；;]+[”’」』）)]*|\.(?=\s|$)|\n+|$)")
 static var _date := RegEx.create_from_string(r"(?:明日|明天)\s*[（(]\s*第\s*(\d+)\s*天\s*[）)]")
 static var _done := RegEx.create_from_string(r"(?i)\[x\]|✅|【完成】|\[完成\]|已(?:完成|办结|履行|兑现|解决|取消|结束)")
 static var _tokens := RegEx.create_from_string(r"\{(?:char_name|agenda|last_memo|pending_promise|arrival_reason)\}")
 
+
 static func _pick_str(data: Dictionary, key: String, fallback: String) -> String:
 	var v: Variant = data.get(key)
 	return v if v is String and not str(v).strip_edges().is_empty() else fallback
+
 
 static func _ensure() -> void:
 	if _loaded:
@@ -54,20 +63,27 @@ static func _ensure() -> void:
 	if data.get("tones") is Dictionary:
 		TONES = data.tones
 	if data.get("labels") is Dictionary:
+		var lbls: Dictionary = data.labels
 		for key: String in LABELS.keys():
-			if data.labels.get(key) is String and not str(data.labels[key]).strip_edges().is_empty():
-				LABELS[key] = data.labels[key]
+			if lbls.get(key) is String and not str(lbls[key]).strip_edges().is_empty():
+				LABELS[key] = lbls[key]
 	LABELS["{arrival_reason}"] = ARRIVAL_LABEL
 	if data.get("soft_moves") is Array:
-		SOFT_MOVES = data.soft_moves.filter(func(x: Variant) -> bool: return x is String and not str(x).strip_edges().is_empty())
+		SOFT_MOVES = (data.soft_moves as Array).filter(func(x: Variant) -> bool: return x is String and not str(x).strip_edges().is_empty())
+
 
 static func _memo(raw: Variant) -> String:
 	if raw is Array:
-		for i: int in range(raw.size() - 1, -1, -1):
-			var item: Variant = raw[i].get("text") if raw[i] is Dictionary else raw[i]
-			if item is String and not item.strip_edges().is_empty():
-				return item.strip_escapes().strip_edges().left(30)
+		var arr: Array = raw
+		for i: int in range(arr.size() - 1, -1, -1):
+			var elem: Variant = arr[i]
+			var item: Variant = (elem as Dictionary).get("text") if elem is Dictionary else elem
+			if item is String:
+				var s: String = item
+				if not s.strip_edges().is_empty():
+					return s.strip_escapes().strip_edges().left(30)
 	return ""
+
 
 static func _agenda(ctx: Dictionary) -> String:
 	for item: String in ctx.get("agenda", []):
@@ -76,25 +92,29 @@ static func _agenda(ctx: Dictionary) -> String:
 			return text
 	return ""
 
+
 static func _promise(pick: Dictionary, ctx: Dictionary) -> String:
 	# v1.2 M1：优先用今天还没赴约的正式约定（GensokyoDirector 已用 World.date_promise 只读算好），无命中再回退 v1.1 文本备忘。
+	var pick_row := Types.CandidateRow.from_dict(pick)
 	var dated: String = str(ctx.get("date_promise", "")).strip_escapes().strip_edges()
-	if not dated.is_empty() and pick.get("cid", "") != "":
+	if not dated.is_empty() and not pick_row.cid.is_empty():
 		return dated.left(30)
 	var plan: Variant = ctx.get("daily_roam_plan")
 	var hooks: Variant = ctx.get("hooks")
-	if pick.cid == "" or not plan is Dictionary or not hooks is Array or not ctx.has("day"):
+	if pick_row.cid.is_empty() or not plan is Dictionary or not hooks is Array or not ctx.has("day"):
 		return ""
-	var entries: Variant = plan.get(pick.cid, [])
+	var entries: Variant = (plan as Dictionary).get(pick_row.cid, [])
 	if not entries is Array:
 		return ""
 	# 活日程无 target_day 时属于今天；已有预约不再提示，别人的游荡不占约。
 	var booked := {}
-	for row: Variant in entries:
-		if row is Dictionary and row.get("node") is String and not row.node.is_empty():
-			var d: Variant = row.get("target_day", ctx.day)
-			if d is int or d is float:
-				booked[int(d)] = true
+	for row: Variant in (entries as Array):
+		if row is Dictionary:
+			var rd: Dictionary = row
+			if rd.get("node") is String and not (rd.node as String).is_empty():
+				var d: Variant = rd.get("target_day", ctx.day)
+				if d is int or d is float:
+					booked[int(d)] = true
 	var pending: Array[String] = []
 	var closed := {}
 	for raw: Variant in hooks:
@@ -115,9 +135,11 @@ static func _promise(pick: Dictionary, ctx: Dictionary) -> String:
 			var date := _date.search(line)
 			if date == null or date.get_string(1).to_int() < ctx.day or booked.has(date.get_string(1).to_int()):
 				continue
-			if (pick.name.length() >= 2 and pick.name != pick.cid and pick.name in line) or id_match.search(line) != null:
+			if ((str(pick.name).length() >= 2 and pick.name != pick.cid and str(pick.name) in line)
+					or id_match.search(line) != null):
 				return line.strip_escapes()
 	return ""
+
 
 static func _variant(card: Dictionary, ctx: Dictionary, agenda: String, memo: String) -> Dictionary:
 	var best := -1
@@ -136,8 +158,10 @@ static func _variant(card: Dictionary, ctx: Dictionary, agenda: String, memo: St
 		selected = card.merged(entry, true)
 	return selected
 
+
 static func _complete(line: String) -> String:
 	return line if line.rstrip("”’」』）)").right(1) in "。！？!?；;.…" else line + "。"
+
 
 # 先拆模板、后代入数据：独立标记逐项成句；写在一句里的缺项连整句省略。
 static func _cue_lines(template: String, values: Dictionary) -> Array[Dictionary]:
@@ -147,21 +171,24 @@ static func _cue_lines(template: String, values: Dictionary) -> Array[Dictionary
 		if line.is_empty():
 			continue
 		var marks := _tokens.search_all(line)
-		if not marks.is_empty() and "{char_name}" not in line and _tokens.sub(line, "", true).lstrip("。！？!?；;. （）()").is_empty():
+		if (not marks.is_empty()
+				and "{char_name}" not in line
+				and _tokens.sub(line, "", true).lstrip("。！？!?；;. （）()").is_empty()):
 			for mark: RegExMatch in marks:
 				var key := mark.get_string()
-				if not values[key].is_empty():
-					lines.append({"text":_complete(LABELS[key] + values[key]), "agenda":key == "{agenda}"})
+				if not str(values[key]).is_empty():
+					lines.append({ "text": _complete(LABELS[key] + values[key]), "agenda": key == "{agenda}" })
 			continue
-		if marks.any(func(m: RegExMatch) -> bool: return LABELS.has(m.get_string()) and values[m.get_string()].is_empty()):
+		if marks.any(func(m: RegExMatch) -> bool: return LABELS.has(m.get_string()) and str(values[m.get_string()]).is_empty()):
 			continue
 		var has_agenda := "{agenda}" in line
 		# 逆序按原位置替换，备忘中的花括号不能再次当成模板。
 		marks.reverse()
 		for mark: RegExMatch in marks:
 			line = line.left(mark.get_start()) + values[mark.get_string()] + line.substr(mark.get_end())
-		lines.append({"text":_complete(line), "agenda":has_agenda})
+		lines.append({ "text": _complete(line), "agenda": has_agenda })
 	return lines
+
 
 ## key 只用于在 4 条模板里稳定选一条，不读任何正文。
 static func soft_move_line(who: String, key: String) -> String:
@@ -171,65 +198,93 @@ static func soft_move_line(who: String, key: String) -> String:
 	var line: String = SOFT_MOVES[posmod(key.hash(), SOFT_MOVES.size())]
 	return line.replace("{name}", who) + SOFT_TAIL
 
-static func compose(payload: Dictionary, pick: Dictionary, departed: Array, due: Dictionary, ctx: Dictionary = {}) -> Dictionary:
+
+static func compose(
+	payload: Dictionary,
+	pick: Dictionary,
+	departed: Array,
+	due: Dictionary,
+	ctx: Dictionary = {},
+) -> Dictionary:
 	_ensure()
-	var result := {"payload":payload, "offered":[]}
+	var result := { "payload": payload, "offered": [] }
 	var existing: Variant = payload.get(CONTEXT, [])
 	if not existing is Array or (pick.is_empty() and departed.is_empty() and due.is_empty()):
 		return result
 	# 预算含 JSON 引号、转义、数组分隔符，以及新建字段时的键名。
-	var overhead := int(not existing.is_empty()) if payload.has(CONTEXT) else JSON.stringify({CONTEXT: []}).length() - 2 + int(not payload.is_empty())
+	var existing_a: Array = existing
+	var overhead := int(not existing_a.is_empty()) if payload.has(CONTEXT) else JSON.stringify({ CONTEXT: [] }).length() - 2 + int(not payload.is_empty())
 	var limit := BUDGET - overhead
 	var body := HEADER
 	if not departed.is_empty():
 		var subject := "、".join(departed).strip_escapes()
 		body += (subject if subject.length() <= 40 else "刚离场的来访者") + "刚刚已告辞离开当前地点，不再把她写成在场的人。"
+	var pick_row := Types.CandidateRow.from_dict(pick) if not pick.is_empty() else null
 	var lines: Array[Dictionary] = []
 	var agenda := ""
-	var soft: bool = not pick.is_empty() and pick.get("soft_move", false) == true and pick.get("cid", "") != ""
+	var soft: bool = pick_row != null and pick_row.soft_move and not pick_row.cid.is_empty()
 	if soft:
 		# 不拼关系措辞、室内提示、预约提示、来访理由、卡面 director_note 与收尾句：亲密回合只给门外征兆。
-		var who: String = pick.name.strip_escapes().left(28)
-		body += SOFT_CAST % [who, pick.cid]
-		body += soft_move_line(who, "%s|%s|%s" % [pick.cid, str(ctx.get("day", 0)), str(pick.card.get("id", ""))])
-	elif not pick.is_empty():
-		if pick.cid != "" and not (ctx.get("hide_nonlocal_agenda", false) == true and str(pick.get("presence", "local")) != "local"):
+		var who: String = pick_row.name.strip_escapes().left(28)
+		body += SOFT_CAST % [who, pick_row.cid]
+		body += soft_move_line(
+			who,
+			"%s|%s|%s" % [pick_row.cid, str(ctx.get("day", 0)), str(pick_row.card.get("id", ""))],
+		)
+	elif pick_row != null:
+		if (not pick_row.cid.is_empty()
+				and not (ctx.get("hide_nonlocal_agenda", false) == true and (pick_row.presence if not pick_row.presence.is_empty() else "local") != "local")):
 			agenda = _agenda(ctx)
-		var memo := _memo(ctx.get("memos")) if pick.cid != "" else ""
-		var card := _variant(pick.card, ctx, agenda, memo)
-		if pick.cid != "":
-			body += "%s先开口，把全名和第一句对白放在一处，在 cast_sync_cast 中列出 %s。" % [pick.name.strip_escapes().left(28), pick.cid]
-			body += TONES.get(pick.tone, "")
-			if pick.negative:
+		var memo := _memo(ctx.get("memos")) if not pick_row.cid.is_empty() else ""
+		var card := _variant(pick_row.card, ctx, agenda, memo)
+		if not pick_row.cid.is_empty():
+			body += "%s先开口，把全名和第一句对白放在一处，在 cast_sync_cast 中列出 %s。" % [
+				pick_row.name.strip_escapes().left(28),
+				pick_row.cid,
+			]
+			body += TONES.get(pick_row.tone, "")
+			if pick_row.negative:
 				body += "关系有芥蒂，容许冷淡或保留，不写成亲昵。"
-			if pick.card.get("type", "visitor_arrival") == "visitor_arrival" and ctx.get("indoor_state") == "indoor":
+			if pick_row.card.get(
+				"type",
+				"visitor_arrival",
+			) == "visitor_arrival" and ctx.get("indoor_state") == "indoor":
 				body += Spots.INDOOR_LIGHT_HINT
 		else:
 			body += "动静来自场外，不需要任何新角色进场，不替主角移动。"
 		if card.appointment:
 			body += "若形成了具体约定，请在回复 JSON 的 state_and_memory_updates.add_memory_hooks 中记录一条；随口说说不算约定。"
 		var promise := _promise(pick, ctx) if "{pending_promise}" in card.director_note else ""
-		var reason := str(pick.get("arrival_reason", "")).strip_escapes().strip_edges() if pick.cid != "" else ""
+		var reason := pick_row.arrival_reason.strip_escapes().strip_edges() if not pick_row.cid.is_empty() else ""
 		if reason.length() > ARRIVAL_MAX:
 			reason = ""  # 超长理由整句省略，不截成残句。
 		# 卡面没放 {arrival_reason} 时自动跟在开场指令后，保证远客一定带理由；放了就按卡面位置独立成句。
 		if not reason.is_empty() and "{arrival_reason}" not in card.director_note:
 			body += _complete(ARRIVAL_LABEL + reason)
-		lines = _cue_lines(card.director_note, {"{char_name}":pick.name.strip_escapes(), "{agenda}":agenda, "{last_memo}":memo, "{pending_promise}":promise, "{arrival_reason}":reason})
+		lines = _cue_lines(
+			card.director_note,
+			{
+				"{char_name}": pick_row.name.strip_escapes(),
+				"{agenda}": agenda,
+				"{last_memo}": memo,
+				"{pending_promise}": promise,
+				"{arrival_reason}": reason,
+			},
+		)
 	elif not departed.is_empty():
 		lines = _cue_lines(AFTER, {})
 	for cid: String in due:
 		var line := "让%s顺势告辞，写一个合乎当下的离开理由，不必再安排新话题。" % str(due[cid]).strip_escapes().left(28)
 		if JSON.stringify(body + line).length() <= limit:
 			body += line
-			result.offered.append(cid)
+			(result.offered as Array).append(cid)
 	for line: Dictionary in lines:
 		if JSON.stringify(body + line.text).length() > limit:
 			break
 		body += line.text
 		if line.agenda:
 			result.agenda_tag = agenda.hash()
-	if not soft and pick.get("cid", "") != "":
+	if not soft and pick_row != null and not pick_row.cid.is_empty():
 		var hook := _complete(str(ctx.get("world_hook", "")).strip_escapes().strip_edges())
 		if hook.length() > 1 and hook.length() <= HOOK_MAX and JSON.stringify(body + hook).length() <= limit:
 			body += hook
@@ -243,8 +298,8 @@ static func compose(payload: Dictionary, pick: Dictionary, departed: Array, due:
 	for extra: String in extras:
 		if body.length() < 200 and JSON.stringify(body + extra).length() <= limit:
 			body += extra
-	var notes: Array = existing.duplicate()
+	var notes: Array = existing_a.duplicate()
 	if body not in notes:
 		notes.append(body)
-	result.payload = payload.merged({CONTEXT:notes}, true)
+	result.payload = payload.merged({ CONTEXT: notes }, true)
 	return result

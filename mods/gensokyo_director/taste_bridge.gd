@@ -10,15 +10,60 @@ const Fallback = preload("res://mods/gensokyo_director/taste_fallback_db.gd")
 const EXTERNAL := "res://mods/data/card_tastes.json"
 const MODE_CONNECTED := "connected"
 const MODE_FALLBACK := "fallback_only"
-const FIELDS := {"likes": "likes_food", "dislikes": "dislikes_food", "drinks": "likes_drinks"}  # 外部列 → 内置库列
+const FIELDS := { "likes": "likes_food", "dislikes": "dislikes_food", "drinks": "likes_drinks" }  # 外部列 → 内置库列
 const EVENING := ["evening", "night"]
 ## 夜雀食堂的玩法元标签，不是口味，挑开场引子时跳过（档案里照常保留）。
 const META_TAGS := ["流行喜爱", "流行厌恶"]
 ## v1.2 UX（P2）：开场饮食引子只用「自然口味短语」白名单。键 = 夜雀食堂标签，值 = 注入给 AI 的大白话。
 ## 不在表里的标签（价格 / 份量 / 招牌 / 适合拍照 / 力量涌现 / 猎奇 / 毒 / 直饮 / 古典 等玩法或机制标签、外部库自造词）一律不拿来做引子。
 ## 两张表须保持 JSON 兼容（card_tester.py 会比对）。
-const NATURAL_FOOD := {"甜": "甜口的点心", "家常": "家常小菜", "和风": "和风吃食", "小巧": "小巧的茶点", "肉": "肉菜", "清淡": "清淡的吃食", "高级": "精致的料理", "下酒": "下酒小菜", "西式": "西式点心", "凉爽": "清凉的吃食", "重油": "油香浓的吃食", "山珍": "山珍野味", "烧烤": "烤串烧物", "素": "素食", "水产": "河鲜", "果味": "带果香的点心", "特产": "当地特产", "咸": "咸口的吃食", "辣": "辣口的吃食", "中华": "中华料理", "鲜": "鲜味足的吃食", "汤羹": "热汤", "灼热": "热乎乎的吃食", "菌类": "山里的菌菇", "酸": "酸口的吃食"}
-const NATURAL_DRINK := {"无酒精": "不带酒的清饮", "低酒精": "淡酒", "中酒精": "不烈不淡的酒", "高酒精": "烈酒", "可加冰": "冰镇的饮子", "可加热": "温热的饮子", "烧酒": "烧酒", "清酒": "清酒", "鸡尾酒": "调酒", "西洋酒": "洋酒", "利口酒": "甜口的利口酒", "啤酒": "啤酒", "水果": "带果味的饮子", "甘": "甘甜口的饮子", "辛": "口感偏辛的饮子", "苦": "微苦的饮子", "气泡": "带气泡的饮子", "提神": "提神的饮子"}
+const NATURAL_FOOD := {
+	"甜": "甜口的点心",
+	"家常": "家常小菜",
+	"和风": "和风吃食",
+	"小巧": "小巧的茶点",
+	"肉": "肉菜",
+	"清淡": "清淡的吃食",
+	"高级": "精致的料理",
+	"下酒": "下酒小菜",
+	"西式": "西式点心",
+	"凉爽": "清凉的吃食",
+	"重油": "油香浓的吃食",
+	"山珍": "山珍野味",
+	"烧烤": "烤串烧物",
+	"素": "素食",
+	"水产": "河鲜",
+	"果味": "带果香的点心",
+	"特产": "当地特产",
+	"咸": "咸口的吃食",
+	"辣": "辣口的吃食",
+	"中华": "中华料理",
+	"鲜": "鲜味足的吃食",
+	"汤羹": "热汤",
+	"灼热": "热乎乎的吃食",
+	"菌类": "山里的菌菇",
+	"酸": "酸口的吃食",
+}
+const NATURAL_DRINK := {
+	"无酒精": "不带酒的清饮",
+	"低酒精": "淡酒",
+	"中酒精": "不烈不淡的酒",
+	"高酒精": "烈酒",
+	"可加冰": "冰镇的饮子",
+	"可加热": "温热的饮子",
+	"烧酒": "烧酒",
+	"清酒": "清酒",
+	"鸡尾酒": "调酒",
+	"西洋酒": "洋酒",
+	"利口酒": "甜口的利口酒",
+	"啤酒": "啤酒",
+	"水果": "带果味的饮子",
+	"甘": "甘甜口的饮子",
+	"辛": "口感偏辛的饮子",
+	"苦": "微苦的饮子",
+	"气泡": "带气泡的饮子",
+	"提神": "提神的饮子",
+}
 
 var mode: String = MODE_FALLBACK
 var external_mapped: int = 0
@@ -32,13 +77,17 @@ var _profiles: Dictionary = {}  # cid -> {"likes", "dislikes", "drinks", "source
 var _tags: Dictionary = {}      # cid -> Array，原型兜底用
 var _loaded: bool = false
 
+
 static func _strings(v: Variant) -> Array[String]:
 	var out: Array[String] = []
 	if v is Array:
-		for x: Variant in v:
-			if x is String and not x.strip_edges().is_empty() and x.strip_edges() not in out:
-				out.append(x.strip_edges())
+		for x: Variant in (v as Array):
+			if x is String:
+				var xs: String = (x as String).strip_edges()
+				if not xs.is_empty() and xs not in out:
+					out.append(xs)
 	return out
+
 
 static func _archetype(tags: Array) -> Dictionary:
 	var table: Dictionary = Fallback.DB.archetype_defaults
@@ -47,11 +96,13 @@ static func _archetype(tags: Array) -> Dictionary:
 			return table[t]
 	return table.get("default", {})
 
+
 static func _from_layer(layer: Dictionary, source: String) -> Dictionary:
-	var out := {"source": source}
+	var out := { "source": source }
 	for field: String in FIELDS:
 		out[field] = _strings(layer.get(FIELDS[field]))
 	return out
+
 
 ## 只在载入时调用一次（或玩家换装 MOD 后由调用方再调）；logger 只收原因码与计数，不收正文。
 ## characters：CardDB.characters；rules：Store.content(CHARACTERS) 的结果，用来取标签做原型兜底。
@@ -63,14 +114,15 @@ func refresh(characters: Dictionary, rules: Dictionary, logger: Callable = Calla
 		if not cid is String or not characters[cid] is Dictionary:
 			continue
 		var ex: Variant = overrides.get(cid)
-		var tags: Variant = ex.get("tags") if ex is Dictionary and ex.get("tags") is Array else characters[cid].get("tags", [])
-		_tags[cid] = tags.duplicate() if tags is Array else []
+		var exd: Dictionary = ex if ex is Dictionary else {}
+		var tags: Variant = exd.get("tags") if exd.get("tags") is Array else (characters[cid] as Dictionary).get("tags", [])
+		_tags[cid] = (tags as Array).duplicate() if tags is Array else []
 	# 第 1、2 层：原型 ← 内置库（内置库列为空的字段保留原型值）。
 	for cid: Variant in Fallback.DB.profiles:
 		var merged := _from_layer(_archetype(_tags.get(cid, [])), "archetype")
 		var own := _from_layer(Fallback.DB.profiles[cid], "fallback")
 		for field: String in FIELDS:
-			if not own[field].is_empty():
+			if not (own[field] as Array).is_empty():
 				merged[field] = own[field]
 		merged.source = "fallback"
 		_profiles[cid] = merged
@@ -90,7 +142,7 @@ func refresh(characters: Dictionary, rules: Dictionary, logger: Callable = Calla
 			if json.parse(f.get_as_text()) == OK:
 				doc = json.data
 			f.close()
-	var chars: Variant = doc.get("chars") if doc is Dictionary else null
+	var chars: Variant = (doc as Dictionary).get("chars") if doc is Dictionary else null
 	if chars is Dictionary:
 		var names := {}
 		for cid: Variant in characters:
@@ -121,7 +173,7 @@ func refresh(characters: Dictionary, rules: Dictionary, logger: Callable = Calla
 			var base: Dictionary = _profiles.get(cid, _from_layer(_archetype(_tags.get(cid, [])), "archetype"))
 			var used := false
 			for field: String in FIELDS:
-				var v := _strings(entry.get(field))
+				var v := _strings((entry as Dictionary).get(field))
 				if not v.is_empty():
 					base[field] = v
 					used = true
@@ -139,9 +191,11 @@ func refresh(characters: Dictionary, rules: Dictionary, logger: Callable = Calla
 	_loaded = true
 	if logger.is_valid():
 		var sample_suffix := "" if _last_skipped_samples.is_empty() else " skipped_samples=[%s]" % ",".join(_last_skipped_samples)
-		logger.call("taste_bridge mode=%s mapped=%d skipped=%d skipped_not_in_roster=%d skipped_unmatched=%d skipped_invalid=%d fallback=%d%s" % [mode, external_mapped, external_skipped, external_skipped_not_in_roster, external_skipped_unmatched, external_skipped_invalid, Fallback.DB.profiles.size(), sample_suffix])
+		logger.call("taste_bridge mode=%s mapped=%d skipped=%d skipped_not_in_roster=%d skipped_unmatched=%d skipped_invalid=%d fallback=%d%s" % [mode, external_mapped, external_skipped, external_skipped_not_in_roster, external_skipped_unmatched, external_skipped_invalid, (Fallback.DB.profiles as Dictionary).size(), sample_suffix])
+
 
 var _last_skipped_samples: Array[String] = []
+
 
 static func _append_skip_sample(samples: Array[String], reason: String, raw_key: String) -> void:
 	if samples.size() >= 5:
@@ -153,18 +207,22 @@ static func _append_skip_sample(samples: Array[String], reason: String, raw_key:
 		cleaned = "-"
 	samples.append("%s:%s" % [reason, cleaned])
 
+
 func is_ready() -> bool:
 	return _loaded
+
 
 ## 健康度：connected（外部库已连上且至少映射 1 人）/ fallback_only（只用内置库与原型）。
 func health() -> String:
 	return mode
 
+
 ## 只读副本；没有任何档案的角色按其标签给原型兜底。
 func get_taste_profile(cid: String) -> Dictionary:
 	if _profiles.has(cid):
-		return _profiles[cid].duplicate(true)
+		return (_profiles[cid] as Dictionary).duplicate(true)
 	return _from_layer(_archetype(_tags.get(cid, [])), "archetype")
+
 
 ## 傍晚 / 夜里优先挑酒水，其余时段挑吃食；同一天同一人结果稳定，不读任何正文。
 ## 返回 {"kind": "drink" | "food", "tag": 原标签, "phrase": 自然短语}；两列都没有可用的自然口味时返回 {}。
@@ -172,16 +230,21 @@ static func natural_phrase(tag: String, drink: bool) -> String:
 	var table: Dictionary = NATURAL_DRINK if drink else NATURAL_FOOD
 	return str(table.get(tag, ""))
 
+
 func pick_social_treat(cid: String, time_slot: String, season: String) -> Dictionary:
 	var p := get_taste_profile(cid)
 	var order: Array = ["drinks", "likes"] if time_slot in EVENING else ["likes", "drinks"]
 	for field: String in order:
 		var drink: bool = field == "drinks"
-		var tags: Array = p.get(field, []).filter(func(t: String) -> bool: return t not in META_TAGS and not natural_phrase(t, drink).is_empty())
+		var tags: Array = (p.get(
+			field,
+			[],
+		) as Array).filter(func(t: String) -> bool: return t not in META_TAGS and not natural_phrase(t, drink).is_empty())
 		if not tags.is_empty():
 			var tag: String = tags[posmod(("%s|%s|%s" % [cid, time_slot, season]).hash(), tags.size())]
-			return {"kind": "drink" if drink else "food", "tag": tag, "phrase": natural_phrase(tag, drink)}
+			return { "kind": "drink" if drink else "food", "tag": tag, "phrase": natural_phrase(tag, drink) }
 	return {}
+
 
 ## 两人共同喜欢的口味与酒水标签（按 a 的顺序，跳过元标签）。
 func find_shared_tastes(cid_a: String, cid_b: String) -> Array[String]:

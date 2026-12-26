@@ -3,14 +3,16 @@ extends RefCounted
 ## 零 preload、零向上依赖：全部配置字典（pace/rhythm/private_relations/option/new_day_idle）
 ## 经调用方以 `cfg` 字典显式注入具体数值配置，本模块零硬编码、零向上依赖，保持数值单一真源。
 
+
 static func pace_of(frequency: String, cfg: Dictionary) -> Dictionary:
 	var pace: Dictionary = cfg["pace"]
 	return pace.get(frequency, pace.medium)
 
+
 ## 双轴节拍：只控制有效空闲回合门槛，不再有每日硬上限。
 static func pace_config(frequency: String, options: Dictionary, cfg: Dictionary) -> Dictionary:
 	var pace: Dictionary = cfg["pace"]
-	var d: Dictionary = pace.get(frequency, pace.medium).duplicate(true)
+	var d: Dictionary = (pace.get(frequency, pace.medium) as Dictionary).duplicate(true)
 	var raw: Variant = options.get("pace_presets")
 	if raw is Dictionary and (raw as Dictionary).get(frequency) is Dictionary:
 		var row: Dictionary = (raw as Dictionary)[frequency]
@@ -20,33 +22,40 @@ static func pace_config(frequency: String, options: Dictionary, cfg: Dictionary)
 				d[key] = float(v) if d[key] is float else int(v)
 	return d
 
+
 static func rhythm_config(options: Dictionary, cfg: Dictionary) -> Dictionary:
 	var d: Dictionary = (cfg["rhythm"] as Dictionary).duplicate(true)
 	var raw: Variant = options.get("rhythm")
 	if raw is Dictionary:
-		var inc: Variant = raw.get("tension_inc")
+		var raw_d: Dictionary = raw
+		var inc: Variant = raw_d.get("tension_inc")
 		if inc is Dictionary:
+			var inc_d: Dictionary = inc
 			for track: String in d.tension_inc:
-				var v: Variant = inc.get(track)
+				var v: Variant = inc_d.get(track)
 				if _num(v) and float(v) >= 0.0:
 					d.tension_inc[track] = float(v)
-		var urg: Variant = raw.get("urgency")
+		var urg: Variant = raw_d.get("urgency")
 		if urg is Dictionary:
+			var urg_d: Dictionary = urg
 			for key: String in d.urgency:
-				var v: Variant = urg.get(key)
+				var v: Variant = urg_d.get(key)
 				if _num(v) and float(v) >= 0.0:
 					d.urgency[key] = float(v)
 	return d
+
 
 static func private_relations(options: Dictionary, cfg: Dictionary) -> Dictionary:
 	var d: Dictionary = (cfg["private_relations"] as Dictionary).duplicate(true)
 	var raw: Variant = options.get("private_relations")
 	if raw is Dictionary:
+		var raw_d: Dictionary = raw
 		for key: String in d:
-			var v: Variant = raw.get(key)
+			var v: Variant = raw_d.get(key)
 			if _num(v) and float(v) >= 0.0:
 				d[key] = float(v)
 	return d
+
 
 ## idle_turns：自上一位导演访客告辞结算（或无访客的场外动静结算 / 跨天）之后累计的有效空闲回合。
 static func pace_block(idle_turns: int, today: int, frequency: String, cfg: Dictionary) -> String:
@@ -54,6 +63,7 @@ static func pace_block(idle_turns: int, today: int, frequency: String, cfg: Dict
 	if idle_turns < int(pace.get("min_idle_turns", 0)):
 		return "cooldown"
 	return ""
+
 
 ## 面板只读显示：全局剩余空闲回合。
 static func idle_left(idle_turns: int, frequency: String, cfg: Dictionary) -> int:
@@ -64,38 +74,44 @@ static func idle_left(idle_turns: int, frequency: String, cfg: Dictionary) -> in
 # v1.4 统一节奏配置（数值真源在 L0 defaults 的 OPTION_DEFAULTS；纯引擎调用缺键时回退 SPEC 初始值）
 # ---------------------------------------------------------------------------
 
+
 ## v1.6 Phase 3：旧 _reactive_cfg（gate_prob / relax_mult 概率外门/Relax 缩放）死路径已彻底清除，
 ## 正交两步内核改由显式空签槽 W_nothing 承担，不再有概率外门。此处不再保留任何转发垫片。
 
+
 static func _track_b_cfg(options: Dictionary, cfg: Dictionary) -> Dictionary:
-	var d: Dictionary = (cfg["option"] as Dictionary).track_b.duplicate(true)
+	var d: Dictionary = ((cfg["option"] as Dictionary).track_b as Dictionary).duplicate(true)
 	var raw: Variant = options.get("track_b")
 	if raw is Dictionary:
+		var raw_d: Dictionary = raw
 		for k: String in ["min_global_idle", "revisit_away_turns"]:
-			var v: Variant = raw.get(k)
+			var v: Variant = raw_d.get(k)
 			if _num(v) and float(v) == floor(float(v)) and float(v) >= 0.0:
 				d[k] = int(v)
 		for k: String in ["nothing_weight", "nothing_weight_floor"]:
-			var v: Variant = raw.get(k)
+			var v: Variant = raw_d.get(k)
 			if _num(v) and float(v) >= 0.0:
 				d[k] = float(v)
 		for k: String in ["rest_mult"]:
-			var v: Variant = raw.get(k)
+			var v: Variant = raw_d.get(k)
 			if _num(v) and float(v) >= 1.0:
 				d[k] = float(v)
-		var rw: Variant = raw.get("rarity_weights")
+		var rw: Variant = raw_d.get("rarity_weights")
 		if rw is Dictionary:
+			var rw_d: Dictionary = rw
 			for tier: String in d.rarity_weights:
-				var v: Variant = rw.get(tier)
+				var v: Variant = rw_d.get(tier)
 				if _num(v) and float(v) >= 0.0:
 					d.rarity_weights[tier] = float(v)
-		var cc: Variant = raw.get("cadence_cooldown_mins")
+		var cc: Variant = raw_d.get("cadence_cooldown_mins")
 		if cc is Dictionary:
+			var cc_d: Dictionary = cc
 			for tier: String in d.cadence_cooldown_mins:
-				var v: Variant = cc.get(tier)
+				var v: Variant = cc_d.get(tier)
 				if _num(v) and float(v) >= 0.0:
 					d.cadence_cooldown_mins[tier] = int(v)
 	return d
+
 
 ## 展开自定义节奏：custom_daily_cap（默认 0 无限制；>0 对全轨道当日总数生效；-1 亦为无限制）；
 ## custom_idle_turns（>0 覆盖五元组里的 min_idle_turns）。
@@ -113,9 +129,16 @@ static func pace_limits(frequency: String, options: Dictionary, cfg: Dictionary)
 			cap = c
 		elif c == -1:
 			cap = -1
-	return {"idle": idle_req, "cap": cap}
+	return { "idle": idle_req, "cap": cap }
 
-static func pace_block_cfg(idle_turns: int, today: int, frequency: String, options: Dictionary, cfg: Dictionary) -> String:
+
+static func pace_block_cfg(
+	idle_turns: int,
+	today: int,
+	frequency: String,
+	options: Dictionary,
+	cfg: Dictionary,
+) -> String:
 	var lim := pace_limits(frequency, options, cfg)
 	if idle_turns < int(lim.idle):
 		return "cooldown"
@@ -123,8 +146,10 @@ static func pace_block_cfg(idle_turns: int, today: int, frequency: String, optio
 		return "daily_limit"
 	return ""
 
+
 static func idle_left_cfg(idle_turns: int, frequency: String, options: Dictionary, cfg: Dictionary) -> int:
 	return maxi(0, int(pace_limits(frequency, options, cfg).idle) - idle_turns)
+
 
 ## 每个 GS_TURN 结束时调用一次，返回新的空闲计数。
 ##   "idle"      ：无导演访客在场、未踩红线、本回合没有抽中任何事件 → +1
@@ -146,6 +171,7 @@ static func idle_next(idle_turns: int, kind: String, cfg: Dictionary) -> int:
 # ---------------------------------------------------------------------------
 # v1.5 Wave 2B 双轴节奏：时间轴指数衰减张力 × 有效回合轴保底
 # ---------------------------------------------------------------------------
+
 
 ## 纯函数：按 (total_mins, hist_len) 顺序从 s.records 确定性折叠重算张力与上次成功戳。
 ## 冷却 / 空闲 / 连空由 records / idle_ticks / track_b_miss 在 Store 侧同步恢复。
@@ -184,13 +210,14 @@ static func rebuild_rhythm(s: Dictionary, options: Dictionary, cfg: Dictionary) 
 		prev_hist = hist
 		last_track = track
 	s["tension"] = maxf(tension, 0.0)
-	s["tension_stamp"] = {"total_mins": prev_total, "hist_len": prev_hist}
+	s["tension_stamp"] = { "total_mins": prev_total, "hist_len": prev_hist }
 	s["last_success_total"] = prev_total
 	s["last_success_hist"] = prev_hist
 	s["last_success_track"] = last_track
 	var miss: Variant = s.get("track_b_miss")
 	if not (miss is Dictionary and _num((miss as Dictionary).get("streak"))):
-		s["track_b_miss"] = {"streak": 0, "stamp": {}}
+		s["track_b_miss"] = { "streak": 0, "stamp": {} }
+
 
 ## 当前时刻张力：只按时间轴指数衰减，跨夜睡眠跳时同样只衰减，不制造保底连击。
 static func tension_at(s: Dictionary, b: Dictionary, total: int, options: Dictionary, cfg: Dictionary) -> float:
@@ -203,11 +230,13 @@ static func tension_at(s: Dictionary, b: Dictionary, total: int, options: Dictio
 	var base: float = float(b.get("tension", 0.0)) if _num(b.get("tension", 0.0)) else 0.0
 	return maxf(0.0, base * exp(-float(maxi(0, total - int(base_total))) / tau))
 
+
 ## 仅供冻结的 v1.5 E-1 读取旧窗口，调度与候选池不使用此接口。
 static func pace_state(s: Dictionary, b: Dictionary, options: Dictionary, cfg: Dictionary) -> Dictionary:
 	var last := int(b.get("last_success_total", -1))
 	var pace := pace_config(_s(s.get("frequency")), options, cfg)
-	return {"relax": last >= 0 and int(s.get("total", 0)) - last < int(pace.relax_min_mins)}
+	return { "relax": last >= 0 and int(s.get("total", 0)) - last < int(pace.relax_min_mins) }
+
 
 ## PT-104 紧急度：到期日越近权重越高；d_rem <= 0 触发临期旁路。
 static func urgency_for(hook: Dictionary, day: int, options: Dictionary, cfg: Dictionary) -> Dictionary:
@@ -223,12 +252,13 @@ static func urgency_for(hook: Dictionary, day: int, options: Dictionary, cfg: Di
 			mult = float(urg.get("d2", 1.45))
 		elif d_rem >= 3:
 			mult = float(urg.get("d3", 1.25))
-		return {"mult": mult, "d_rem": d_rem, "bypass": d_rem <= 0}
+		return { "mult": mult, "d_rem": d_rem, "bypass": d_rem <= 0 }
 	var source := _s(hook.get("source"))
 	var undated: float = 1.0
 	if source == "memory" or source == "native":
 		undated = float(urg.get("undated", 1.5))
-	return {"mult": undated, "d_rem": 1 << 30, "bypass": false}
+	return { "mult": undated, "d_rem": 1 << 30, "bypass": false }
+
 
 ## PT-105：other_private 场景按房主关系分档。
 static func private_owner_mult(relation: String, affection: float, options: Dictionary, cfg: Dictionary) -> float:
@@ -242,21 +272,26 @@ static func private_owner_mult(relation: String, affection: float, options: Dict
 			return float(cfg_rel.get("companion_close", 0.85)) if affection >= float(cfg_rel.get("high_affection", 30.0)) else float(cfg_rel.get("acquaintance", 0.60))
 	return float(cfg_rel.get("stranger", 0.25))
 
+
 static func _whole(n: Variant) -> bool:
 	return (n is int or n is float) and is_finite(float(n)) and n >= 0 and n == floor(n)
+
 
 static func _s(v: Variant) -> String:
 	if v is String or v is StringName:
 		return str(v)
 	return ""
 
+
 static func _num(v: Variant) -> bool:
 	return (v is float or v is int) and is_finite(float(v))
+
 
 static func _dict(v: Variant) -> Dictionary:
 	if v is Dictionary:
 		return v
 	return {}
+
 
 static func _list(v: Variant) -> Array:
 	if v is Array:
@@ -265,17 +300,23 @@ static func _list(v: Variant) -> Array:
 		return Array(v)
 	return []
 
+
 static func track_b_miss_streak(s: Dictionary) -> int:
 	var miss: Variant = s.get("track_b_miss")
-	return int(miss.streak) if miss is Dictionary and _whole(miss.get("streak")) else 0
+	if miss is Dictionary:
+		var md: Dictionary = miss
+		return int(md.streak) if _whole(md.get("streak")) else 0
+	return 0
 
 # ---------------------------------------------------------------------------
 # v1.6 Phase 3 · 单一温度计与钩子语义曲线（纯函数，配置经 cfg["scheduler"] 注入）
 # ---------------------------------------------------------------------------
 
+
 static func _sched(cfg: Dictionary) -> Dictionary:
 	var sch: Variant = cfg.get("scheduler")
 	return sch if sch is Dictionary else {}
+
 
 ## 事件温度 T_events = Σ Δt_track(i)·exp(-(t_now - t_i)/τ_freq)，跳过多人次成员防双倍计温。
 static func temperature_events(records: Variant, now_total: int, frequency: String, cfg: Dictionary) -> float:
@@ -299,6 +340,7 @@ static func temperature_events(records: Variant, now_total: int, frequency: Stri
 		var inc: Variant = deltas.get(track, deltas.get("ambient", 1.0))
 		total += (float(inc) if _num(inc) else 1.0) * exp(-float(dt) / tau)
 	return maxf(total, 0.0)
+
 
 ## 世界余波温度 T_world：available=false 严格 0；仅 active 或显式 aftermath 标记且在 0<=age<fade 窗口内线性淡出，否则 0。
 static func temperature_world(incident: Variant, cfg: Dictionary) -> float:
@@ -324,9 +366,17 @@ static func temperature_world(incident: Variant, cfg: Dictionary) -> float:
 	var dt: float = float(dt_v) if _num(dt_v) else 0.0
 	return dt * maxf(0.0, 1.0 - age / fade)
 
+
 ## 总温度 T_now = T_events + T_world。
-static func temperature_now(records: Variant, now_total: int, frequency: String, incident: Variant, cfg: Dictionary) -> float:
+static func temperature_now(
+	records: Variant,
+	now_total: int,
+	frequency: String,
+	incident: Variant,
+	cfg: Dictionary,
+) -> float:
 	return temperature_events(records, now_total, frequency, cfg) + temperature_world(incident, cfg)
+
 
 ## 真约定临期提权 U_promise(d_rem)：d_rem 越小越高，单调递增；d_rem<=0 取峰值 urgent_due_mult。
 static func promise_urgency(d_rem: int, cfg: Dictionary) -> float:
@@ -344,6 +394,7 @@ static func promise_urgency(d_rem: int, cfg: Dictionary) -> float:
 	var cap: float = minf(float(cap_v) if _num(cap_v) else 1.6, peak)
 	return clampf(base + slope / maxf(1.0, float(d_rem)), base, cap)
 
+
 ## 小摩擦淡忘 U_grudge(age)：随 age 单调递减，绝无到期提权。
 static func grudge_freshness(age: int, cfg: Dictionary) -> float:
 	var sch := _sched(cfg)
@@ -356,6 +407,7 @@ static func grudge_freshness(age: int, cfg: Dictionary) -> float:
 	var flo: float = float(floor_v) if _num(floor_v) else 0.25
 	var a: int = maxi(0, age)
 	return maxf(flo, base * pow(0.5, float(a) / hl))
+
 
 ## 跨夜回血清零：按 total_mins 倒序折叠同轨道连续有效事件段。
 static func track_streak(records: Variant, now_total: int, cfg: Dictionary) -> Dictionary:
@@ -379,20 +431,24 @@ static func track_streak(records: Variant, now_total: int, cfg: Dictionary) -> D
 		if track.is_empty():
 			track = "ambient"
 		if not seen:
-			if now_total - t >= overnight or (now_total > t and floori(float(now_total) / 1440.0) > floori(float(t) / 1440.0)):
-				return {"track": "", "streak": 0}
+			if (now_total - t >= overnight
+					or (now_total > t and floori(float(now_total) / 1440.0) > floori(float(t) / 1440.0))):
+				return { "track": "", "streak": 0 }
 			last_track = track
 			streak = 1
 			cur_t = t
 			seen = true
 			continue
-		if cur_t - t >= overnight or (cur_t > t and floori(float(cur_t) / 1440.0) > floori(float(t) / 1440.0)) or track != last_track:
+		if (cur_t - t >= overnight
+				or (cur_t > t and floori(float(cur_t) / 1440.0) > floori(float(t) / 1440.0))
+				or track != last_track):
 			break
 		streak += 1
 		cur_t = t
 	if not seen:
-		return {"track": "", "streak": 0}
-	return {"track": last_track, "streak": streak}
+		return { "track": "", "streak": 0 }
+	return { "track": last_track, "streak": streak }
+
 
 ## 同轨道连续段疲劳衰减倍率：decay^streak，跨轨或空段返回 1.0。
 static func track_fatigue_mult(track: String, streak_info: Dictionary, cfg: Dictionary) -> float:

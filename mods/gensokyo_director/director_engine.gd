@@ -1,9 +1,11 @@
 extends RefCounted
+
 const Defaults = preload("res://mods/gensokyo_director/director_defaults.gd")
+const Types = preload("res://mods/gensokyo_director/director_types.gd")
 const Rhythm = preload("res://mods/gensokyo_director/director_rhythm.gd")
 const Admission = preload("res://mods/gensokyo_director/director_admission.gd")
 const Governor = preload("res://mods/gensokyo_director/external_hook_governor.gd")
-const VERSION := "1.6.0"
+const VERSION := "1.6.2"
 ## 节奏/权重/提示参数唯一真源在 director_defaults.gd；这里只保留只读引用，严禁再写死副本。
 ## [退场后有效空闲回合, 每日上限]。空闲回合计数规则见 idle_next()。
 ## 真实五元组单一真源在 Defaults.PACE；此处不再保留空的兼容桩，避免调用方拿到空字典抛运行期索引错误。
@@ -11,7 +13,7 @@ const VERSION := "1.6.0"
 ## medium = 1.0 是校准锚点（v1.1 的五场景单抽率、medium 日均 / 首次 / 二次回合全部按它标定，不动）；
 ## high 1.25：「理想化校准 high 日均 ≤ 2.95、退场→下一位 6~8 回合」两条既有硬指标下留 0.02 余量的取值（1.35 时日均 2.955 越线）。
 ## 注意：本字面量须保持 JSON 兼容，便于历史核对脚本解析比对。
-const GATE_MULT := {"low": 0.85, "medium": 1.0, "high": 1.25}
+const GATE_MULT := { "low": 0.85, "medium": 1.0, "high": 1.25 }
 ## 跨天重置后的空闲回合初值：中频(5)/高频(3)醒来即解封，低频(8)保留 3 回合早上缓冲避免唯一 1 次全挤在清晨。
 const DELTA := 10.0
 const STREAK_DECAY := 0.65
@@ -22,12 +24,53 @@ const HOOK_SUMMARY_FALLBACK := "此前之事"
 const EARLY_KNOWN_THRESHOLD := 12.0
 const EARLY_STRANGER_BONUS := 1.2
 const SCENES := {
-	"public": {"quiet": 1.0, "owner": 1.0, "lover": 1.0, "circle": 1.0, "known": 1.0, "stranger": 1.0, "offstage": 1.0},
-	"other_private": {"quiet": 0.5, "owner": 3.0, "lover": 1.5, "circle": 1.0, "known": 0.05, "stranger": 0.05, "offstage": 0.5},
-	"home_bedroom": {"quiet": 0.5, "owner": 0.4, "lover": 1.5, "circle": 0.4, "known": 0.4, "stranger": 0.05, "offstage": 0.5},
-	"public_bath": {"quiet": 0.6, "owner": 0.8, "lover": 1.0, "circle": 0.8, "known": 0.8, "stranger": 0.3, "offstage": 0.6},
-	"private_bath": {"quiet": 0.3, "owner": 0.4, "lover": 1.5, "circle": 0.4, "known": 0.4, "stranger": 0.02, "offstage": 0.3}
+	"public": {
+		"quiet": 1.0,
+		"owner": 1.0,
+		"lover": 1.0,
+		"circle": 1.0,
+		"known": 1.0,
+		"stranger": 1.0,
+		"offstage": 1.0,
+	},
+	"other_private": {
+		"quiet": 0.5,
+		"owner": 3.0,
+		"lover": 1.5,
+		"circle": 1.0,
+		"known": 0.05,
+		"stranger": 0.05,
+		"offstage": 0.5,
+	},
+	"home_bedroom": {
+		"quiet": 0.5,
+		"owner": 0.4,
+		"lover": 1.5,
+		"circle": 0.4,
+		"known": 0.4,
+		"stranger": 0.05,
+		"offstage": 0.5,
+	},
+	"public_bath": {
+		"quiet": 0.6,
+		"owner": 0.8,
+		"lover": 1.0,
+		"circle": 0.8,
+		"known": 0.8,
+		"stranger": 0.3,
+		"offstage": 0.6,
+	},
+	"private_bath": {
+		"quiet": 0.3,
+		"owner": 0.4,
+		"lover": 1.5,
+		"circle": 0.4,
+		"known": 0.4,
+		"stranger": 0.02,
+		"offstage": 0.3,
+	},
 }
+
 
 static func seed_for(s: Dictionary) -> int:
 	return hash("%s|%d|%d|%d" % [s.key, s.day, s.mins, s.hist])
@@ -35,6 +78,7 @@ static func seed_for(s: Dictionary) -> int:
 # ---------------------------------------------------------------------------
 # 全局节奏：退场后有效空闲回合计数（替代 v1.0 的分钟冷却）
 # ---------------------------------------------------------------------------
+
 
 static func scene_relation_mult(scene: String, relation: String, affection: float, options: Dictionary = {}) -> float:
 	if scene == "other_private":
@@ -46,22 +90,27 @@ static func scene_relation_mult(scene: String, relation: String, affection: floa
 # v1.0 已验证内核（未改动）
 # ---------------------------------------------------------------------------
 
+
 static func familiarity(count: int, half: float = 5.0) -> float:
 	return float(count) / (count + half) if count > 0 and half > 0.0 else 0.0
+
 
 static func tone(known: bool, affection: float, memos: int, deep: int) -> String:
 	if not known:
 		return "生面孔"
 	return "一面之缘" if affection == 0.0 and memos == 0 and deep == 0 else "熟人"
 
+
 static func stay_budget(base_value: float, trait_mult: float, relation: String) -> float:
 	var mult := 1.3 if relation == "熟人" else 0.7 if relation == "生面孔" else 1.0
 	return clampf(base_value * trait_mult * mult, Defaults.STAY_BUDGET["min"], Defaults.STAY_BUDGET["max"])
+
 
 static func leave_probability(turns: int, budget: float) -> float:
 	if turns <= 2:
 		return 0.0
 	return 1.0 if budget <= 2.0 else clampf((turns - 2.0) / (budget - 2.0), 0.0, 1.0)
+
 
 static func should_leave(s: Dictionary, cid: String, turns: int, budget: float) -> bool:
 	var p := leave_probability(turns, budget)
@@ -73,17 +122,20 @@ static func should_leave(s: Dictionary, cid: String, turns: int, budget: float) 
 	rng.state = rng.state ^ hash("farewell|" + cid)
 	return rng.randf() < p
 
+
 static func modified_weight(base_value: float, modifiers: Array, tags: Array, exempt_penalty_tags: Array = []) -> float:
 	var w := base_value
 	for m: Dictionary in modifiers:
-		var tag: Variant = m.get("if_tag")
-		if tag is String and not tag.is_empty() and tag not in tags:
-			continue
-		if tag is String and not tag.is_empty() and tag in exempt_penalty_tags:
-			var op := _s(m.get("op"))
-			var val := float(m.val) if _num(m.get("val")) else 0.0
-			if (op == "add" and val < 0.0) or (op != "add" and val < 1.0):
+		var tag_v: Variant = m.get("if_tag")
+		if tag_v is String:
+			var tag: String = tag_v
+			if not tag.is_empty() and tag not in tags:
 				continue
+			if not tag.is_empty() and tag in exempt_penalty_tags:
+				var op := _s(m.get("op"))
+				var val := float(m.val) if _num(m.get("val")) else 0.0
+				if (op == "add" and val < 0.0) or (op != "add" and val < 1.0):
+					continue
 		if m.op == "add":
 			w += m.val
 		elif m.val == 0:
@@ -91,6 +143,7 @@ static func modified_weight(base_value: float, modifiers: Array, tags: Array, ex
 		else:
 			w *= m.val
 	return clampf(w, 0.0, 1000.0)
+
 
 static func recovery(now: int, until: int) -> float:
 	if until < 0:
@@ -101,9 +154,11 @@ static func recovery(now: int, until: int) -> float:
 # v1.1 快照读取小工具（全部容错：缺键/类型不符一律按保守默认值处理，绝不报错）
 # ---------------------------------------------------------------------------
 
+
 static func scene_of(s: Dictionary) -> String:
-	var scene := _s(s.get("scene_type"))
+	var scene := _s(s.get("scene_type")).strip_edges().to_lower()
 	return scene if SCENES.has(scene) else "public"
+
 
 ## 只在 public 场景返回正值；熟人数只数 enabled 且 known 的角色。
 static func early_bonus(people: Dictionary, scene: String) -> float:
@@ -116,16 +171,20 @@ static func early_bonus(people: Dictionary, scene: String) -> float:
 			n += 1
 	return EARLY_STRANGER_BONUS * clampf(1.0 - float(n) / EARLY_KNOWN_THRESHOLD, 0.0, 1.0)
 
+
 static func gate_mult(frequency: String) -> float:
 	var v: Variant = GATE_MULT.get(frequency, 1.0)
 	return maxf(float(v), 0.0) if _num(v) else 1.0
 
+
 static func roll_chance(idle_share: float, quiet: float, gate: float = 1.0) -> float:
 	return clampf((1.0 - clampf(idle_share, 0.0, 1.0)) * clampf(quiet, 0.0, 1.0) * maxf(gate, 0.0), 0.0, 1.0)
+
 
 static func floor_weight(options: Dictionary) -> float:
 	var v: Variant = options.get("w_floor", Defaults.W_FLOOR)
 	return clampf(float(v), 0.0, 1000.0) if _num(v) else Defaults.W_FLOOR
+
 
 ## 洗浴同性过滤生效时返回允许的性别集合；不生效（非洗浴 / 场上只有主角）返回空数组。
 static func owner_circle(s: Dictionary, scene: String) -> Dictionary:
@@ -146,6 +205,7 @@ static func owner_circle(s: Dictionary, scene: String) -> Dictionary:
 			out[pid] = true
 	return out
 
+
 ## 关系档位优先级：owner > lover > circle > known / stranger；offstage 单列。
 static func relation_of(cid: String, p: Dictionary, owner: String, circle: Dictionary) -> String:
 	if cid.is_empty():
@@ -157,6 +217,7 @@ static func relation_of(cid: String, p: Dictionary, owner: String, circle: Dicti
 	if circle.has(cid):
 		return "circle"
 	return "known" if p.get("known", false) == true else "stranger"
+
 
 ## 供 world.gd 使用的可选纯函数：从 ScheduleManager.daily_roam_plan 提取「此刻顺路到当前节点」的角色。
 ## 只读每条记录的 node / start / end（读档 float 兼容转 int；start 含、end 不含），忽略其余键。
@@ -198,9 +259,11 @@ static func roaming_here(plan: Variant, node: String, mins: int) -> Dictionary:
 # v1.4 三层漏斗：Hook Bus / 双档同框 / reactive / signature / ambient 判定
 # ---------------------------------------------------------------------------
 
+
 static func _stamp_future(stamp: Dictionary, total: int, hist: int) -> bool:
 	var tm: int = int(stamp.get("total_mins", 0))
 	return tm > total or (tm == total and int(stamp.get("hist_len", 0)) > hist)
+
 
 static func hook_owner(text: String, people: Dictionary) -> String:
 	var owner := ""
@@ -221,6 +284,7 @@ static func hook_owner(text: String, people: Dictionary) -> String:
 				return ""
 			owner = hit
 	return owner
+
 
 static func _hook_matches(card: Dictionary, hook: Dictionary, p: Dictionary) -> bool:
 	var cond: Dictionary = _dict(card.get("when"))
@@ -245,14 +309,17 @@ static func _hook_matches(card: Dictionary, hook: Dictionary, p: Dictionary) -> 
 		return false
 	return true
 
+
 static func _last_record_location(b: Dictionary) -> String:
 	var records: Array = _list(b.get("records"))
 	if records.is_empty():
 		return ""
 	return _s(_dict(records.back()).get("location"))
 
+
 static func _rec_day(r: Dictionary) -> int:
 	return int(r.day) if _num(r.get("day")) else (floori(float(r.total_mins) / 1440.0) if _num(r.get("total_mins")) else -1)
+
 
 static func _signature_daily_used(b: Dictionary, card_id: String, day: int) -> bool:
 	for rv: Variant in _list(b.get("records")):
@@ -260,6 +327,7 @@ static func _signature_daily_used(b: Dictionary, card_id: String, day: int) -> b
 		if _s(r.get("card")) == card_id and _rec_day(r) == day:
 			return true
 	return false
+
 
 static func _weighted_pick(rows: Array, s: Dictionary, stream: String) -> Dictionary:
 	if rows.is_empty():
@@ -285,6 +353,7 @@ static func _weighted_pick(rows: Array, s: Dictionary, stream: String) -> Dictio
 		idx = 0
 	return sorted[idx]
 
+
 static func _inject_hook(row: Dictionary, summary: String, options: Dictionary = {}) -> Dictionary:
 	var out: Dictionary = row.duplicate()
 	var card: Dictionary = _dict(row.get("card")).duplicate(true)
@@ -309,9 +378,170 @@ static func _inject_hook(row: Dictionary, summary: String, options: Dictionary =
 	out["hook_summary"] = summary
 	return out
 
+
 static func _count_skip(skipped_out: Variant, why: String) -> void:
 	if skipped_out is Dictionary:
 		_skip(skipped_out as Dictionary, why)
+
+
+static func _encounter_of(card: Dictionary) -> String:
+	var encounter := _s(card.get("encounter"))
+	return encounter if encounter in ["casual", "purposeful", "special"] else "purposeful"
+
+
+static func _check_encounter_access(
+	cid: String,
+	presence: String,
+	encounter: String,
+	outdoor_only: bool,
+	indoor_state: String,
+	node_access: String,
+	scene_type: String,
+	known: bool,
+) -> String:
+	if outdoor_only and indoor_state != "outdoor":
+		return "outdoor_only"
+	if encounter == "casual":
+		if indoor_state != "outdoor" and not Defaults.allows_casual_indoor(scene_type, known):
+			return "casual_indoor"
+		if not cid.is_empty() and presence != "local" and node_access != "open":
+			return "casual_secluded"
+		if presence == "inaccessible":
+			return "inaccessible"
+	elif presence == "inaccessible" and encounter != "special":
+		return "inaccessible"
+	return ""
+
+
+static func _evaluate_encounter_and_weight(
+	s: Dictionary,
+	b: Dictionary,
+	card: Dictionary,
+	cid: String,
+	p: Dictionary,
+	env: Dictionary,
+) -> Dictionary:
+	var presence: String = env.presence
+	var immersive: bool = env.immersive
+	var node: Dictionary = env.node
+	var node_access: String = env.node_access
+	var immersion: Dictionary = env.immersion
+	var remote: Dictionary = env.remote
+	var encounter: String = env.encounter
+	var scene: String = env.scene
+	var raw_scene_type: String = _s(s.get("scene_type")).strip_edges().to_lower()
+	var met: bool = p.get("known", false) == true
+	if immersive:
+		var access_why := _check_encounter_access(
+			cid,
+			presence,
+			encounter,
+			bool(env.outdoor_only),
+			str(env.indoor_state),
+			node_access,
+			raw_scene_type,
+			met,
+		)
+		if not access_why.is_empty():
+			return { "skip": access_why }
+	var traveler_mult := 1.0
+	if immersive and encounter == "purposeful" and presence == "traveler" and node_access == "secluded":
+		var lore: Variant = _dict(remote.get("lore_mobility_floor")).get(cid, 0)
+		if p.get("known", false) != true and not (_num(lore) and float(lore) >= 1.0):
+			return { "skip": "secluded_unknown" }
+		var mv: Variant = immersion.get("secluded_traveler_mult", 0.25)
+		traveler_mult = clampf(float(mv), 0.0, 1.0) if _num(mv) else 0.25
+	var tier := Admission.char_tier_of(p, s)
+	var night := Admission.night_blocked(s, p, tier)
+	var far := remote_info(cid, p, remote)
+	if immersive and presence == "local":
+		far = { "remote": false, "mult": 1.0, "cluster": "" }
+	if far.remote and s.total < int(env.remote_until):
+		return { "skip": "remote_cooldown" }
+	var pool_options: Dictionary = env.pool_options
+	var bypass_affection: bool = env.bypass_affection
+	var memos_n := int(p.get("memos", 0)) if _num(p.get("memos", 0)) else 0
+	var deep_n := int(p.get("deep", 0)) if _num(p.get("deep", 0)) else 0
+	var half: float = float(pool_options.familiarity_half) if _num(pool_options.get("familiarity_half")) else 5.0
+	var ff := familiarity(memos_n, half)
+	var a: float = float(p.get("affection", 0.0)) if _num(p.get("affection", 0.0)) else 0.0
+	var group := "offstage" if cid.is_empty() else "known" if met else "stranger"
+	var relation := tone(met, a, memos_n, deep_n)
+	var k: int = _list(b.get("recent_cast")).count(cid)
+	var recover := recovery(s.total, int(_dict(b.get("char_until")).get(cid, -1)))
+	var decay := recover * pow(STREAK_DECAY, k)
+	var w: float = float(env.base_w)
+	if not cid.is_empty():
+		w *= lerpf(_f(pool_options.get("familiarity_floor"), 0.30), 1.0, ff)
+		if not bypass_affection:
+			w *= (1.0 + 0.5 * clampf(a / 100.0, -1.0, 1.0))
+	var hooks_score: int = 0 if bypass_affection else int(_dict(env.hooks).get(cid, 0))
+	var in_char_exempt: bool = str(env.location) in _list(p.get("exempt_nodes"))
+	var exempt_tags: Array = []
+	if immersive and (presence == "local" or in_char_exempt):
+		var raw_exempt: Variant = immersion.get("local_exempt_penalty_tags", ["宅居"])
+		exempt_tags = _list(raw_exempt) if raw_exempt is Array and not (raw_exempt as Array).is_empty() else ["宅居"]
+	w = modified_weight(w + hooks_score, _list(card.get("weight_modifiers")), _list(p.get("tags")), exempt_tags) * decay
+	var roaming: bool = not cid.is_empty() and _dict(env.roam).get(cid, false) == true
+	if roaming:
+		w *= ROAM_MULT
+	var lm_v: Variant = node.get("local_mult", immersion.get("secluded_local_mult", 2.3))
+	var local_mult := 1.0
+	if immersive and node_access == "secluded" and presence == "local" and _num(lm_v):
+		local_mult = clampf(float(lm_v), 1.0, 5.0)
+	w *= float(far.mult) * traveler_mult * local_mult
+	var world: Dictionary = env.world
+	var wm := world_mult(card, cid, world)
+	w *= wm
+	if not bypass_affection:
+		w *= taste_suppress(card, a, world)
+	if w <= 0.0:
+		return { "skip": "zero_weight" }
+	var rel := relation_of(cid, p, str(env.owner), env.circle)
+	var scene_mult := scene_relation_mult(scene, rel, a, env.game_options)
+	if env.apply_scene_mult:
+		# SPEC §3.2.2：R_scene（含 v1.5 私宅三档关系倍率）必须乘入单卡权重 w_j。
+		w *= scene_mult
+		if w <= 0.0:
+			return { "skip": "zero_weight" }
+	var row_obj := Types.CandidateRow.new()
+	row_obj.card = card
+	row_obj.cid = cid
+	row_obj.name = _s(p.get("name"))
+	row_obj.group = group
+	row_obj.tone = relation
+	row_obj.negative = a < 0.0
+	row_obj.f = ff
+	row_obj.hooks = hooks_score
+	row_obj.k = k
+	row_obj.recovery = recover
+	row_obj.decay = decay
+	row_obj.roam = roaming
+	row_obj.relation = rel
+	row_obj.scene_mult = scene_mult
+	row_obj.presence = presence
+	row_obj.char_tier = tier
+	row_obj.night_blocked = night
+	row_obj.traveler_mult = traveler_mult
+	row_obj.remote = far.remote
+	row_obj.explore = float(far.mult)
+	row_obj.cluster = str(far.cluster)
+	row_obj.world_mult = wm
+	row_obj.budget = stay_budget(card.base_turns, p.get("trait_mult", 1.0), relation)
+	row_obj.weight = w
+	if env.attach_co_present:
+		var co: Dictionary = env.co
+		row_obj.has_co_present = true
+		row_obj.co_present = co.co_present
+		row_obj.has_co_present_ids = true
+		row_obj.co_present_ids = co.optional_present
+		row_obj.has_solo = true
+		row_obj.solo = not co.co_present
+	var cd: int = int(env.cooldown_mins)
+	if cd >= 0:
+		row_obj.cooldown_mins = cd
+	return { "row": row_obj.to_dict() }
+
 
 static func _layer_row(s: Dictionary, b: Dictionary, card: Dictionary, cid: String, p: Dictionary, bus: Array,
 		pool_options: Dictionary, base_w: float, bypass_affection: bool, cooldown_mins: int, bypass_grudge: bool = false,
@@ -325,111 +555,50 @@ static func _layer_row(s: Dictionary, b: Dictionary, card: Dictionary, cid: Stri
 		_count_skip(skipped_out, presence)
 		return {}
 	var scene := scene_of(s)
-	var mults: Dictionary = SCENES[scene]
-	var node := Admission.node_profile(s, _s(s.get("location")))
-	var immersion := _dict(s.get("immersion"))
-	var immersive := Admission.immersion_on(s)
-	var encounter := _s(card.get("encounter"))
-	if encounter not in ["casual", "purposeful", "special"]:
-		encounter = "purposeful"
-	var outdoor_only: bool = _dict(card.get("when")).get("outdoor_only", false) == true
-	if immersive and outdoor_only and _s(s.get("indoor_state")) != "outdoor":
-		_count_skip(skipped_out, "outdoor_only")
+	var location := _s(s.get("location"))
+	var node := Admission.node_profile(s, location)
+	var env := {
+		"presence": presence,
+		"immersive": Admission.immersion_on(s),
+		"node": node,
+		"node_access": _s(node.get("access")),
+		"immersion": _dict(s.get("immersion")),
+		"remote": _dict(s.get("remote")),
+		"remote_until": int(b.get("remote_until", -1)),
+		"encounter": _encounter_of(card),
+		"outdoor_only": _dict(card.get("when")).get("outdoor_only", false) == true,
+		"indoor_state": _s(s.get("indoor_state")),
+		"pool_options": pool_options,
+		"base_w": base_w,
+		"bypass_affection": bypass_affection,
+		"hooks": {} if bypass_affection else Admission.hook_bonuses(s.get("hooks"), _dict(s.get("people"))),
+		"location": location,
+		"roam": _dict(s.get("roaming_here")),
+		"world": _dict(s.get("world")),
+		"scene": scene,
+		"owner": _s(s.get("room_owner_id")) if scene == "other_private" else "",
+		"circle": owner_circle(s, scene),
+		"game_options": game_options,
+		"apply_scene_mult": true,
+		"attach_co_present": true,
+		"co": Admission._co_present_info(s, card),
+		"cooldown_mins": cooldown_mins,
+	}
+	var res := _evaluate_encounter_and_weight(s, b, card, cid, p, env)
+	if res.has("skip"):
+		_count_skip(skipped_out, str(res.skip))
 		return {}
-	if immersive and encounter == "casual":
-		if _s(s.get("indoor_state")) != "outdoor":
-			_count_skip(skipped_out, "casual_indoor")
-			return {}
-		if not cid.is_empty() and presence != "local" and _s(node.get("access")) != "open":
-			_count_skip(skipped_out, "casual_secluded")
-			return {}
-		if presence == "inaccessible":
-			_count_skip(skipped_out, "inaccessible")
-			return {}
-	elif immersive and presence == "inaccessible" and encounter != "special":
-		_count_skip(skipped_out, "inaccessible")
-		return {}
-	var remote := _dict(s.get("remote"))
-	var traveler_mult := 1.0
-	if immersive and encounter == "purposeful" and presence == "traveler" and _s(node.get("access")) == "secluded":
-		var lore: Variant = _dict(remote.get("lore_mobility_floor")).get(cid, 0)
-		if p.get("known", false) != true and not (_num(lore) and float(lore) >= 1.0):
-			_count_skip(skipped_out, "secluded_unknown")
-			return {}
-		var mv: Variant = immersion.get("secluded_traveler_mult", 0.25)
-		traveler_mult = clampf(float(mv), 0.0, 1.0) if _num(mv) else 0.25
-	var tier := Admission.char_tier_of(p, s)
-	var night := Admission.night_blocked(s, p, tier)
-	var far := remote_info(cid, p, remote)
-	if immersive and presence == "local":
-		far = {"remote": false, "mult": 1.0, "cluster": ""}
-	if far.remote and s.total < int(b.get("remote_until", -1)):
-		_count_skip(skipped_out, "remote_cooldown")
-		return {}
-	var memos_n := int(p.get("memos", 0)) if _num(p.get("memos", 0)) else 0
-	var deep_n := int(p.get("deep", 0)) if _num(p.get("deep", 0)) else 0
-	var half: float = 5.0
-	if _num(pool_options.get("familiarity_half")):
-		half = float(pool_options.familiarity_half)
-	var ff := familiarity(memos_n, half)
-	var a: float = float(p.get("affection", 0.0)) if _num(p.get("affection", 0.0)) else 0.0
-	var met: bool = p.get("known", false) == true
-	var group := "offstage" if cid.is_empty() else "known" if met else "stranger"
-	var relation := tone(met, a, memos_n, deep_n)
-	var k: int = _list(b.get("recent_cast")).count(cid)
-	var recover := recovery(s.total, int(_dict(b.get("char_until")).get(cid, -1)))
-	var decay := recover * pow(STREAK_DECAY, k)
-	var w: float = base_w
-	if not cid.is_empty():
-		w *= lerpf(_f(pool_options.get("familiarity_floor"), 0.30), 1.0, ff)
-		if not bypass_affection:
-			w *= (1.0 + 0.5 * clampf(a / 100.0, -1.0, 1.0))
-	var hooks_score: int = int(Admission.hook_bonuses(s.get("hooks"), _dict(s.get("people"))).get(cid, 0))
-	if bypass_affection:
-		hooks_score = 0
-	var in_char_exempt: bool = _s(s.get("location")) in _list(p.get("exempt_nodes"))
-	var exempt_tags: Array = []
-	if immersive and (presence == "local" or in_char_exempt):
-		var raw_exempt: Variant = immersion.get("local_exempt_penalty_tags", ["宅居"])
-		exempt_tags = _list(raw_exempt) if raw_exempt is Array and not raw_exempt.is_empty() else ["宅居"]
-	w = modified_weight(w + hooks_score, _list(card.get("weight_modifiers")), _list(p.get("tags")), exempt_tags) * decay
-	var roaming: bool = not cid.is_empty() and _dict(s.get("roaming_here")).get(cid, false) == true
-	if roaming:
-		w *= ROAM_MULT
-	var lm_v: Variant = node.get("local_mult", immersion.get("secluded_local_mult", 2.3))
-	var local_mult := 1.0
-	if immersive and _s(node.get("access")) == "secluded" and presence == "local" and _num(lm_v):
-		local_mult = clampf(float(lm_v), 1.0, 5.0)
-	w *= float(far.mult) * traveler_mult * local_mult
-	var wm := world_mult(card, cid, _dict(s.get("world")))
-	w *= wm
-	if not bypass_affection:
-		w *= taste_suppress(card, a, _dict(s.get("world")))
-	if w <= 0.0:
-		_count_skip(skipped_out, "zero_weight")
-		return {}
-	var owner := _s(s.get("room_owner_id")) if scene == "other_private" else ""
-	var circle := owner_circle(s, scene)
-	var rel := relation_of(cid, p, owner, circle)
-	var co := Admission._co_present_info(s, card)
-	var scene_mult := scene_relation_mult(scene, rel, a, game_options)
-	# SPEC §3.2.2：R_scene（含 v1.5 私宅三档关系倍率）必须乘入单卡权重 w_j。
-	w *= scene_mult
-	if w <= 0.0:
-		_count_skip(skipped_out, "zero_weight")
-		return {}
-	var row := {"card": card, "cid": cid, "name": p.get("name", ""), "group": group, "tone": relation,
-		"negative": a < 0, "f": ff, "hooks": hooks_score, "k": k, "recovery": recover, "decay": decay,
-		"roam": roaming, "relation": rel, "scene_mult": scene_mult,
-		"presence": presence, "char_tier": tier, "night_blocked": night, "traveler_mult": traveler_mult,
-		"remote": far.remote, "explore": far.mult, "cluster": far.cluster, "world_mult": wm,
-		"budget": stay_budget(card.base_turns, p.get("trait_mult", 1.0), relation), "weight": w,
-		"co_present": co.co_present, "co_present_ids": co.optional_present, "solo": not co.co_present}
-	if cooldown_mins >= 0:
-		row["cooldown_mins"] = cooldown_mins
-	return row
+	return res.row
 
-static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, options: Dictionary, bus: Array = [], skipped_out: Variant = null) -> Array:
+
+static func reactive_rows(
+	s: Dictionary,
+	b: Dictionary,
+	events: Dictionary,
+	options: Dictionary,
+	bus: Array = [],
+	skipped_out: Variant = null,
+) -> Array:
 	var day: int = int(s.get("day", 0)) if _num(s.get("day", 0)) else 0
 	var hooks: Array = bus if not bus.is_empty() else Admission.hook_bus(s, b, options)
 	if hooks.is_empty():
@@ -477,7 +646,22 @@ static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, opti
 				_count_skip(skipped_out, "hook_mismatch")
 				continue
 			var allow_grudge: bool = "grudge" in _list(hook.get("types")) or _s(hook.get("kind")) == "grudge"
-			var row := _layer_row(s, b, card, hcid, p, hooks, pool_options, base_w, true, cd, allow_grudge, skipped_out, true, options)
+			var row := _layer_row(
+				s,
+				b,
+				card,
+				hcid,
+				p,
+				hooks,
+				pool_options,
+				base_w,
+				true,
+				cd,
+				allow_grudge,
+				skipped_out,
+				true,
+				options,
+			)
 			if row.is_empty():
 				continue
 			row["track"] = "reactive"
@@ -494,18 +678,19 @@ static func reactive_rows(s: Dictionary, b: Dictionary, events: Dictionary, opti
 			rows.append(row)
 	return rows
 
+
 ## 钩子语义因子 U_hook：优先取 Governor 透传的 u_hook；缺省按 kind（promise 临期 / grudge 淡忘）现场计算。
 static func _hook_u_mult(hook: Dictionary, day: int) -> float:
-	var uh: Variant = hook.get("u_hook")
-	if _num(uh):
-		return maxf(float(uh), 0.0)
+	var hi := Types.HookItem.from_dict(hook)
+	if hi.has_u_hook:
+		return maxf(hi.u_hook, 0.0)
 	var ctx := Defaults.rhythm_context()
 	var kind := _s(hook.get("kind"))
 	if kind.is_empty():
-		var types := _list(hook.get("types"))
+		var types: Array = hi.types if hi.has_types else []
 		if "grudge" in types:
 			kind = "grudge"
-		elif hook.get("is_promise", false) == true or "promise" in types \
+		elif hi.is_promise or "promise" in types \
 				or "untracked_promise" in types or "memory_hook" in types:
 			kind = "promise"
 	# P1-2：非约定非摩擦（如 unfinished_tease）的 other 类型不得冒充 promise 语义曲线。
@@ -513,10 +698,10 @@ static func _hook_u_mult(hook: Dictionary, day: int) -> float:
 		var sd: Variant = hook.get("source_day", day)
 		var age: int = maxi(0, day - (int(sd) if _num(sd) else day))
 		return Rhythm.grudge_freshness(age, ctx)
-	var exp: Variant = hook.get("expires_day")
-	if kind == "promise" and _num(exp) and int(exp) >= 0:
-		return Rhythm.promise_urgency(int(exp) - day, ctx)
+	if kind == "promise" and hi.has_expires and hi.expires_day >= 0:
+		return Rhythm.promise_urgency(hi.expires_day - day, ctx)
 	return 1.0
+
 
 ## 硬伤3：native 记忆钩子 + external 信箱钩子合并送 Governor 统一清洗，返回每角色并发上限 1 的 active 列表。
 ## 完整透传 origin_event_id / canonical_id / affection，过滤未来时间戳钩子，交由 Governor 统一做过期递补、同源折叠与每角色并发上限 1。
@@ -527,25 +712,28 @@ static func govern_active_hooks(native_hooks: Variant, external_hooks: Variant, 
 		var ed := _dict(e)
 		entries.append({"hook_id": _s(ed.get("hook_id")), "char_id": _s(ed.get("char_id")),
 			"type": "promise", "kind": "promise", "summary": _s(ed.get("summary")),
-			"source": "memory", "types": ["memory_hook", "promise", "untracked_promise"], "is_promise": true, "source_day": 0})
+			"source": "memory", "types": [
+				"memory_hook",
+				"promise",
+				"untracked_promise",
+			], "is_promise": true, "source_day": 0})
 	for raw: Variant in _list(external_hooks):
 		var h := _dict(raw)
-		var t := _s(h.get("type"))
+		var hi := Types.HookItem.from_dict(h)
+		var t: String = hi.type
 		if t.is_empty():
 			t = _s(h.get("kind"))
 		if t.is_empty():
 			continue
-		var st: Variant = h.get("source_total_mins")
-		if _num(st) and int(st) >= 0 and total >= 0 and int(st) > total:
+		if hi.has_source_total_mins and hi.source_total_mins >= 0 and total >= 0 and hi.source_total_mins > total:
 			continue
-		var sd: Variant = h.get("source_day", 0)
 		# P1-2：仅 promise 语义（显式 promise / is_promise / 约定类 type）归为 promise；
 		# grudge 归为 grudge；其余（如 unfinished_tease）归为 other，绝不冒充 promise。
 		var raw_kind := _s(h.get("kind"))
 		var kind := "other"
 		if raw_kind == "grudge" or t == "grudge":
 			kind = "grudge"
-		elif raw_kind == "promise" or h.get("is_promise", false) == true \
+		elif raw_kind == "promise" or hi.is_promise \
 				or t in ["promise", "untracked_promise", "memory_hook"]:
 			kind = "promise"
 		var entry_types: Array = [t]
@@ -553,16 +741,23 @@ static func govern_active_hooks(native_hooks: Variant, external_hooks: Variant, 
 			for pt: String in ["promise", "untracked_promise"]:
 				if pt not in entry_types:
 					entry_types.append(pt)
-		var entry := {"hook_id": _s(h.get("hook_id")), "char_id": _s(h.get("char_id")),
-			"type": t, "kind": kind, "summary": _s(h.get("summary")),
-			"source": "external", "types": entry_types, "is_promise": (kind == "promise"),
-			"source_day": (int(sd) if _num(sd) else 0)}
+		var entry := {
+			"hook_id": hi.hook_id,
+			"char_id": hi.char_id,
+			"type": t,
+			"kind": kind,
+			"summary": hi.summary,
+			"source": "external",
+			"types": entry_types,
+			"is_promise": (kind == "promise"),
+			"source_day": hi.source_day,
+		}
 		if _num(h.get("expires_day")):
 			entry["expires_day"] = int(h.get("expires_day"))
 		elif _num(h.get("due_day")):
 			entry["expires_day"] = int(h.get("due_day"))
-		if _num(st):
-			entry["source_total_mins"] = int(st)
+		if hi.has_source_total_mins and _num(h.get("source_total_mins")):
+			entry["source_total_mins"] = hi.source_total_mins
 		for opt_key: String in ["origin_event_id", "canonical_id", "affection"]:
 			if h.has(opt_key):
 				entry[opt_key] = h[opt_key]
@@ -572,7 +767,15 @@ static func govern_active_hooks(native_hooks: Variant, external_hooks: Variant, 
 	var gov: Dictionary = Governor.govern(entries, ctx)
 	return gov.get("active", []) if gov.get("active") is Array else []
 
-static func signature_rows(s: Dictionary, b: Dictionary, events: Dictionary, options: Dictionary, bus: Array, skipped_out: Variant = null) -> Array:
+
+static func signature_rows(
+	s: Dictionary,
+	b: Dictionary,
+	events: Dictionary,
+	options: Dictionary,
+	bus: Array,
+	skipped_out: Variant = null,
+) -> Array:
 	var cfg := Rhythm._track_b_cfg(options, Defaults.rhythm_context())
 	var pool_options: Dictionary = _dict(events.get("pool"))
 	var people: Dictionary = _dict(s.get("people"))
@@ -604,12 +807,28 @@ static func signature_rows(s: Dictionary, b: Dictionary, events: Dictionary, opt
 		var cadence := _s(card.get("cadence_tier"))
 		var cc: Variant = _dict(cfg.get("cadence_cooldown_mins")).get(cadence, 0)
 		var cd: int = int(cc) if _num(cc) else 0
-		var row := _layer_row(s, b, card, cid, p, bus, pool_options, base_w, false, cd, false, skipped_out, false, options)
+		var row := _layer_row(
+			s,
+			b,
+			card,
+			cid,
+			p,
+			bus,
+			pool_options,
+			base_w,
+			false,
+			cd,
+			false,
+			skipped_out,
+			false,
+			options,
+		)
 		if row.is_empty():
 			continue
 		row["track"] = "signature"
 		rows.append(row)
 	return rows
+
 
 static func _prefixed_skips(prefix: String, src: Dictionary) -> Dictionary:
 	var out := {}
@@ -617,16 +836,26 @@ static func _prefixed_skips(prefix: String, src: Dictionary) -> Dictionary:
 		out[prefix + ":" + str(k)] = src[k]
 	return out
 
+
 ## 分层跳过统计统一口径：layer_skipped 始终带 reactive:/signature: 前缀；skipped 在选定单层时保留原键兼容既有日志，回退/拦截时与 layer_skipped 同值。
 static func _layer_skipped(react: Dictionary, sig: Dictionary) -> Dictionary:
 	var out := _prefixed_skips("reactive", react)
 	out.merge(_prefixed_skips("signature", sig), true)
 	return out
 
+
 ## 正交两步统一调度内核（纯函数）：Step 1 四槽公平加权抽签；Step 2 轨内加权选卡。
 ## 返回 {"layer": "reactive|signature|ambient|blocked", "pick"?: row, "nothing"?: true, "w_nothing": float, ...}。
 ## 旧三层优先级短路、反应层无空签硬短路、旧外门/旁路/并发标记一律删除。
-static func plan_turn(s: Dictionary, b: Dictionary, events: Dictionary, options: Dictionary, idle: int, forced: bool = false, requested: String = "") -> Dictionary:
+static func plan_turn(
+	s: Dictionary,
+	b: Dictionary,
+	events: Dictionary,
+	options: Dictionary,
+	idle: int,
+	forced: bool = false,
+	requested: String = "",
+) -> Dictionary:
 	# 与主入口 Store.day_total 同口径：三轨合计，结伴事件只计主记录，强制抽签也不例外。
 	var cap_now := int(options.get("custom_daily_cap", 0))
 	if cap_now > 0:
@@ -637,10 +866,10 @@ static func plan_turn(s: Dictionary, b: Dictionary, events: Dictionary, options:
 			if _rec_day(rec) == day and rec.get("group_member", false) != true:
 				day_total += 1
 				if day_total >= cap_now:
-					return {"layer": "blocked", "reason": "daily_limit", "w_nothing": -1.0, "layer_skipped": {}}
+					return { "layer": "blocked", "reason": "daily_limit", "w_nothing": -1.0, "layer_skipped": {} }
 	var cards: Array = _list(events.get("cards"))
 	var ctx := Defaults.rhythm_context()
-	var empty_ret := {"layer": "ambient", "skipped": {}, "layer_skipped": {}, "w_nothing": 0.0, "rows": []}
+	var empty_ret := { "layer": "ambient", "skipped": {}, "layer_skipped": {}, "w_nothing": 0.0, "rows": [] }
 	if forced:
 		var req_card := {}
 		if not requested.is_empty():
@@ -690,12 +919,20 @@ static func plan_turn(s: Dictionary, b: Dictionary, events: Dictionary, options:
 	# 唯一硬呼吸底线：elapsed_turns >= max(1, min_gap_turns)，所有轨道与当日到期真约定无例外。
 	var min_gap: int = maxi(1, int(_dict(ctx.get("scheduler")).get("min_gap_turns", 1)))
 	if not forced and int(timing.get("elapsed_turns", 1 << 30)) < min_gap:
-		return {"layer": "blocked", "reason": "min_gap", "skipped": layer_skipped, "layer_skipped": layer_skipped, "w_nothing": w_nothing, "rows": [], "t_now": t_now}
+		return {
+			"layer": "blocked",
+			"reason": "min_gap",
+			"skipped": layer_skipped,
+			"layer_skipped": layer_skipped,
+			"w_nothing": w_nothing,
+			"rows": [],
+			"t_now": t_now,
+		}
 	var sch: Dictionary = _dict(ctx.get("scheduler"))
 	# 层级 1（Due 履约层）：当日到期真约定独立成层，受温度计经 W_nothing 柔性顺延。
 	if not due_rows.is_empty():
 		var due_mult := _f(sch.get("due_layer_mult", 1.0), 1.0)
-		var s_due := _track_strength(due_rows, {"due": due_mult}, "due")
+		var s_due := _track_strength(due_rows, { "due": due_mult }, "due")
 		if s_due > 0.0:
 			var due_slot := "DUE" if forced else _due_draw(s, s_due, w_nothing)
 			if due_slot == "DUE":
@@ -705,29 +942,94 @@ static func plan_turn(s: Dictionary, b: Dictionary, events: Dictionary, options:
 					pick_due["canonical_key"] = _s(chosen_due.get("canonical_key"))
 					return {"layer": "reactive", "pick": pick_due, "rows": due_rows, "skipped": react_skipped, "layer_skipped": layer_skipped, "w_nothing": w_nothing,
 						"hook_id": _s(pick_due.get("hook_id")), "hook_summary": _s(pick_due.get("hook_summary")), "hook_source": _s(pick_due.get("hook_source")), "t_now": t_now, "due_layer": true}
-				return {"layer": "ambient", "nothing": true, "miss_streak": m_eff + 1, "w_nothing": w_nothing, "skipped": layer_skipped, "layer_skipped": layer_skipped, "rows": [], "t_now": t_now}
+				return {
+					"layer": "ambient",
+					"nothing": true,
+					"miss_streak": m_eff + 1,
+					"w_nothing": w_nothing,
+					"skipped": layer_skipped,
+					"layer_skipped": layer_skipped,
+					"rows": [],
+					"t_now": t_now,
+				}
 			if crossed_night:
-				return {"layer": "ambient", "nothing": true, "empty_pool": true, "w_nothing": w_nothing, "skipped": layer_skipped, "layer_skipped": layer_skipped, "rows": [], "t_now": t_now}
-			return {"layer": "ambient", "nothing": true, "miss_streak": m_eff + 1, "w_nothing": w_nothing, "skipped": layer_skipped, "layer_skipped": layer_skipped, "rows": [], "t_now": t_now}
+				return {
+					"layer": "ambient",
+					"nothing": true,
+					"empty_pool": true,
+					"w_nothing": w_nothing,
+					"skipped": layer_skipped,
+					"layer_skipped": layer_skipped,
+					"rows": [],
+					"t_now": t_now,
+				}
+			return {
+				"layer": "ambient",
+				"nothing": true,
+				"miss_streak": m_eff + 1,
+				"w_nothing": w_nothing,
+				"skipped": layer_skipped,
+				"layer_skipped": layer_skipped,
+				"rows": [],
+				"t_now": t_now,
+			}
 	# 层级 2（三轨正交随机池 + 原生轨道疲劳）：Step 1 轨道代表强度 S_L = track_mult_L · F_fatigue(L) · max_j w_j。
 	var cur_total: int = int(s.get("total", 0)) if _num(s.get("total", 0)) else 0
 	var streak_info := Rhythm.track_streak(b.get("records"), cur_total, ctx)
 	var tm: Dictionary = _dict(sch.get("track_mult"))
-	var s_react := _track_strength(normal_reactive, tm, "reactive") * Rhythm.track_fatigue_mult("reactive", streak_info, ctx)
+	var s_react := _track_strength(
+		normal_reactive,
+		tm,
+		"reactive",
+	) * Rhythm.track_fatigue_mult("reactive", streak_info, ctx)
 	var s_sig := _track_strength(signature, tm, "signature") * Rhythm.track_fatigue_mult("signature", streak_info, ctx)
 	var s_amb := _track_strength(ambient_rows, tm, "ambient") * Rhythm.track_fatigue_mult("ambient", streak_info, ctx)
 	var has_track: bool = s_react > 0.0 or s_sig > 0.0 or s_amb > 0.0
 	if not has_track and w_nothing <= 0.0:
-		return {"layer": "ambient", "skipped": layer_skipped, "layer_skipped": layer_skipped, "w_nothing": w_nothing, "rows": [], "t_now": t_now}
+		return {
+			"layer": "ambient",
+			"skipped": layer_skipped,
+			"layer_skipped": layer_skipped,
+			"w_nothing": w_nothing,
+			"rows": [],
+			"t_now": t_now,
+		}
 	if not has_track:
 		# 空池：不记 miss_event，坐实空过（调用方结算空闲）。
-		return {"layer": "ambient", "nothing": true, "empty_pool": true, "skipped": layer_skipped, "layer_skipped": layer_skipped, "w_nothing": w_nothing, "rows": [], "t_now": t_now}
+		return {
+			"layer": "ambient",
+			"nothing": true,
+			"empty_pool": true,
+			"skipped": layer_skipped,
+			"layer_skipped": layer_skipped,
+			"w_nothing": w_nothing,
+			"rows": [],
+			"t_now": t_now,
+		}
 	var slot := _slot_draw(s, s_react, s_sig, s_amb, 0.0 if forced else w_nothing)
 	if slot == "NOTHING":
 		# 跨夜睡眠跳的空签不记 miss_event（消误爆保底）；常规空签记 1 条（m_eff + 1）。
 		if crossed_night:
-			return {"layer": "ambient", "nothing": true, "empty_pool": true, "w_nothing": w_nothing, "skipped": layer_skipped, "layer_skipped": layer_skipped, "rows": [], "t_now": t_now}
-		return {"layer": "ambient", "nothing": true, "miss_streak": m_eff + 1, "w_nothing": w_nothing, "skipped": layer_skipped, "layer_skipped": layer_skipped, "rows": [], "t_now": t_now}
+			return {
+				"layer": "ambient",
+				"nothing": true,
+				"empty_pool": true,
+				"w_nothing": w_nothing,
+				"skipped": layer_skipped,
+				"layer_skipped": layer_skipped,
+				"rows": [],
+				"t_now": t_now,
+			}
+		return {
+			"layer": "ambient",
+			"nothing": true,
+			"miss_streak": m_eff + 1,
+			"w_nothing": w_nothing,
+			"skipped": layer_skipped,
+			"layer_skipped": layer_skipped,
+			"rows": [],
+			"t_now": t_now,
+		}
 	# Step 2：轨内加权抽卡。
 	if slot == "reactive" and not normal_reactive.is_empty():
 		var chosen := _weighted_pick(normal_reactive, s, "track_reactive")
@@ -739,13 +1041,39 @@ static func plan_turn(s: Dictionary, b: Dictionary, events: Dictionary, options:
 	elif slot == "signature" and not signature.is_empty():
 		var chosen_sig := _weighted_pick(signature, s, "track_signature")
 		if not chosen_sig.is_empty():
-			return {"layer": "signature", "pick": chosen_sig, "rows": signature, "skipped": sig_skipped, "layer_skipped": layer_skipped, "w_nothing": w_nothing, "t_now": t_now}
+			return {
+				"layer": "signature",
+				"pick": chosen_sig,
+				"rows": signature,
+				"skipped": sig_skipped,
+				"layer_skipped": layer_skipped,
+				"w_nothing": w_nothing,
+				"t_now": t_now,
+			}
 	elif slot == "ambient" and not ambient_rows.is_empty():
 		var chosen_amb := _weighted_pick(ambient_rows, s, "track_ambient")
 		if not chosen_amb.is_empty():
-			return {"layer": "ambient", "pick": chosen_amb, "rows": ambient_rows, "skipped": pool.get("skipped", {}), "layer_skipped": layer_skipped, "w_nothing": w_nothing, "t_now": t_now}
+			return {
+				"layer": "ambient",
+				"pick": chosen_amb,
+				"rows": ambient_rows,
+				"skipped": pool.get("skipped", {}),
+				"layer_skipped": layer_skipped,
+				"w_nothing": w_nothing,
+				"t_now": t_now,
+			}
 	# 兜底：胜出轨抽空 → 视作空签落空。
-	return {"layer": "ambient", "nothing": true, "miss_streak": m_eff + 1, "w_nothing": w_nothing, "skipped": layer_skipped, "layer_skipped": layer_skipped, "rows": [], "t_now": t_now}
+	return {
+		"layer": "ambient",
+		"nothing": true,
+		"miss_streak": m_eff + 1,
+		"w_nothing": w_nothing,
+		"skipped": layer_skipped,
+		"layer_skipped": layer_skipped,
+		"rows": [],
+		"t_now": t_now,
+	}
+
 
 ## 轨道代表强度：与轨内卡数无关（取最大单卡权重乘轨道倍率），免疫卡数稀释。
 static func _track_strength(rows: Array, track_mult: Dictionary, track: String) -> float:
@@ -756,6 +1084,7 @@ static func _track_strength(rows: Array, track_mult: Dictionary, track: String) 
 		var w: float = _f(_dict(rv).get("weight", 0.0), 0.0)
 		best = maxf(best, maxf(w, 0.0))
 	return mult * best
+
 
 ## 显式空签槽：W_nothing = max(floor, nothing_base·(1+α·T)/(pity_div)^m_eff)。
 static func _nothing_weight(frequency: String, t_now: float, m_eff: int, ctx: Dictionary) -> float:
@@ -770,6 +1099,7 @@ static func _nothing_weight(frequency: String, t_now: float, m_eff: int, ctx: Di
 	var flo: float = float(floor_v) if _num(floor_v) else 10.0
 	var scaled: float = base * (1.0 + alpha * maxf(t_now, 0.0)) / pow(pity, float(maxi(0, m_eff)))
 	return maxf(flo, scaled)
+
 
 ## 回合间隔、跨夜与有效保底连击判定（纯事实折叠，兼容同房推进与跨房 hist 重置）。
 ## 跨夜（换日或距上次活动 >= overnight_threshold）→ crossed_night=true（消旧保底 m_eff=0、空签不记 miss_event）。
@@ -844,7 +1174,7 @@ static func _turn_timing(s: Dictionary, b: Dictionary, ctx: Dictionary) -> Dicti
 			crossed_night = true
 	var m_eff: int = 0 if crossed_night else (miss_same_day if has_miss_ledger else Rhythm.track_b_miss_streak(b))
 	if last_total < 0:
-		return {"elapsed_turns": 1 << 30, "crossed_night": crossed_night, "m_eff": m_eff}
+		return { "elapsed_turns": 1 << 30, "crossed_night": crossed_night, "m_eff": m_eff }
 	var dt: int = cur_total - last_total
 	var same_loc: bool = last_loc.is_empty() or cur_loc.is_empty() or last_loc == cur_loc
 	var dh: int = cur_hist - (last_hist if last_hist >= 0 else cur_hist)
@@ -852,20 +1182,29 @@ static func _turn_timing(s: Dictionary, b: Dictionary, ctx: Dictionary) -> Dicti
 	# 否则取 dh-1 与 miss/gap 的最大值，避免同分钟双死锁。
 	if dt <= 0:
 		if same_loc and dh <= 1 and miss_after_success == 0 and gap_after_success == 0:
-			return {"elapsed_turns": 0, "crossed_night": false, "m_eff": m_eff}
-		return {"elapsed_turns": maxi(maxi(0, dh - 1), maxi(miss_after_success, gap_after_success)), "crossed_night": false, "m_eff": m_eff}
+			return { "elapsed_turns": 0, "crossed_night": false, "m_eff": m_eff }
+		return {
+			"elapsed_turns": maxi(maxi(0, dh - 1), maxi(miss_after_success, gap_after_success)),
+			"crossed_night": false,
+			"m_eff": m_eff,
+		}
 	if crossed_night or dt >= overnight:
-		return {"elapsed_turns": 1 << 30, "crossed_night": true, "m_eff": 0}
+		return { "elapsed_turns": 1 << 30, "crossed_night": true, "m_eff": 0 }
 	if same_loc:
 		var el_same: int = 0 if dh <= 0 else maxi(0, dh - 1)
-		return {"elapsed_turns": maxi(el_same, maxi(miss_after_success, gap_after_success)), "crossed_night": false, "m_eff": m_eff}
+		return {
+			"elapsed_turns": maxi(el_same, maxi(miss_after_success, gap_after_success)),
+			"crossed_night": false,
+			"m_eff": m_eff,
+		}
 	# 跨地点时 cur_hist 为新房局部历史（不可与旧房 hist 相减，也不可误放刚触发完切房的相邻回合）：
 	# el_cross 取 maxi(miss_after_success, gap_after_success)（不含 cur_hist-1），
 	# 仅当刚跨房且这一切都为 0 时呼吸 1 回合：次回合 cur_hist>=2 或经历 1 次 gap 即解封，绝不卡死 90 分钟。
 	var el_cross: int = maxi(miss_after_success, gap_after_success)
 	if dt >= 90 and el_cross == 0:
 		el_cross = 1
-	return {"elapsed_turns": el_cross, "crossed_night": false, "m_eff": m_eff}
+	return { "elapsed_turns": el_cross, "crossed_night": false, "m_eff": m_eff }
+
 
 ## 四槽公平加权抽签，独立随机子流（不消耗轨内抽卡随机数）。
 static func _slot_draw(s: Dictionary, s_react: float, s_sig: float, s_amb: float, w_nothing: float) -> String:
@@ -893,18 +1232,16 @@ static func _is_due_promise_row(row: Dictionary, day: int) -> bool:
 	var hook := _dict(row.get("hook"))
 	if hook.is_empty():
 		return false
-	var kind := _s(hook.get("kind"))
-	var types: Array = _list(hook.get("types"))
-	if kind == "grudge" or "grudge" in types:
+	var hi := Types.HookItem.from_dict(hook)
+	var types: Array = hi.types if hi.has_types else []
+	if hi.kind == "grudge" or "grudge" in types:
 		return false
-	var is_promise: bool = kind == "promise" or hook.get("is_promise", false) == true \
+	var is_promise: bool = hi.kind == "promise" or hi.is_promise \
 		or "promise" in types or "untracked_promise" in types or "memory_hook" in types
 	if not is_promise:
 		return false
-	if not _num(hook.get("expires_day")):
-		return false
-	var exp := float(hook.get("expires_day"))
-	return exp >= 0.0 and int(exp) <= day
+	return hi.has_expires and hi.expires_day >= 0 and hi.expires_day <= day
+
 
 ## Due 履约层二槽判定（独立子流）：DUE vs DEFER，受 W_nothing 温度计柔性顺延。
 static func _due_draw(s: Dictionary, s_due: float, w_nothing: float) -> String:
@@ -931,14 +1268,18 @@ static func _miss_stamp(s: Dictionary) -> Dictionary:
 		out["location"] = loc
 	return out
 
+
 static func pick_from_rows(rows: Array, s: Dictionary, stream: String) -> Dictionary:
 	return _weighted_pick(rows, s, stream)
+
 
 static func inject_hook(row: Dictionary, summary: String, options: Dictionary = {}) -> Dictionary:
 	return _inject_hook(row, summary, options)
 
+
 static func _f(v: Variant, fallback: float) -> float:
 	return float(v) if _num(v) else fallback
+
 
 ## 标签自推导：命中的标签系数连乘后钳制；一个都没命中按 pending 规则回退中性 1.0。
 static func tag_factor(tags: Array, remote: Dictionary) -> float:
@@ -953,13 +1294,14 @@ static func tag_factor(tags: Array, remote: Dictionary) -> float:
 		return 1.0
 	return clampf(f, _f(remote.get("f_tags_min"), 0.0), _f(remote.get("f_tags_max"), INF))
 
+
 ## remote 快照由 GensokyoDirector._remote_snapshot() 组装：store 配置 + visited_clusters + Phase 1B 异变上下文。
 ## 返回 {"remote": bool, "mult": float, "cluster": String}。remote == true 表示「未踏足且未相识的偏远区角色」，
 ## 只有这类角色参与远客封顶、远客冷却与来访理由。lore_mobility_floor >= 1 的设定特例（古明地恋）不算远客。
 ##   m_explore = max(lore_floor, clamp(b_base × f_tags × m_crisis, m_floor, 1.0))
 ##   m_crisis = crisis × (related_mult，仅异变中且所属区域在 related_clusters 内)
 static func remote_info(cid: String, p: Dictionary, remote: Dictionary) -> Dictionary:
-	var none := {"remote": false, "mult": 1.0, "cluster": ""}
+	var none := { "remote": false, "mult": 1.0, "cluster": "" }
 	if cid.is_empty() or remote.is_empty():
 		return none
 	var cluster := _s(_dict(remote.get("regions")).get(_s(p.get("bind_node")), ""))
@@ -973,7 +1315,8 @@ static func remote_info(cid: String, p: Dictionary, remote: Dictionary) -> Dicti
 		crisis *= maxf(_f(remote.get("related_mult"), 1.0), 0.0)
 	var m := clampf(_f(remote.get("b_base"), 1.0) * tag_factor(_list(p.get("tags")), remote) * crisis,
 		clampf(_f(remote.get("m_floor"), 0.0), 0.0, 1.0), 1.0)
-	return {"remote": true, "mult": maxf(lore, m), "cluster": cluster}
+	return { "remote": true, "mult": maxf(lore, m), "cluster": cluster }
+
 
 ## 远客池占比上限：平时 cap_normal，异变期 cap_incident；钳到 [0, 0.95]。
 static func remote_cap(remote: Dictionary) -> float:
@@ -983,6 +1326,7 @@ static func remote_cap(remote: Dictionary) -> float:
 # ---------------------------------------------------------------------------
 # M1：统一可用性门控与世界状态软乘子
 # ---------------------------------------------------------------------------
+
 
 ## 返回不可用原因，可用返回 ""。snap.ineligible 由 world.gd availability() 给出（只含探针已实锤的维度）；
 ## 异变黑幕在这里结合卡面判断：卡面 allow_culprit == true 时放行。
@@ -996,12 +1340,14 @@ static func incident_heat(age: float, w: Dictionary) -> float:
 		return 1.0
 	return boost + (1.0 - boost) * (age - window) / fade
 
+
 static func _incident_card(card: Dictionary, w: Dictionary) -> bool:
 	var tags := _list(w.get("incident_card_tags"))
 	for t: Variant in _list(_dict(card.get("when")).get("any_tags")):
 		if t in tags:
 			return true
 	return false
+
 
 ## M_world = clamp(M_season × M_incident × M_rumor, m_min, m_max)。snap.world 为空（旧调用方）时恒 1.0。
 ##   M_season ：卡面 season_affinity 命中 ×season_match，不命中 ×season_off；无此字段或季节 pending 为 1.0
@@ -1022,6 +1368,7 @@ static func world_mult(card: Dictionary, cid: String, w: Dictionary) -> float:
 		m *= _f(w.get("rumor_holder_mult"), 1.0)
 	return clampf(m, _f(w.get("m_min"), 0.0), _f(w.get("m_max"), INF))
 
+
 ## M3 情绪 / 危机压制：只作用于 taste.card_ids 里的饮食卡。
 static func taste_suppress(card: Dictionary, affection: float, w: Dictionary) -> float:
 	var taste := _dict(w.get("taste"))
@@ -1033,30 +1380,128 @@ static func taste_suppress(card: Dictionary, affection: float, w: Dictionary) ->
 		return clampf(_f(taste.get("suppress_mult"), 1.0), 0.0, 1.0)
 	return 1.0
 
+
 static func _skip(counts: Dictionary, why: String) -> void:
 	counts[why] = 1 + int(counts.get(why, 0))
+
+
+static func _apply_stranger_cap(
+	rows: Array[Dictionary],
+	known: float,
+	strangers: float,
+	secluded_on: bool,
+	cap: float,
+	floor_w: float,
+) -> Dictionary:
+	var reference := maxf(known, floor_w)
+	var scale := minf(1.0, cap * reference / strangers) if strangers > 0.0 else 1.0
+	var active := 0.0
+	var offstage := 0.0
+	for row: Dictionary in rows:
+		if row.group == "stranger" and not (secluded_on and _s(row.get("presence")) == "local"):
+			row.weight *= scale
+		row["pre_scene"] = row.weight
+		row.weight *= float(row.scene_mult)
+		active += row.weight
+		if row.group == "offstage":
+			offstage += row.weight
+	return { "scale": scale, "active": active, "offstage": offstage }
+
+
+static func _scale_presence_bucket(rows: Array[Dictionary], bucket: String, scale: float) -> void:
+	for row: Dictionary in rows:
+		if _s(row.get("cid")) != "" and _s(row.get("presence")) == bucket:
+			row.weight *= scale
+
+
+static func _apply_secluded_caps(
+	rows: Array[Dictionary],
+	node: Dictionary,
+	immersion: Dictionary,
+	floor_w: float,
+	active: float,
+) -> float:
+	var ic_v: Variant = node.get("invited_cap", immersion.get("secluded_invited_cap", 0.30))
+	var icap: float = clampf(float(ic_v), 0.0, 0.95) if _num(ic_v) else 0.30
+	var local_w := 0.0
+	var inv_w := 0.0
+	var trav_w := 0.0
+	var non_trav_w := 0.0
+	for row: Dictionary in rows:
+		if _s(row.get("cid")) == "":
+			continue
+		var pres := _s(row.get("presence"))
+		if pres == "local":
+			local_w += row.weight
+		elif pres == "invited":
+			inv_w += row.weight
+		if pres == "traveler":
+			trav_w += row.weight
+		else:
+			non_trav_w += row.weight
+	if local_w > 0.0 and inv_w > 0.0 and icap < 1.0:
+		var max_inv_w: float = (icap / (1.0 - icap)) * local_w
+		if inv_w > max_inv_w:
+			var iscale: float = max_inv_w / inv_w
+			active -= inv_w * (1.0 - iscale)
+			non_trav_w -= inv_w * (1.0 - iscale)
+			_scale_presence_bucket(rows, "invited", iscale)
+	var tc_v: Variant = node.get("traveler_cap", immersion.get("secluded_traveler_cap", 0.20))
+	var tcap: float = clampf(float(tc_v), 0.0, 0.95) if _num(tc_v) else 0.20
+	if trav_w > 0.0:
+		var ref := maxf(non_trav_w, floor_w)
+		var max_trav_w: float = ((tcap / (1.0 - tcap)) * ref) if tcap < 1.0 else trav_w
+		if trav_w > max_trav_w:
+			var tscale: float = max_trav_w / trav_w
+			active -= trav_w * (1.0 - tscale)
+			_scale_presence_bucket(rows, "traveler", tscale)
+	return active
+
 
 static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dictionary:
 	var people: Dictionary = s.people
 	var ids := people.keys()
 	ids.sort()  # JSON 对象的键顺序不参与抽签。
-	var hooks := Admission.hook_bonuses(s.get("hooks"), people)
 	var options: Dictionary = events.pool
 	var scene := scene_of(s)
 	var mults: Dictionary = SCENES[scene]
-	var game_options := _dict(s.get("options"))
-	var roam := _dict(s.get("roaming_here"))
-	var circle := owner_circle(s, scene)
-	var owner := _s(s.get("room_owner_id")) if scene == "other_private" else ""
-	var genders := Admission.bath_genders(s)
 	var remote := _dict(s.get("remote"))
-	var remote_until := int(b.get("remote_until", -1))
 	var world := _dict(s.get("world"))
 	var tension := Rhythm.temperature_now(b.get("records"), int(s.get("total", 0)),
 		_s(s.get("frequency")), world.get("incident"), Defaults.rhythm_context())
 	var immersion := _dict(s.get("immersion"))
 	var immersive := Admission.immersion_on(s)
-	var node := Admission.node_profile(s, _s(s.get("location")))
+	var location := _s(s.get("location"))
+	var node := Admission.node_profile(s, location)
+	var node_access := _s(node.get("access"))
+	var genders := Admission.bath_genders(s)
+	var env := {
+		"presence": "",
+		"immersive": immersive,
+		"node": node,
+		"node_access": node_access,
+		"immersion": immersion,
+		"remote": remote,
+		"remote_until": int(b.get("remote_until", -1)),
+		"encounter": "purposeful",
+		"outdoor_only": false,
+		"indoor_state": _s(s.get("indoor_state")),
+		"pool_options": options,
+		"base_w": 0.0,
+		"bypass_affection": false,
+		"hooks": Admission.hook_bonuses(s.get("hooks"), people),
+		"location": location,
+		"roam": _dict(s.get("roaming_here")),
+		"world": world,
+		"scene": scene,
+		"owner": _s(s.get("room_owner_id")) if scene == "other_private" else "",
+		"circle": owner_circle(s, scene),
+		"game_options": _dict(s.get("options")),
+		"apply_scene_mult": false,
+		"attach_co_present": false,
+		"co": {},
+		"cooldown_mins": -1,
+	}
 	var candidates: Array[Dictionary] = []
 	var skipped := {}
 	var highest := -INF
@@ -1064,10 +1509,19 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 		if _s(card.get("track")) == "signature":
 			_skip(skipped, "signature_track")
 			continue
+		var cond: Dictionary = _dict(card.get("when"))
 		# P1-6：has_promise 约束卡同属钩子约束卡，不得混入 ambient 池挤占过滤名额。
-		if _dict(card.get("when")).has("hook_types") or _dict(card.get("when")).has("has_promise"):
+		if cond.has("hook_types") or cond.has("has_promise"):
 			_skip(skipped, "hook_types_only")
 			continue
+		# 卡级不变量提到外层求值一次。
+		var reach_local: bool = _s(card.get("reach_mode")) == "local_only"
+		env.encounter = _encounter_of(card)
+		env.outdoor_only = cond.get("outdoor_only", false) == true
+		env.base_w = float(card.base_weight)
+		var has_co: bool = card.has("optional_co_present") or card.has("required_co_present")
+		env.attach_co_present = has_co
+		env.co = Admission._co_present_info(s, card) if has_co else {}
 		# 无署名场外动静只有一张签，不乘以全角色数，不占熟人或生面孔配额。
 		var targets: Array = [""] if card.type == "offstage" else ids
 		for cid_raw: Variant in targets:
@@ -1082,95 +1536,20 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 				_skip(skipped, presence)
 				continue
 			# Stage P3：反应卡 reach_mode=local_only 时拒绝跨区（traveler/inaccessible）角色。
-			if _s(card.get("reach_mode")) == "local_only" and presence in ["traveler", "inaccessible"]:
+			if reach_local and presence in ["traveler", "inaccessible"]:
 				_skip(skipped, "reach_local_only")
 				continue
-			var encounter := _s(card.get("encounter"))
-			if encounter not in ["casual", "purposeful", "special"]:
-				encounter = "purposeful"
-			var outdoor_only: bool = _dict(card.get("when")).get("outdoor_only", false) == true
-			if immersive and outdoor_only and _s(s.get("indoor_state")) != "outdoor":
-				_skip(skipped, "outdoor_only")
-				continue
-			if immersive and encounter == "casual":
-				if _s(s.get("indoor_state")) != "outdoor":
-					_skip(skipped, "casual_indoor")
-					continue
-				if not cid.is_empty() and presence != "local" and _s(node.get("access")) != "open":
-					_skip(skipped, "casual_secluded")
-					continue
-				if presence == "inaccessible":
-					_skip(skipped, "inaccessible")
-					continue
-			elif immersive and presence == "inaccessible" and encounter != "special":
-				_skip(skipped, "inaccessible")
-				continue
-			var traveler_mult := 1.0
-			if immersive and encounter == "purposeful" and presence == "traveler" and _s(node.get("access")) == "secluded":
-				var lore: Variant = _dict(remote.get("lore_mobility_floor")).get(cid, 0)
-				if p.get("known", false) != true and not (_num(lore) and float(lore) >= 1.0):
-					_skip(skipped, "secluded_unknown")
-					continue
-				var mv: Variant = immersion.get("secluded_traveler_mult", 0.25)
-				traveler_mult = clampf(float(mv), 0.0, 1.0) if _num(mv) else 0.25
-			var tier := Admission.char_tier_of(p, s)
-			var night := Admission.night_blocked(s, p, tier)
-			var far := remote_info(cid, p, remote)
-			if immersive and presence == "local":
-				far = {"remote": false, "mult": 1.0, "cluster": ""}
-			if far.remote and s.total < remote_until:
-				_skip(skipped, "remote_cooldown")
-				continue
-			var memos_n := int(p.get("memos", 0)) if _num(p.get("memos", 0)) else 0
-			var deep_n := int(p.get("deep", 0)) if _num(p.get("deep", 0)) else 0
-			var f := familiarity(memos_n, options.familiarity_half)
-			var a: float = float(p.get("affection", 0.0)) if _num(p.get("affection", 0.0)) else 0.0
-			var met: bool = p.get("known", false) == true
-			var group := "offstage" if cid.is_empty() else "known" if met else "stranger"
-			var relation := tone(met, a, memos_n, deep_n)
-			var k: int = b.recent_cast.count(cid)
-			var recover := recovery(s.total, int(b.char_until.get(cid, -1)))
-			var decay := recover * pow(STREAK_DECAY, k)
-			var w: float = card.base_weight
-			if not cid.is_empty():
-				w *= lerpf(options.familiarity_floor, 1.0, f) * (1.0 + 0.5 * clampf(a / 100.0, -1.0, 1.0))
-			var in_char_exempt: bool = _s(s.get("location")) in _list(p.get("exempt_nodes"))
-			var exempt_tags: Array = []
-			if immersive and (presence == "local" or in_char_exempt):
-				var raw_exempt: Variant = immersion.get("local_exempt_penalty_tags", ["宅居"])
-				exempt_tags = _list(raw_exempt) if raw_exempt is Array and not raw_exempt.is_empty() else ["宅居"]
-			w = modified_weight(w + hooks.get(cid, 0), card.weight_modifiers, p.get("tags", []), exempt_tags) * decay
-			var roaming: bool = not cid.is_empty() and roam.get(cid, false) == true
-			if roaming:
-				w *= ROAM_MULT
-			var lm_v: Variant = node.get("local_mult", immersion.get("secluded_local_mult", 2.3))
-			var local_mult := 1.0
-			if immersive and _s(node.get("access")) == "secluded" and presence == "local" and _num(lm_v):
-				local_mult = clampf(float(lm_v), 1.0, 5.0)
-			w *= float(far.mult) * traveler_mult * local_mult
-			var wm := world_mult(card, cid, world)
-			w *= wm * taste_suppress(card, a, world)
-			if w <= 0.0:
-				_skip(skipped, "zero_weight")
+			env.presence = presence
+			var res := _evaluate_encounter_and_weight(s, b, card, cid, p, env)
+			if res.has("skip"):
+				_skip(skipped, str(res.skip))
 				continue
 			highest = maxf(highest, card.salience)
-			var rel := relation_of(cid, p, owner, circle)
-			var row := {"card": card, "cid": cid, "name": p.get("name", ""), "group": group, "tone": relation,
-				"negative": a < 0, "f": f, "hooks": hooks.get(cid, 0), "k": k, "recovery": recover, "decay": decay,
-				"roam": roaming, "relation": rel, "scene_mult": scene_relation_mult(scene, rel, a, game_options),
-				"presence": presence, "char_tier": tier, "night_blocked": night, "traveler_mult": traveler_mult,
-				"remote": far.remote, "explore": far.mult, "cluster": far.cluster, "world_mult": wm,
-				"budget": stay_budget(card.base_turns, p.get("trait_mult", 1.0), relation), "weight": w}
-			if card.has("optional_co_present") or card.has("required_co_present"):
-				var co := Admission._co_present_info(s, card)
-				row["co_present"] = co.co_present
-				row["co_present_ids"] = co.optional_present
-				row["solo"] = not co.co_present
-			candidates.append(row)
+			candidates.append(res.row)
 	var known := 0.0
 	var strangers := 0.0
 	var rows: Array[Dictionary] = []
-	var secluded_on: bool = immersive and _s(node.get("access")) == "secluded"
+	var secluded_on: bool = immersive and node_access == "secluded"
 	for row: Dictionary in candidates:
 		if row.card.salience < highest - DELTA:
 			_skip(skipped, "salience")
@@ -1178,24 +1557,21 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 		rows.append(row)
 		if row.group == "known":
 			known += row.weight
-		elif row.group == "stranger":
-			if not (secluded_on and _s(row.get("presence")) == "local"):
-				strangers += row.weight
+		elif row.group == "stranger" and not (secluded_on and _s(row.get("presence")) == "local"):
+			strangers += row.weight
 	var floor_w := floor_weight(options)
 	var bonus := early_bonus(people, scene)
-	var cap := maxf(options.stranger_cap, 0.0) + bonus
-	var reference := maxf(known, floor_w)
-	var scale := minf(1.0, cap * reference / strangers) if strangers > 0.0 else 1.0
-	var active := 0.0
-	var offstage := 0.0
-	for row: Dictionary in rows:
-		if row.group == "stranger" and not (secluded_on and _s(row.get("presence")) == "local"):
-			row.weight *= scale
-		row["pre_scene"] = row.weight
-		row.weight *= float(row.scene_mult)
-		active += row.weight
-		if row.group == "offstage":
-			offstage += row.weight
+	var cap_info := _apply_stranger_cap(
+		rows,
+		known,
+		strangers,
+		secluded_on,
+		maxf(options.stranger_cap, 0.0) + bonus,
+		floor_w,
+	)
+	var scale: float = cap_info.scale
+	var active: float = cap_info.active
+	var offstage: float = cap_info.offstage
 	# M2 远客池封顶：在场景乘子之后按最终结果占比封顶，参照含空签，远客独占池时也连续且不失控。
 	var remote_w := 0.0
 	for row: Dictionary in rows:
@@ -1212,46 +1588,7 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 					row.weight *= remote_scale
 	# v1.3-r4 闭塞节点分桶封顶：invited / traveler 相对 local 与空签封顶，防止人数稀释本地与熟人。
 	if secluded_on:
-		var ic_v: Variant = node.get("invited_cap", immersion.get("secluded_invited_cap", 0.30))
-		var icap: float = clampf(float(ic_v), 0.0, 0.95) if _num(ic_v) else 0.30
-		var local_w := 0.0
-		var inv_w := 0.0
-		for row: Dictionary in rows:
-			if _s(row.get("cid")) == "":
-				continue
-			var pres := _s(row.get("presence"))
-			if pres == "local":
-				local_w += row.weight
-			elif pres == "invited":
-				inv_w += row.weight
-		if local_w > 0.0 and inv_w > 0.0 and icap < 1.0:
-			var max_inv_w: float = (icap / (1.0 - icap)) * local_w
-			if inv_w > max_inv_w:
-				var iscale: float = max_inv_w / inv_w
-				active -= inv_w * (1.0 - iscale)
-				for row: Dictionary in rows:
-					if _s(row.get("cid")) != "" and _s(row.get("presence")) == "invited":
-						row.weight *= iscale
-		var tc_v: Variant = node.get("traveler_cap", immersion.get("secluded_traveler_cap", 0.20))
-		var tcap: float = clampf(float(tc_v), 0.0, 0.95) if _num(tc_v) else 0.20
-		var trav_w := 0.0
-		var non_trav_w := 0.0
-		for row: Dictionary in rows:
-			if _s(row.get("cid")) == "":
-				continue
-			if _s(row.get("presence")) == "traveler":
-				trav_w += row.weight
-			else:
-				non_trav_w += row.weight
-		if trav_w > 0.0:
-			var ref := maxf(non_trav_w, floor_w)
-			var max_trav_w: float = ((tcap / (1.0 - tcap)) * ref) if tcap < 1.0 else trav_w
-			if trav_w > max_trav_w:
-				var tscale: float = max_trav_w / trav_w
-				active -= trav_w * (1.0 - tscale)
-				for row: Dictionary in rows:
-					if _s(row.get("cid")) != "" and _s(row.get("presence")) == "traveler":
-						row.weight *= tscale
+		active = _apply_secluded_caps(rows, node, immersion, floor_w, active)
 	var gate: float = gate_mult(_s(s.get("frequency")))
 	var p_roll: float = roll_chance(options.idle_share, mults.quiet, gate)
 	# idle / idle_only 保留 v1.0 键名供日志与旧调用方读取；idle 现在等于固定空签 W_floor。
@@ -1260,6 +1597,7 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 		"remote_weight": remote_w * remote_scale, "remote_scale": remote_scale,
 		"tension": tension,
 		"idle": floor_w, "idle_only": p_roll <= 0.0, "total": active + floor_w, "skipped": skipped}
+
 
 ## CK3 外门：独立子流，不消耗池内抽签的随机数。
 static func passes_gate(p_roll: float, native_seed: int) -> bool:
@@ -1272,14 +1610,21 @@ static func passes_gate(p_roll: float, native_seed: int) -> bool:
 	rng.state = rng.state ^ hash("gate")
 	return rng.randf() < p_roll
 
+
 ## 返回 {"pick": row} 或 {"reason": "idle_share" | "gate" | "empty_pool" | "requested_card_ineligible" | "floor"}。
 ## force 只供调试，跳过外门与空签；已进池的到场重试用 skip_gate，仍可能抽中空签。
-static func draw(pool: Dictionary, native_seed: int, force: bool = false, requested: String = "", skip_gate: bool = false) -> Dictionary:
+static func draw(
+	pool: Dictionary,
+	native_seed: int,
+	force: bool = false,
+	requested: String = "",
+	skip_gate: bool = false,
+) -> Dictionary:
 	if not force and not skip_gate:
 		if pool.idle_only:
-			return {"reason": "idle_share"}
+			return { "reason": "idle_share" }
 		if not passes_gate(float(pool.p_roll), native_seed):
-			return {"reason": "gate"}
+			return { "reason": "gate" }
 	var values: Array[float] = []
 	var choices: Array[Dictionary] = []
 	for row: Dictionary in pool.rows:
@@ -1287,7 +1632,7 @@ static func draw(pool: Dictionary, native_seed: int, force: bool = false, reques
 			values.append(row.weight)
 			choices.append(row)
 	if choices.is_empty():
-		return {"reason": "requested_card_ineligible" if force and not requested.is_empty() else "empty_pool"}
+		return { "reason": "requested_card_ineligible" if force and not requested.is_empty() else "empty_pool" }
 	var floor_w := float(pool.get("floor", 0.0))
 	if not force and floor_w > 0.0:
 		values.append(floor_w)
@@ -1299,9 +1644,11 @@ static func draw(pool: Dictionary, native_seed: int, force: bool = false, reques
 	var rng := RandomNumberGenerator.new()
 	rng.seed = native_seed
 	var i := rng.rand_weighted(weights)
-	return {"reason": "floor"} if i < 0 or i >= choices.size() else {"pick": choices[i]}
+	return { "reason": "floor" } if i < 0 or i >= choices.size() else { "pick": choices[i] }
+
 
 ## 排查日志用：按最终权重降序取前 n 个候选（不改动池内顺序）。
+
 
 # ---------------------------------------------------------------------------
 # 私有类型辅助（本模块自备实现，避免跨模块继承耦合）。
@@ -1311,13 +1658,16 @@ static func _s(v: Variant) -> String:
 		return str(v)
 	return ""
 
+
 static func _num(v: Variant) -> bool:
 	return (v is float or v is int) and is_finite(float(v))
+
 
 static func _dict(v: Variant) -> Dictionary:
 	if v is Dictionary:
 		return v
 	return {}
+
 
 static func _list(v: Variant) -> Array:
 	if v is Array:

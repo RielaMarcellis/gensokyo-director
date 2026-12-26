@@ -18,6 +18,7 @@ static var PUBLIC_INDOOR_SPOTS: Dictionary = _table("PUBLIC_INDOOR_SPOTS")
 static var OUTDOOR_EXPLICIT_SPOTS: Dictionary = _table("OUTDOOR_EXPLICIT_SPOTS")
 static var INDOOR_LIGHT_HINT: String = _hint()
 
+
 static func _data() -> Dictionary:
 	if not _LOADED:
 		_LOADED = true
@@ -32,9 +33,11 @@ static func _data() -> Dictionary:
 				push_warning("indoor_spots.json 不可解析，室内地点白名单退回空表")
 	return _CACHE
 
+
 static func _table(key: String) -> Dictionary:
 	var v: Variant = _data().get(key, {})
 	return v if v is Dictionary else {}
+
 
 static func _strings(key: String) -> Array[String]:
 	var out: Array[String] = []
@@ -45,13 +48,16 @@ static func _strings(key: String) -> Array[String]:
 				out.append(item)
 	return out
 
+
 static func _hint() -> String:
 	var v: Variant = _data().get("INDOOR_LIGHT_HINT", "")
 	return v if v is String else ""
 
+
 static func is_bath_same_gender_spot(sub_spot: String) -> bool:
 	var s := sub_spot.strip_edges()
 	return BATH_SPOTS_PUBLIC.has(s) or BATH_SPOTS_PRIVATE.has(s)
+
 
 static func classify_indoor_state(node_id: String, sub_spot: String, extra_private: Variant = null) -> String:
 	var s := sub_spot.strip_edges()

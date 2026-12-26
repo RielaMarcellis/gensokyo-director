@@ -1,4 +1,4 @@
-﻿{
+{
   "schema_version": "1.1",
   "trait_multipliers": {
     "爱热闹": 1.4,
@@ -15,7 +15,8 @@
     "宅居": 1.0,
     "地底": 1.0,
     "孩童心智": 1.0,
-    "禁足": 0.7
+    "禁足": 0.7,
+    "夜行": 1.0
   },
   "characters": {
     "char_reimu_th06": {
@@ -65,7 +66,8 @@
       "tags": [
         "吃货",
         "猎奇",
-        "孩童心智"
+        "孩童心智",
+        "夜行"
       ],
       "trait_stay_mult": 1.0,
       "close_to": [
@@ -205,7 +207,8 @@
       "gender": "female",
       "tags": [
         "爱热闹",
-        "嗜酒"
+        "嗜酒",
+        "夜行"
       ],
       "trait_stay_mult": 1.0,
       "close_to": [
@@ -226,7 +229,8 @@
       "tags": [
         "禁足",
         "宅居",
-        "孩童心智"
+        "孩童心智",
+        "夜行"
       ],
       "trait_stay_mult": 1.0,
       "close_to": [
@@ -481,7 +485,8 @@
       "gender": "female",
       "tags": [
         "爱热闹",
-        "猎奇"
+        "猎奇",
+        "夜行"
       ],
       "trait_stay_mult": 1.0,
       "close_to": [
@@ -501,7 +506,8 @@
       "tags": [
         "爱热闹",
         "音乐演艺",
-        "吃货"
+        "吃货",
+        "夜行"
       ],
       "trait_stay_mult": 1.4,
       "close_to": [

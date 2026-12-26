@@ -8,8 +8,10 @@ const PATH := "res://mods/gensokyo_director/defaults/taste_fallback_db.json"
 
 static var DB: Dictionary = _load_db()
 
+
 static func _empty_db() -> Dictionary:
-	return {"schema_version": "", "archetype_defaults": {}, "id_alias_map": {}, "profiles": {}}
+	return { "schema_version": "", "archetype_defaults": {}, "id_alias_map": {}, "profiles": {} }
+
 
 static func _load_db() -> Dictionary:
 	var file := FileAccess.open(PATH, FileAccess.READ)
@@ -18,19 +20,20 @@ static func _load_db() -> Dictionary:
 		return _empty_db()
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if parsed is Dictionary:
+		var pd: Dictionary = parsed
 		# 顶层 schema 校验：缺键或容器类型不符时安全降级，避免 taste_bridge.gd 点号取值抛无效键访问异常。
-		if not parsed.get("schema_version") is String:
+		if not pd.get("schema_version") is String:
 			push_warning("taste_fallback_db.json 顶层 schema_version 缺失或非字符串，内置口味库退回空表")
 			return _empty_db()
-		if not parsed.get("archetype_defaults") is Dictionary:
+		if not pd.get("archetype_defaults") is Dictionary:
 			push_warning("taste_fallback_db.json 顶层 archetype_defaults 缺失或非字典，内置口味库退回空表")
 			return _empty_db()
-		if not parsed.get("id_alias_map") is Dictionary:
+		if not pd.get("id_alias_map") is Dictionary:
 			push_warning("taste_fallback_db.json 顶层 id_alias_map 缺失或非字典，内置口味库退回空表")
 			return _empty_db()
-		if not parsed.get("profiles") is Dictionary:
+		if not pd.get("profiles") is Dictionary:
 			push_warning("taste_fallback_db.json 顶层 profiles 缺失或非字典，内置口味库退回空表")
 			return _empty_db()
-		return parsed
+		return pd
 	push_warning("taste_fallback_db.json 不可解析，内置口味库退回空表")
 	return _empty_db()

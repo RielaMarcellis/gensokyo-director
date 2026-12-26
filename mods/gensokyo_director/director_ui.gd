@@ -1,5 +1,4 @@
 extends RefCounted
-
 ## 幻想乡动势（gensokyo-director）Phase 3 右侧栏极简前端 UI 模块
 ## 严格遵循 BACKEND_CONTRACT.md (v1.0) 与社区 00/02/04 UI 精修规范：
 ## - 根容器使用 Panel + clip_contents = true（禁用 PanelContainer 防止撑爆 RightPanel）
@@ -9,7 +8,6 @@ extends RefCounted
 
 const CARD_NODE_NAME: String = "GensokyoDirectorCard"
 const FEEDBACK_DURATION_MS: int = 3600
-
 const FREQ_ORDER: Array[String] = ["low", "medium", "high"]
 const FREQ_LABELS: Dictionary = {
 	"low": "低",
@@ -24,7 +22,6 @@ const FREQ_TOOLTIPS: Dictionary = {
 
 var _director: Node = null
 var _mounted_rp: VBoxContainer = null
-
 # UI 节点引用
 var _root_panel: Panel = null
 var _accent_bar: ColorRect = null
@@ -52,7 +49,6 @@ var _visitor_lbl: Label = null
 var _clear_btn: Button = null
 var _feedback_panel: PanelContainer = null
 var _feedback_lbl: Label = null
-
 # 状态与防闪烁 Diff 缓存
 var _expanded: bool = true
 var _hidden_by_framework: bool = false
@@ -134,13 +130,15 @@ func cleanup() -> void:
 # 挂载与节点构建
 # ==============================================================================
 
+
 func _find_right_panel(scene: Node) -> VBoxContainer:
 	if not is_instance_valid(scene):
 		return null
 	var rp_v: Variant = scene.get("right_panel")
-	if (typeof(rp_v) == TYPE_OBJECT and is_instance_valid(rp_v) and rp_v is VBoxContainer
-			and rp_v.is_inside_tree() and scene.is_ancestor_of(rp_v)):
-		return rp_v as VBoxContainer
+	if typeof(rp_v) == TYPE_OBJECT and is_instance_valid(rp_v) and rp_v is VBoxContainer:
+		var rp := rp_v as VBoxContainer
+		if rp.is_inside_tree() and scene.is_ancestor_of(rp):
+			return rp
 	var found: Node = scene.find_child("RightPanel", true, false)
 	if is_instance_valid(found) and found is VBoxContainer and found.is_inside_tree():
 		return found as VBoxContainer
@@ -248,6 +246,21 @@ func _build_card_tree() -> void:
 	_root_vbox.add_theme_constant_override("separation", 6)
 	_root_margin.add_child(_root_vbox)
 
+	_build_header_bar()
+
+	# --- 展开内容区 ---
+	_body_vbox = VBoxContainer.new()
+	_body_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body_vbox.mouse_filter = Control.MOUSE_FILTER_PASS
+	_body_vbox.add_theme_constant_override("separation", 7)
+	_root_vbox.add_child(_body_vbox)
+
+	_build_master_toggle()
+	_build_frequency_selector()
+	_build_status_and_actions()
+
+
+func _build_header_bar() -> void:
 	# --- 顶部折叠/展开标题栏 ---
 	_header_btn = Button.new()
 	_header_btn.text = ""
@@ -305,13 +318,8 @@ func _build_card_tree() -> void:
 	_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root_vbox.add_child(_divider)
 
-	# --- 展开内容区 ---
-	_body_vbox = VBoxContainer.new()
-	_body_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body_vbox.mouse_filter = Control.MOUSE_FILTER_PASS
-	_body_vbox.add_theme_constant_override("separation", 7)
-	_root_vbox.add_child(_body_vbox)
 
+func _build_master_toggle() -> void:
 	# 控件 ①：总开关行
 	var toggle_row: HBoxContainer = HBoxContainer.new()
 	toggle_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -338,6 +346,8 @@ func _build_card_tree() -> void:
 	_master_btn.pressed.connect(_on_master_toggle_pressed)
 	toggle_row.add_child(_master_btn)
 
+
+func _build_frequency_selector() -> void:
 	# 控件 ②：频率档位三段式切换
 	var freq_box: VBoxContainer = VBoxContainer.new()
 	freq_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -379,6 +389,8 @@ func _build_card_tree() -> void:
 		freq_hb.add_child(fb)
 		_freq_btns[preset] = fb
 
+
+func _build_status_and_actions() -> void:
 	# 控件 ③：只读状态区
 	_status_panel = PanelContainer.new()
 	_status_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -480,6 +492,7 @@ func _build_card_tree() -> void:
 # ==============================================================================
 # 渲染与防闪烁 Diff 更新
 # ==============================================================================
+
 
 func _apply_visibility() -> void:
 	if not is_instance_valid(_root_panel):
@@ -667,6 +680,7 @@ func _format_next_status(created: bool, enabled: bool, today: int, has_visitors:
 		return "已暂停"
 	return "余 %d 回合" % turns if turns > 0 else "就绪"
 
+
 ## v1.2 UX（P1-4）：只给「余 N 回合 / 就绪」两种状态补一个轻量原因后缀；访客在场 / 已暂停 / 今日已满 / 未开局不加。
 ## 无法识别或空的原因不加后缀，旧文案逐字不变。
 static func _skip_suffix(status: String, skip: String) -> String:
@@ -687,6 +701,7 @@ static func _skip_suffix(status: String, skip: String) -> String:
 # ==============================================================================
 # 交互回调（严格调用 BACKEND_CONTRACT.md 第 2 节后端方法）
 # ==============================================================================
+
 
 func _on_header_pressed() -> void:
 	_expanded = not _expanded
@@ -793,6 +808,7 @@ func _refresh_after_action() -> void:
 # 高度同步与窄宽自适应（Panel + clip_contents = true 防裁切 / 防撑爆）
 # ==============================================================================
 
+
 func _on_root_resized() -> void:
 	if not is_instance_valid(_root_panel):
 		return
@@ -837,6 +853,7 @@ func _apply_height_sync() -> void:
 # 和风高对比双色板与纯程序化 StyleBoxFlat 样式
 # ==============================================================================
 
+
 func _detect_palette_signature() -> String:
 	var bridge: Node = _get_framework_bridge()
 	if bridge != null:
@@ -847,7 +864,7 @@ func _detect_palette_signature() -> String:
 				return "fw:" + sig_s
 		var paper: Variant = _framework_paper(bridge)
 		if paper is Color:
-			return "fw_lum:" + ("light" if paper.get_luminance() >= 0.45 else "dark")
+			return "fw_lum:" + ("light" if (paper as Color).get_luminance() >= 0.45 else "dark")
 	return "default_dark"
 
 
@@ -862,12 +879,12 @@ func _get_framework_bridge() -> Node:
 
 func _framework_paper(bridge: Node) -> Variant:
 	var preset: Variant = bridge.get("_ui_preset")
-	var colors: Variant = preset.get("colors") if preset is Dictionary else null
-	var paper: Variant = colors.get("paper_bg") if colors is Dictionary else null
+	var colors: Variant = (preset as Dictionary).get("colors") if preset is Dictionary else null
+	var paper: Variant = (colors as Dictionary).get("paper_bg") if colors is Dictionary else null
 	if paper is Color:
 		return paper
 	if paper is String:
-		var hex: String = paper.strip_edges()
+		var hex: String = (paper as String).strip_edges()
 		if Color.html_is_valid(hex):
 			return Color.html(hex)
 	return null
@@ -876,7 +893,7 @@ func _framework_paper(bridge: Node) -> Variant:
 func _resolve_palette() -> Dictionary:
 	var bridge: Node = _get_framework_bridge()
 	var paper: Variant = _framework_paper(bridge) if bridge != null else null
-	if paper is Color and paper.get_luminance() >= 0.45:
+	if paper is Color and (paper as Color).get_luminance() >= 0.45:
 		# 宣纸和风浅色适配（主字明度 < 0.20，与浅底明度差 > 0.70）
 		return {
 			"is_dark": false,

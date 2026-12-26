@@ -1,4 +1,5 @@
 extends Node
+
 ## 绘卷按自动加载脚本的文件名（也是节点名）路由 F12。配置文件另用蛇形名。
 const MOD_ID: String = "GensokyoDirector"
 const CFG_META: String = "_gensokyo_director_cfg"
@@ -10,6 +11,7 @@ const Notes = preload("res://mods/gensokyo_director/notes.gd")
 const Rules = preload("res://mods/gensokyo_director/director_engine.gd")
 const Content = preload("res://mods/gensokyo_director/director_content.gd")
 const Defaults = preload("res://mods/gensokyo_director/director_defaults.gd")
+const Types = preload("res://mods/gensokyo_director/director_types.gd")
 const Rhythm = preload("res://mods/gensokyo_director/director_rhythm.gd")
 const Admission = preload("res://mods/gensokyo_director/director_admission.gd")
 const TasteBridge = preload("res://mods/gensokyo_director/taste_bridge.gd")
@@ -17,24 +19,42 @@ const WorldSignals = preload("res://mods/gensokyo_director/world_signals.gd")
 const PublicLocker = preload("res://mods/gensokyo_director/public_locker.gd")
 const WritebackGate = preload("res://mods/gensokyo_director/writeback_gate.gd")
 const Governor = preload("res://mods/gensokyo_director/external_hook_governor.gd")
-const DIRECTOR_VERSION: String = "1.6.0"
+const DIRECTOR_VERSION: String = "1.6.2"
 const MAX_GRACE_TURNS: int = 2
+const TRIP_CLEANUP_REASONS: Array[String] = [
+	"button",
+	"farewell",
+	"departed",
+	"move",
+	"schedule_ended",
+	"pb_dropped",
+]
 const FAREWELL_WORDS: Array[String] = ["再见", "告辞", "拜拜", "慢走", "先走了", "回去吧", "走吧", "早点休息", "失陪", "散了吧", "送客", "回头见", "下次见", "保重"]
 const NON_ENGAGE_ACTIONS: Array[String] = ["睡觉", "入睡", "去睡", "休息", "离开", "前往", "移动", "出门", "回家", "返回"]
 const SECOND_PERSON_TOKENS: Array[String] = ["你", "您", "妳"]
 const OPT_META: Array[Dictionary] = [
-	{"key": "enabled", "title": "启用导演", "desc": "关闭后不介入回合。", "default": true},
-	{"key": "frequency", "title": "来访频率", "desc": "控制来访频率与节奏门槛。", "default": "medium", "values": ["low", "medium", "high"]},
-	{"key": "debug_force_next", "title": "测试下一次", "desc": "仅在合法时段触发一次。", "default": false, "hidden": true},
-	{"key": "debug_card_id", "title": "指定样卡", "desc": "留空则不指定。", "default": "", "hidden": true},
+	{ "key": "enabled", "title": "启用导演", "desc": "关闭后不介入回合。", "default": true },
+	{
+		"key": "frequency",
+		"title": "来访频率",
+		"desc": "控制来访频率与节奏门槛。",
+		"default": "medium",
+		"values": ["low", "medium", "high"],
+	},
+	{ "key": "debug_force_next", "title": "测试下一次", "desc": "仅在合法时段触发一次。", "default": false, "hidden": true },
+	{ "key": "debug_card_id", "title": "指定样卡", "desc": "留空则不指定。", "default": "", "hidden": true },
 ]
+
 ## v1.2 Phase 1A：OPT_META 之后追加 Defaults.OPTION_DEFAULTS 的高级项（拥挤度、亲密放行、偏远区），面板不显示。
 var _schema: Array[Dictionary] = _build_schema()
+
+
 static func _build_schema() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	out.assign(OPT_META)
 	out.append_array(Store.option_schema())
 	return out
+
 
 var _store: Store = Store.new()
 var _taste: TasteBridge = TasteBridge.new()
@@ -46,6 +66,7 @@ var _last: Dictionary = {}
 var _bound_tables: Dictionary = {}
 var _director_visitors: Dictionary = {}
 var _live_entries: Dictionary = {}  # cid -> 每张物理表的原始条目与签名。
+var _visit_trips: Dictionary = {}  # cid -> 本次运行追加的 gd_visit 行程（内存态，不落盘）。
 var _turn_token: int = 0
 var _settled_token: int = 0
 var _turn_epoch: int = 0
@@ -59,7 +80,7 @@ var _offered: Array = []
 var _last_skip: String = ""
 ## v1.2 UX：本回合 PB 观测前的地点基线，用来判断移动是否已经落到 GameState 上（arrival_draw 用）。
 var _turn_origin: Dictionary = {}
-var _ui = null
+var _ui: RefCounted = null
 var _hidden_by_framework: bool = false
 var _tick: float = 0.0
 var _last_obs: Dictionary = {}
@@ -68,15 +89,41 @@ var _writeback: WritebackGate = WritebackGate.new()
 var _locker_rev: int = 0
 var _last_locker_sig: String = ""
 var _saga_seq: int = 0
+
 ## v1.2.1：缺绘卷总线的提示窗每个进程最多弹一次（headless 与测试模式不创建）。
 static var _missing_framework_notified: bool = false
+
+
 func _enter_tree() -> void:
 	_locker_rev = 1
 	PublicLocker.initialize(get_instance_id(), DIRECTOR_VERSION, _build_locker_snapshot(), get_tree())
 
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		PublicLocker.cleanup(get_instance_id())
+
+
+static func _parse_bus_major(raw: String) -> int:
+	var trimmed: String = raw.strip_edges()
+	if trimmed.is_empty():
+		return -1
+	var parts: PackedStringArray = trimmed.split(".", true)
+	if parts.is_empty():
+		return -1
+	for seg: String in parts:
+		if seg.is_empty():
+			return -1
+		for i: int in range(seg.length()):
+			var code: int = seg.unicode_at(i)
+			if code < 48 or code > 57:
+				return -1
+	return int(parts[0])
+
+
+static func _is_supported_bus_version(raw: String) -> bool:
+	return _parse_bus_major(raw) >= 2
+
 
 func _ready() -> void:
 	set_process(false)
@@ -91,7 +138,8 @@ func _ready() -> void:
 	if not mm.has_method("get_bus_version"):
 		_notify_missing_framework("missing_get_bus_version")
 		return
-	if str(mm.call("get_bus_version")) != "2.0":
+	var bus_ver: String = str(mm.call("get_bus_version"))
+	if not _is_supported_bus_version(bus_ver):
 		_notify_missing_framework("bad_bus_version")
 		return
 	for method: String in ["register_pb_turn_hook", "register_gs_turn_hook", "is_mod_disabled", "unregister_mod_hooks"]:
@@ -101,14 +149,13 @@ func _ready() -> void:
 	_mm = mm
 	mm.call("register_pb_turn_hook", MOD_ID, _on_pb_turn, PB_PRIORITY)
 	mm.call("register_gs_turn_hook", MOD_ID, _on_gs_turn, GS_PRIORITY)
-	_ui = load(Defaults.DIRECTOR_UI_SCRIPT_PATH).new()
-	_ui.attach(self)
+	_ui = (load(Defaults.DIRECTOR_UI_SCRIPT_PATH) as GDScript).new()
+	_ui.call("attach", self)
 	set_process(true)
 	if not _framework_enabled():
 		return
 	if _director_enabled():
-		print("【幻想乡动势】已接入绘卷总线 2.0")
-		_store._persist.log_line("bus_ready")
+		_store._persist.log_line("bus_ready version=" + bus_ver)
 		_store.content(Content.EVENTS)
 		_store.content(Content.CHARACTERS)
 		_ensure_taste()
@@ -116,21 +163,23 @@ func _ready() -> void:
 		_publish_locker(true)
 	_sync_director_ui()
 
+
 ## v1.2.1：缺总线时始终留原因码与警告；仅非无头、非测试模式弹一次性中文提示窗。
 func _notify_missing_framework(reason: String) -> void:
 	PublicLocker.cleanup(get_instance_id())
 	_store._persist.log_line("bus_missing reason=" + reason)
-	push_warning("【更真实的幻想乡：主动社交生态】未检测到绘卷总线 2.0（" + reason + "），MOD 已自动静默停用。")
+	push_warning("【更真实的幻想乡：主动社交生态】未检测到绘卷总线 2.0+（" + reason + "），MOD 已自动静默停用。")
 	if _missing_framework_notified or not _should_show_missing_framework_dialog():
 		return
 	_missing_framework_notified = true
 	var dlg := AcceptDialog.new()
 	dlg.title = "更真实的幻想乡：主动社交生态"
-	dlg.dialog_text = "未检测到兼容的「东方幻想绘卷框架（总线 2.0）」，本 MOD 已自动静默停用，不影响原版游戏正常运行。安装或升级至绘卷框架 v2.0+ 后即可生效。"
+	dlg.dialog_text = "未检测到兼容的「东方幻想绘卷框架（总线 2.0+）」，本 MOD 已自动静默停用，不影响原版游戏正常运行。安装或升级至绘卷框架 v2.0+ 后即可生效。"
 	dlg.confirmed.connect(dlg.queue_free)
 	dlg.canceled.connect(dlg.queue_free)
 	get_tree().root.add_child(dlg)
 	dlg.popup_centered()
+
 
 func _should_show_missing_framework_dialog() -> bool:
 	if DisplayServer.get_name() == "headless" or OS.has_feature("headless"):
@@ -140,18 +189,21 @@ func _should_show_missing_framework_dialog() -> bool:
 			return false
 	return true
 
+
 func _exit_tree() -> void:
 	PublicLocker.cleanup(get_instance_id())
 	if _ui != null:
-		_ui.cleanup()
+		_ui.call("cleanup")
 		_ui = null
 	if is_instance_valid(_mm):
 		_mm.call("unregister_mod_hooks", MOD_ID)
 		if get_tree().root.has_meta(CFG_META):
 			get_tree().root.remove_meta(CFG_META)
 
+
 func _framework_enabled() -> bool:
 	return is_instance_valid(_mm) and not bool(_mm.call("is_mod_disabled", MOD_ID))
+
 
 func _director_enabled() -> bool:
 	if not _framework_enabled():
@@ -160,10 +212,12 @@ func _director_enabled() -> bool:
 	_sync_config_meta(cfg)
 	return bool(cfg.get("enabled", true))
 
+
 func _sync_config_meta(cfg: Dictionary) -> void:
 	var root: Window = get_tree().root
 	if root.get_meta(CFG_META, {}) != cfg:
 		root.set_meta(CFG_META, cfg.duplicate())
+
 
 func get_ui_snapshot() -> Dictionary:
 	var cfg: Dictionary = _store.options if not _store.options.is_empty() else _store.peek_options(_schema)
@@ -184,11 +238,21 @@ func get_ui_snapshot() -> Dictionary:
 	var next_day: int = next / 1440
 	var visitors: Array = []
 	for cid: String in _director_visitors:
-		visitors.append({"cid": cid, "name": _name_for(cid)})
+		visitors.append({ "cid": cid, "name": _name_for(cid) })
 	var cd_turns := 0
 	if created:
 		var ctx: Dictionary = Defaults.rhythm_context()
-		cd_turns = maxi(0, maxi(1, int(Dictionary(ctx.get("scheduler", {})).get("min_gap_turns", 1))) - int(Rules._turn_timing({"total": total, "hist": (gs.get("recent_history").size() if gs.get("recent_history") is Array else 0), "location": (str(gs.get("current_node")) if gs.get("current_node") is String else "")}, bucket, ctx).get("elapsed_turns", 1 << 30)))
+		var rh_v: Variant = gs.get("recent_history")
+		var rh_len: int = (rh_v as Array).size() if rh_v is Array else 0
+		var cn_v: Variant = gs.get("current_node")
+		var cn_str: String = str(cn_v) if cn_v is String else ""
+		cd_turns = maxi(
+			0,
+			maxi(
+				1,
+				int(Dictionary(ctx.get("scheduler", {})).get("min_gap_turns", 1)),
+			) - int(Rules._turn_timing({ "total": total, "hist": rh_len, "location": cn_str }, bucket, ctx).get("elapsed_turns", 1 << 30)),
+		)
 	return {
 		"enabled": bool(cfg.get("enabled", true)),
 		"f12_enabled": _framework_enabled(),
@@ -209,11 +273,14 @@ func get_ui_snapshot() -> Dictionary:
 		"last_skip": _last_skip,
 	}
 
+
 func set_director_enabled(value: bool) -> bool:
 	return _set_ui_option("enabled", value)
 
+
 func set_frequency(preset: String) -> bool:
-	return Defaults.PACE.has(preset) and _set_ui_option("frequency", preset)
+	return Defaults.PACE is Dictionary and (Defaults.PACE as Dictionary).has(preset) and _set_ui_option("frequency", preset)
+
 
 func _set_ui_option(key: String, value: Variant) -> bool:
 	if not _framework_enabled():
@@ -224,6 +291,7 @@ func _set_ui_option(key: String, value: Variant) -> bool:
 	_sync_director_ui()
 	return true
 
+
 func _save_option(key: String, value: Variant) -> bool:
 	var cfg: Dictionary = _store.options
 	var old: Variant = cfg[key]
@@ -233,6 +301,7 @@ func _save_option(key: String, value: Variant) -> bool:
 		return false
 	_sync_config_meta(cfg)
 	return true
+
 
 func _presence_tables() -> Dictionary:
 	# 脱离场景树（如纯函数离线测试）时无宿主节点可读，直接返回空表，避免绝对路径取节点报错。
@@ -247,11 +316,13 @@ func _presence_tables() -> Dictionary:
 				tables[side] = value
 	return tables
 
+
 static func _has_table(tables: Dictionary, table: Dictionary) -> bool:
 	for current: Dictionary in tables.values():
 		if is_same(current, table):
 			return true
 	return false
+
 
 static func _tables_replaced(previous: Dictionary, tables: Dictionary) -> bool:
 	# 同时支持两侧时，单侧换引用不能证明读档；保留同一物理表即仍有连续性。
@@ -262,11 +333,13 @@ static func _tables_replaced(previous: Dictionary, tables: Dictionary) -> bool:
 		replaced = replaced or previous.has(side)
 	return replaced
 
+
 static func _has_presence(tables: Dictionary, cid: String) -> bool:
 	for table: Dictionary in tables.values():
 		if table.has(cid):
 			return true
 	return false
+
 
 static func _kept_by_host(gs: Node, cid: String) -> bool:
 	if gs == null:
@@ -274,20 +347,24 @@ static func _kept_by_host(gs: Node, cid: String) -> bool:
 	var companions: Variant = gs.get("companion_ids")
 	return is_same(gs.get("played_canon_id"), cid) or (companions is Array and cid in companions)
 
+
 static func _signature(value: Variant) -> String:
 	# 用同一 JSON 表示比较原版条目，账本不保存原始地点文本。
 	return JSON.stringify(JSON.parse_string(JSON.stringify(value))).md5_text()
+
 
 func _bind_entry(cid: String, table: Dictionary, signature: String) -> void:
 	var bindings: Array = _live_entries.get_or_add(cid, [])
 	for binding: Dictionary in bindings:
 		if is_same(binding.table, table):
 			return
-	bindings.append({"table": table, "entry": table[cid], "signature": signature})
+	bindings.append({ "table": table, "entry": table[cid], "signature": signature })
+
 
 static func _matches(binding: Dictionary, cid: String) -> bool:
 	var table: Dictionary = binding.table
 	return table.has(cid) and is_same(table[cid], binding.entry) and _signature(table[cid]) == binding.signature
+
 
 func _has_live_visit(cid: String) -> bool:
 	for binding: Dictionary in _live_entries.get(cid, []):
@@ -295,17 +372,24 @@ func _has_live_visit(cid: String) -> bool:
 			return true
 	return false
 
+
 func _erase_owned(cid: String) -> void:
 	for binding: Dictionary in _live_entries.get(cid, []):
 		if _matches(binding, cid):
-			binding.table.erase(cid)
+			(binding.table as Dictionary).erase(cid)
 	_live_entries.erase(cid)
+
 
 func _name_for(cid: String) -> String:
 	var db: Node = get_node_or_null("/root/CardDB")
-	if db != null and db.get("characters") is Dictionary and db.characters.get(cid) is Dictionary:
-		return World.display_name(db.characters[cid], cid)
+	if db != null:
+		var chars_v: Variant = db.get("characters")
+		if chars_v is Dictionary:
+			var chars: Dictionary = chars_v
+			if chars.get(cid) is Dictionary:
+				return World.display_name(chars[cid], cid)
 	return cid
+
 
 func _departed_name(cid: String) -> String:
 	var full := _name_for(cid)
@@ -314,10 +398,15 @@ func _departed_name(cid: String) -> String:
 		_departure.append(full)
 	return full
 
+
 func _release(cid: String, why: String, stamp: Dictionary, notify: bool = true) -> void:
 	if not _director_visitors.has(cid):
 		return
 	_erase_owned(cid)
+	if why == "load" or why == "switch_world":
+		_visit_trips.erase(cid)
+	elif why in TRIP_CLEANUP_REASONS:
+		_clear_visit_trip(cid)
 	var replaced := _has_presence(_bound_tables, cid)
 	var bucket: Dictionary = _store.slot(_world_key)
 	var was_pending: bool = _pending_pick.get("cid") == cid
@@ -338,16 +427,20 @@ func _release(cid: String, why: String, stamp: Dictionary, notify: bool = true) 
 	_publish_locker(true)
 	_store._persist.log_line("cleanup " + why + (" foreign_replacement" if replaced else "") + (" voided" if voided else ""))
 
+
 func _release_all(why: String, stamp: Dictionary, notify: bool = true) -> void:
 	for cid: String in _director_visitors.keys():
 		_release(cid, why, stamp, notify)
+
 
 func _reset_notes() -> void:
 	_pending_pick = {}
 	_departure = []
 	_offered = []
 
+
 func _adopt_loaded(s: Dictionary, previous_tables: Dictionary, notify: bool) -> void:
+	_visit_trips.clear()
 	var bucket: Dictionary = _store.slot(_world_key)
 	var prior := _director_visitors.keys()
 	for cid: String in prior:
@@ -362,15 +455,21 @@ func _adopt_loaded(s: Dictionary, previous_tables: Dictionary, notify: bool) -> 
 	if not _director_visitors.is_empty():
 		_director_visitors.clear()
 		_store.dirty = true
-	for i: int in range(bucket.records.size() - 1, -1, -1):
-		var r: Dictionary = bucket.records[i]
+	var b_recs: Array = bucket.records
+	for i: int in range(b_recs.size() - 1, -1, -1):
+		var r: Dictionary = b_recs[i]
 		if r.has("presence") and not r.has("left") and not _director_visitors.has(r.cid):
 			_director_visitors[r.cid] = r.presence
-			var sources: Dictionary = r.get("presence_sources", {"sm": r.presence})
+			var sources: Dictionary = r.get("presence_sources", { "sm": r.presence })
 			for side: String in sources:
 				var table: Variant = _bound_tables.get(side)
-				if table is Dictionary and not _has_table(previous_tables, table) and table.get(r.cid) is Dictionary and _signature(table[r.cid]) == sources[side]:
-					_bind_entry(r.cid, table, sources[side])
+				if table is Dictionary:
+					var td: Dictionary = table
+					if not _has_table(
+						previous_tables,
+						td,
+					) and td.get(r.cid) is Dictionary and _signature(td[r.cid]) == sources[side]:
+						_bind_entry(r.cid, td, sources[side])
 	# 重挂时从未送达 PB 的记录也不能生成告辞；旧版本没有此标记，保留原行为。
 	var silent := {}
 	for r: Dictionary in bucket.records:
@@ -386,13 +485,15 @@ func _adopt_loaded(s: Dictionary, previous_tables: Dictionary, notify: bool) -> 
 				_departed_name(cid)
 	_publish_locker(true)
 
+
 ## 拥挤度分档：公共场景用 crowd_limit_public（默认 5），私密场景与亲密回合用 crowd_limit_private（默认 3）。
 ## 私密 = world.gd 判出的 other_private / home_bedroom / public_bath / private_bath。
 func _crowd_limit(s: Dictionary, intimate: bool) -> int:
 	var cfg: Dictionary = _store.options
-	if intimate or s.get("scene_type", "public") != "public":
+	if intimate or Defaults.is_scene_private_crowd(str(s.get("scene_type", "public"))):
 		return int(cfg.get("crowd_limit_private", Defaults.OPTION_DEFAULTS.crowd_limit_private))
 	return int(cfg.get("crowd_limit_public", Defaults.OPTION_DEFAULTS.crowd_limit_public))
+
 
 ## v1.2 UX（P1-2）：分档人数只数「其他 NPC」，不含主角扮演角色与同行伙伴；另设舞台总立绘硬上限（含所有人）。
 static func _crowd_count(s: Dictionary) -> int:
@@ -406,11 +507,13 @@ static func _crowd_count(s: Dictionary) -> int:
 		n += 1
 	return n
 
+
 func _crowded(s: Dictionary, intimate: bool) -> bool:
 	var total_cap: int = int(_store.options.get("crowd_limit_total", Defaults.OPTION_DEFAULTS.crowd_limit_total))
-	if s.portraits.size() >= total_cap:
+	if (s.portraits as Dictionary).size() >= total_cap:
 		return true
 	return _crowd_count(s) >= _crowd_limit(s, intimate)
+
 
 ## v1.2 UX（P0-1 方案 B）：到达新地点的回合允许抽签。前提：开关 arrival_draw 打开、不是剧情强制带走，
 ## 且移动已经落到 GameState（当前快照的节点 / 子地点与本回合 PB 前的基线不同）。移动还没生效时按方案 A 跳过。
@@ -425,33 +528,45 @@ func _arrival_draw_ok(s: Dictionary, ai: Dictionary) -> bool:
 	var spot: String = str(s.get("spot", ""))
 	return here != str(_turn_origin.get("location", here)) or spot != str(_turn_origin.get("spot", spot))
 
+
 func _remote_cfg() -> Dictionary:
 	var cfg: Variant = _store.options.get("remote")
-	var out: Dictionary = (cfg if cfg is Dictionary else Defaults.OPTION_DEFAULTS.remote).duplicate(true)
-	var regions: Dictionary = out.get("regions", {}).duplicate()
+	var out: Dictionary = ((cfg if cfg is Dictionary else Defaults.OPTION_DEFAULTS.remote) as Dictionary).duplicate(true)
+	var regions: Dictionary = (out.get("regions", {}) as Dictionary).duplicate()
 	var nodes := _nodes_cfg()
 	for node: Variant in nodes:
 		var row: Variant = nodes[node]
-		if row is Dictionary and row.get("cluster") is String and not row.cluster.is_empty():
-			regions[str(node)] = row.cluster
+		if row is Dictionary:
+			var rd: Dictionary = row
+			var cl: Variant = rd.get("cluster")
+			if cl is String and not (cl as String).is_empty():
+				regions[str(node)] = cl
 	out["regions"] = regions
 	return out
 
+
 func _nodes_cfg() -> Dictionary:
 	return _store.resolved_nodes()
+
 
 func _immersion_cfg() -> Dictionary:
 	var cfg: Variant = _store.options.get("immersion")
 	return cfg if cfg is Dictionary else Defaults.OPTION_DEFAULTS.immersion
 
+
 ## v1.5 Wave 1A W-3：快照侧只传私密词配置这一项，缺省与 Defaults 单一真源一致。
 func _snapshot_options() -> Dictionary:
-	var extra: Variant = _store.options.get("private_sub_spot_keywords_extra", Defaults.OPTION_DEFAULTS.private_sub_spot_keywords_extra)
-	return {"private_sub_spot_keywords_extra": extra if extra is Array else []}
+	var extra: Variant = _store.options.get(
+		"private_sub_spot_keywords_extra",
+		Defaults.OPTION_DEFAULTS.private_sub_spot_keywords_extra,
+	)
+	return { "private_sub_spot_keywords_extra": extra if extra is Array else [] }
+
 
 ## v1.3 总开关：关闭时不隐藏非本地角色的 {agenda}。
 static func agenda_hidden(immersion: Dictionary) -> bool:
 	return immersion.get("enabled", true) == true and immersion.get("hide_nonlocal_agenda", true) == true
+
 
 func _observe(s: Dictionary, move_signal: bool = false) -> String:
 	if not _store.load_state():
@@ -467,6 +582,7 @@ func _observe(s: Dictionary, move_signal: bool = false) -> String:
 			_release_all("switch_world", _last, false)
 		_reset_notes()
 		_director_visitors = {}
+		_visit_trips.clear()
 		# v1.5 Wave 1A：读档/切档时清空会话级到场拒绝负向缓存。
 		Admission.clear_arrival_reject_cache()
 		_world_epoch += 1
@@ -515,13 +631,17 @@ func _observe(s: Dictionary, move_signal: bool = false) -> String:
 		return "state_unwritable"
 	return reason
 
+
 func _on_pb_turn(payload: Dictionary, player_action: String) -> Dictionary:
 	if not _director_enabled():
 		return payload
 	_turn_token += 1
 	_offered = []  # 告辞意向只为本轮 GS 签收；红线后若新 PB 无法注入，不沿用上轮。
 	_turn_had_visit = not _director_visitors.is_empty()
-	_turn_origin = {"location": _last.get("location", ""), "spot": _last.get("spot", "")} if not _last.is_empty() else {}
+	_turn_origin = {
+		"location": _last.get("location", ""),
+		"spot": _last.get("spot", ""),
+	} if not _last.is_empty() else {}
 	var s: Dictionary = World.sample(get_node_or_null("/root/GameState"), _snapshot_options())
 	_turn_skip = _observe(s)
 	_turn_epoch = _world_epoch
@@ -544,16 +664,17 @@ func _on_pb_turn(payload: Dictionary, player_action: String) -> Dictionary:
 	var due := {}
 	if not blocked:
 		for cid: String in _stays:
-			if _stays[cid].get("due", false) == true:
+			if (_stays[cid] as Dictionary).get("due", false) == true:
 				due[cid] = _name_for(cid)
-	var ctx := {"indoor_state":s.indoor_state, "time_slot":s.time_slot, "day":s.day}
+	var ctx := { "indoor_state": s.indoor_state, "time_slot": s.time_slot, "day": s.day }
 	var cid: String = pick.get("cid", "")
 	if not cid.is_empty():
 		var gs := get_node("/root/GameState")
 		var sm := get_node_or_null("/root/ScheduleManager")
 		var memos: Variant = gs.get("char_episodic_memos")
-		ctx.memos = memos.get(cid, []) if memos is Dictionary else []
-		ctx.agenda = _store.content(Content.CHARACTERS).characters.get(cid, {}).get("agenda", [])
+		ctx.memos = (memos as Dictionary).get(cid, []) if memos is Dictionary else []
+		var char_rec: Dictionary = (_store.content(Content.CHARACTERS).characters as Dictionary).get(cid, {})
+		ctx.agenda = char_rec.get("agenda", [])
 		ctx.recent_agenda = Store.recent_agenda(_store.slot(_world_key), cid)
 		ctx.hide_nonlocal_agenda = agenda_hidden(_immersion_cfg())
 		ctx.hooks = gs.get("memory_hooks")
@@ -570,7 +691,7 @@ func _on_pb_turn(payload: Dictionary, player_action: String) -> Dictionary:
 		_store.presented(_store.slot(_world_key), s, note)
 	if not pick.is_empty():
 		# v1.2 UX（P1-3）：区分「后台抽中」与「玩家真的见到」。只记卡 ID 与角色 ID。
-		_store._persist.log_line("presented %s %s" % [str(pick.card.get("id", "")), cid if not cid.is_empty() else "-"])
+		_store._persist.log_line("presented %s %s" % [str((pick.card as Dictionary).get("id", "")), cid if not cid.is_empty() else "-"])
 	_offered = note.offered
 	# v1.5 #1：一旦向玩家输出告辞提示，不可逆置 offered=true，此后禁止再续期。
 	for offered_cid: Variant in _offered:
@@ -579,6 +700,7 @@ func _on_pb_turn(payload: Dictionary, player_action: String) -> Dictionary:
 			_stays[oc]["offered"] = true
 			_store.dirty = true
 	return note.payload
+
 
 func _on_gs_turn(ai: Dictionary) -> void:
 	if not _director_enabled():
@@ -599,7 +721,7 @@ func _on_gs_turn(ai: Dictionary) -> void:
 		reason = ""  # 刚到新地点：旧地点访客已清场，按新地点快照照常判红线与抽签
 	if not reason.is_empty():
 		_last_skip = reason
-		var skip_obs := {"location": str(s.get("location", "")), "miss_streak": 0}
+		var skip_obs := { "location": str(s.get("location", "")), "miss_streak": 0 }
 		if not _world_key.is_empty() and _store.worlds.has(_world_key):
 			var world_bucket: Variant = _store.worlds[_world_key]
 			if world_bucket is Dictionary:
@@ -608,9 +730,9 @@ func _on_gs_turn(ai: Dictionary) -> void:
 		_sync_director_ui()
 		return
 	var flow: Variant = ai.get("chat_flow_control", {})
-	var left: Variant = flow.get("departed_chars", []) if flow is Dictionary else null
+	var left: Variant = (flow as Dictionary).get("departed_chars", []) if flow is Dictionary else null
 	if left is Array:
-		for cid: Variant in left:
+		for cid: Variant in (left as Array):
 			if cid is String:
 				_release(cid, "departed", _last)
 	else:
@@ -629,7 +751,7 @@ func _on_gs_turn(ai: Dictionary) -> void:
 				reason = ""
 				intimate = true
 			# 本回合有导演访客在场或刚离场：维持 v1.1 亲密红线整回合跳过。
-	var excluded: Array = left.duplicate() if left is Array else []
+	var excluded: Array = (left as Array).duplicate() if left is Array else []
 	if reason.is_empty():
 		for cid: String in _offered:
 			_release(cid, "farewell", s)
@@ -656,23 +778,38 @@ func _on_gs_turn(ai: Dictionary) -> void:
 	if reason.is_empty():
 		reason = _try_event(s, excluded, trace, intimate)
 	_last_skip = reason
-	_store.log_turn("skip " + reason if not reason.is_empty() else "trigger " + str(_pending_pick.card.id), trace, _last_obs)
+	_store.log_turn(
+		"skip " + reason if not reason.is_empty() else "trigger " + str(_pending_pick.card.id),
+		trace,
+		_last_obs,
+	)
 	_sync_director_ui()
+
 
 func _arrival_diagnostics(card: String, cid: String, returned: String) -> String:
 	var fields := "card=%s cid=%s ret=%s" % [card, "-" if cid.is_empty() else cid, returned]
 	for side: String in ["sm", "gs"]:
 		var table: Variant = _bound_tables.get(side)
 		var has_table: bool = table is Dictionary
-		fields += " %s_tbl=%s %s_has=%s %s_n=%d" % [side, has_table, side, has_table and not cid.is_empty() and table.has(cid), side, table.size() if has_table else 0]
+		fields += " %s_tbl=%s %s_has=%s %s_n=%d" % [
+			side,
+			has_table,
+			side,
+			has_table and not cid.is_empty() and (table as Dictionary).has(cid),
+			side,
+			(table as Dictionary).size() if has_table else 0,
+		]
 	return fields + " same_tbl=" + str(_bound_tables.size() == 2 and is_same(_bound_tables.sm, _bound_tables.gs))
+
 
 func _set_force(value: bool) -> bool:
 	return _save_option("debug_force_next", value)
 
+
 func _settle_idle(bucket: Dictionary, s: Dictionary, idle: int, why: String) -> String:
 	_sync_director_ui()
 	return why
+
 
 ## Stage P1 硬锁集合：显式 bind_node=="" 或宿主 get_npc_node(cid)=="" 的角色（纯只读，不写宿主）。
 func _hard_locked_map(cids: Array) -> Dictionary:
@@ -694,6 +831,7 @@ func _hard_locked_map(cids: Array) -> Dictionary:
 			out[cid] = true
 	return out
 
+
 ## 安全临时来访通道（SPEC §5.2）：已在当前节点直接 try_sync；否则强校验 trip 后仅以追加模式写入宿主。
 ## 无 get_npc_node / add_future_roam_trip 能力的宿主（既有回归合成宿主）保持旧直达通道，行为完全不变。
 func _build_locker_snapshot() -> Dictionary:
@@ -712,7 +850,7 @@ func _build_locker_snapshot() -> Dictionary:
 	return {
 		"active_visitors": visitors,
 		"last_track": str(_last_obs.get("track", "-")),
-		"last_card_id": str(_pending_pick.get("card", {}).get("id", "")) if _pending_pick.get("card") is Dictionary else "",
+		"last_card_id": str((_pending_pick.get("card") as Dictionary).get("id", "")) if _pending_pick.get("card") is Dictionary else "",
 		"location": loc,
 		"scene_type": scene_type,
 		"day": day,
@@ -721,6 +859,7 @@ func _build_locker_snapshot() -> Dictionary:
 		"frequency": freq,
 		"revision": _locker_rev,
 	}
+
 
 func _publish_locker(notify: bool = true) -> void:
 	if not is_inside_tree():
@@ -738,13 +877,14 @@ func _publish_locker(notify: bool = true) -> void:
 	if notify and bool(res.get("ok", false)):
 		PublicLocker.notify_listeners(get_tree())
 
+
 ## v1.5 #5：事件提交后尽最大努力执行 Tier A 后置写回；失败绝不回滚已提交事件。
 func _apply_post_writeback(pick: Dictionary, s: Dictionary) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
-	var card: Variant = pick.get("card")
-	if not card is Dictionary:
+	var row := Types.CandidateRow.from_dict(pick)
+	if row.card.is_empty():
 		return results
-	var effects: Variant = (card as Dictionary).get("post_effects")
+	var effects: Variant = row.card.get("post_effects")
 	if not effects is Array or (effects as Array).is_empty():
 		return results
 	var gs := get_node_or_null("/root/GameState") if is_inside_tree() else null
@@ -763,7 +903,7 @@ func _apply_post_writeback(pick: Dictionary, s: Dictionary) -> Array[Dictionary]
 					payload["day"] = int(s.get("day", 0))
 				res = _writeback.spawn_rumor(sm, payload)
 		elif method == "set_temp_mood":
-			var target_cid := str(eff.get("cid", pick.get("cid", "")))
+			var target_cid := str(eff.get("cid", row.cid))
 			var mood := str(eff.get("mood", ""))
 			if not target_cid.is_empty() and not mood.is_empty():
 				res = _writeback.set_temp_mood(gs, target_cid, mood)
@@ -775,12 +915,14 @@ func _apply_post_writeback(pick: Dictionary, s: Dictionary) -> Array[Dictionary]
 				_store._persist.log_line("writeback_%s method=%s reason=%s" % [str(res.get("status", "failed")), method, str(res.get("reason", ""))])
 	return results
 
+
 ## v1.5 #1：纯导演侧搭话挽留宽限期状态机（不调用 protect_intimate_stay）。
 func _text_has_any(text: String, words: Array[String]) -> bool:
 	for w: String in words:
 		if not w.is_empty() and text.contains(w):
 			return true
 	return false
+
 
 func _aliases_for(cid: String) -> Array[String]:
 	var out: Array[String] = []
@@ -802,11 +944,13 @@ func _aliases_for(cid: String) -> Array[String]:
 					out.append(s)
 	return out
 
+
 func _mentions_cid(text: String, cid: String) -> bool:
 	for alias: String in _aliases_for(cid):
 		if text.contains(alias):
 			return true
 	return false
+
 
 func _direct_address_match(text: String, cid: String) -> bool:
 	var trimmed := text.strip_edges()
@@ -815,7 +959,16 @@ func _direct_address_match(text: String, cid: String) -> bool:
 	for alias: String in _aliases_for(cid):
 		if trimmed.begins_with(alias):
 			var rest := trimmed.substr(alias.length(), 4)
-			if rest.is_empty() or rest.begins_with("，") or rest.begins_with(",") or rest.begins_with("：") or rest.begins_with(":") or rest.begins_with(" ") or rest.begins_with("！") or rest.begins_with("!") or rest.begins_with("？") or rest.begins_with("?"):
+			if (rest.is_empty()
+					or rest.begins_with("，")
+					or rest.begins_with(",")
+					or rest.begins_with("：")
+					or rest.begins_with(":")
+					or rest.begins_with(" ")
+					or rest.begins_with("！")
+					or rest.begins_with("!")
+					or rest.begins_with("？")
+					or rest.begins_with("?")):
 				if not _text_has_any(rest.substr(1, 2), third_person):
 					return true
 			elif _text_has_any(rest.left(1), SECOND_PERSON_TOKENS):
@@ -823,7 +976,8 @@ func _direct_address_match(text: String, cid: String) -> bool:
 		var idx := trimmed.find(alias)
 		if idx > 0:
 			var prev_ch := trimmed.substr(idx - 1, 1)
-			if prev_ch not in [" ", "\t", "，", ",", "。", "！", "!", "？", "?", "；", ";", "：", ":", "、"] or bad_prev.contains(prev_ch):
+			if (prev_ch not in [" ", "\t", "，", ",", "。", "！", "!", "？", "?", "；", ";", "：", ":", "、"]
+					or bad_prev.contains(prev_ch)):
 				continue
 			var after := trimmed.substr(idx + alias.length(), 4)
 			if after.begins_with("，") or after.begins_with(",") or after.begins_with("：") or after.begins_with(":"):
@@ -832,6 +986,7 @@ func _direct_address_match(text: String, cid: String) -> bool:
 			elif _text_has_any(after.left(1), SECOND_PERSON_TOKENS):
 				return true
 	return false
+
 
 func evaluate_stay_grace(player_action: String) -> Array[String]:
 	var extended: Array[String] = []
@@ -864,7 +1019,10 @@ func evaluate_stay_grace(player_action: String) -> Array[String]:
 				addressed.append(cid)
 		if addressed.size() == 1 and mentioned.size() <= 1:
 			target_cid = addressed[0]
-		elif mentioned.is_empty() and not _text_has_any(text, NON_ENGAGE_ACTIONS) and not _last_engaged_cid.is_empty() and _stays.has(_last_engaged_cid):
+		elif (mentioned.is_empty()
+				and not _text_has_any(text, NON_ENGAGE_ACTIONS)
+				and not _last_engaged_cid.is_empty()
+				and _stays.has(_last_engaged_cid)):
 			var prev: Dictionary = _stays[_last_engaged_cid]
 			if int(prev.get("last_engaged_turn", -99)) == _turn_token - 1:
 				target_cid = _last_engaged_cid
@@ -887,25 +1045,34 @@ func evaluate_stay_grace(player_action: String) -> Array[String]:
 		extended.append(target_cid)
 	return extended
 
+
 ## v1.5 #2：解析卡片到场名单；多人卡取 card.arrival_chars，否则走单人 [pick.cid]。
 static func _arrival_targets(pick: Dictionary) -> Array[String]:
 	var out: Array[String] = []
-	var card: Variant = pick.get("card")
-	if card is Dictionary:
-		var arr: Variant = (card as Dictionary).get("arrival_chars")
+	var row := Types.CandidateRow.from_dict(pick)
+	if not row.card.is_empty():
+		var arr: Variant = row.card.get("arrival_chars")
 		if arr is Array and not (arr as Array).is_empty():
 			for item: Variant in (arr as Array):
 				var cid := str(item).strip_edges()
 				if not cid.is_empty() and cid not in out:
 					out.append(cid)
 	if out.is_empty():
-		var solo := str(pick.get("cid", "")).strip_edges()
+		var solo := row.cid.strip_edges()
 		if not solo.is_empty():
 			out.append(solo)
 	return out
 
+
 ## v1.5 #2：顺序单元素 [cid] 多人原子上门 Saga（绝不向 try_sync_npc_arrival 传多人数组，0 触碰 active_portraits）。
-func _run_multi_arrival_saga(sm: Node, targets: Array[String], s: Dictionary, trip_window: int, card_id: String, diagnostics: Array[String]) -> Dictionary:
+func _run_multi_arrival_saga(
+	sm: Node,
+	targets: Array[String],
+	s: Dictionary,
+	trip_window: int,
+	card_id: String,
+	diagnostics: Array[String],
+) -> Dictionary:
 	# Phase 0：现场保护快照，后续回滚严禁误删 pre_existing 原住民。
 	var pre_existing := {}
 	for table: Dictionary in _presence_tables().values():
@@ -939,7 +1106,7 @@ func _run_multi_arrival_saga(sm: Node, targets: Array[String], s: Dictionary, tr
 			failed_cid = target_cid
 			failed_ret = ret
 			break
-		staged.append({"cid": target_cid, "sources": target_sources, "trip": channel.get("trip", {})})
+		staged.append({ "cid": target_cid, "sources": target_sources, "trip": channel.get("trip", {}) })
 	# Phase 2：全员成功或逆序全量回滚。
 	var expected_staged := 0
 	for target_cid: String in targets:
@@ -947,7 +1114,12 @@ func _run_multi_arrival_saga(sm: Node, targets: Array[String], s: Dictionary, tr
 			expected_staged += 1
 	if failed_cid.is_empty() and staged.size() == expected_staged:
 		_saga_seq += 1
-		return {"ok": true, "staged": staged, "all_pre_existing": expected_staged == 0, "group_id": "saga_%d_%d" % [int(s.get("total", 0)), _saga_seq]}
+		return {
+			"ok": true,
+			"staged": staged,
+			"all_pre_existing": expected_staged == 0,
+			"group_id": "saga_%d_%d" % [int(s.get("total", 0)), _saga_seq],
+		}
 	for i: int in range(staged.size() - 1, -1, -1):
 		var item: Dictionary = staged[i]
 		var rc := str(item.get("cid", ""))
@@ -960,66 +1132,100 @@ func _run_multi_arrival_saga(sm: Node, targets: Array[String], s: Dictionary, tr
 		_bound_tables = _presence_tables()
 		if _has_presence(_bound_tables, rc):
 			_store._persist.log_line("COMPENSATION_RESIDUAL cid=%s card=%s" % [rc, card_id])
-	return {"ok": false, "failed_cid": failed_cid, "failed_ret": failed_ret, "staged": []}
+	return { "ok": false, "failed_cid": failed_cid, "failed_ret": failed_ret, "staged": [] }
+
 
 func _safe_arrival(sm: Node, cid: String, s: Dictionary, trip_window: int) -> Dictionary:
 	var arrivals: Array[String] = [cid]
 	if not (sm.has_method("get_npc_node") and sm.has_method("add_future_roam_trip")):
 		var reply: Variant = sm.call("try_sync_npc_arrival", arrivals)
-		return {"ret": str(reply) if reply is bool else type_string(typeof(reply)), "trip": {}}
+		return { "ret": str(reply) if reply is bool else type_string(typeof(reply)), "trip": {} }
 	var current_node: String = str(s.get("location", ""))
 	var npc_node: Variant = sm.call("get_npc_node", cid)
 	if npc_node is String and not current_node.is_empty() and npc_node == current_node:
 		var direct: Variant = sm.call("try_sync_npc_arrival", arrivals)
-		return {"ret": str(direct) if direct is bool else type_string(typeof(direct)), "trip": {}}
+		return { "ret": str(direct) if direct is bool else type_string(typeof(direct)), "trip": {} }
 	# Stage P4 原生日程撞车预检：不覆盖、不强拉。
 	var plan: Variant = sm.get("daily_roam_plan")
 	var mins: int = int(s.get("mins", 0))
 	var day: int = int(s.get("day", 0))
 	if World.has_native_conflict(plan, cid, current_node, mins, day):
-		return {"ret": "conflict", "trip": {}}
+		return { "ret": "conflict", "trip": {} }
 	# 构造并强校验 trip；任何字段不合法直接中止（绝不写入宿主）。
 	var trip := _build_trip(current_node, s, trip_window)
 	if trip.is_empty():
-		return {"ret": "invalid_trip", "trip": {}}
+		return { "ret": "invalid_trip", "trip": {} }
 	# 仅限追加模式 add_future_roam_trip(..., append=true)，保留目标原生日程、不污染他人。
 	sm.call("add_future_roam_trip", cid, day, trip, true)
 	var reply2: Variant = sm.call("try_sync_npc_arrival", arrivals)
 	# 到场未确认：本次事件彻底作废，先清掉刚追加的 gd_visit 行程，再交回重试/干净空过。
 	if not _arrival_confirmed(sm, cid):
 		_rollback_trip(sm, cid, trip)
-		return {"ret": "arrival_unconfirmed", "trip": {}}
-	return {"ret": str(reply2) if reply2 is bool else type_string(typeof(reply2)), "trip": trip}
+		return { "ret": "arrival_unconfirmed", "trip": {} }
+	return { "ret": str(reply2) if reply2 is bool else type_string(typeof(reply2)), "trip": trip }
+
 
 ## 到场确认口径：宿主在 scene_presence_overrides[cid] 给出 Dictionary 才算真到场（与 SPEC §5.2 一致）。
 func _arrival_confirmed(sm: Node, cid: String) -> bool:
 	var table: Variant = sm.get("scene_presence_overrides")
 	return table is Dictionary and (table as Dictionary).get(cid) is Dictionary
 
+
+## 对称清理指定访客的导演临时行程：优先按内存追踪精准回滚；无追踪时仅移除 reason=="gd_visit"。
+func _clear_visit_trip(cid: String) -> void:
+	var tracked_trip: Dictionary = {}
+	if _visit_trips.has(cid):
+		var raw_trip: Variant = _visit_trips[cid]
+		_visit_trips.erase(cid)
+		if raw_trip is Dictionary:
+			tracked_trip = raw_trip as Dictionary
+	var sm: Node = get_node_or_null("/root/ScheduleManager") if is_inside_tree() else null
+	if sm == null:
+		return
+	if not tracked_trip.is_empty():
+		_rollback_trip(sm, cid, tracked_trip)
+		return
+	_remove_plan_rows(sm, cid, func(rec: Dictionary, _removed: bool) -> bool:
+		return str(rec.get("reason", "")) == "gd_visit")
+
+
+func _remove_plan_rows(sm: Node, cid: String, pred: Callable, fallback_if_absent: bool = false) -> void:
+	if sm == null:
+		return
+	var plan: Variant = sm.get("daily_roam_plan")
+	var removed := false
+	if plan is Dictionary and (plan as Dictionary).get(cid) is Array:
+		var plan_dict: Dictionary = plan as Dictionary
+		var rows: Array = plan_dict.get(cid) as Array
+		var kept: Array = []
+		for row: Variant in rows:
+			if row is Dictionary and pred.call(row as Dictionary, removed):
+				removed = true
+				continue
+			kept.append(row)
+		if removed and not plan_dict.is_read_only():
+			plan_dict[cid] = kept
+			return
+		if not removed and not fallback_if_absent:
+			return
+	elif not fallback_if_absent:
+		return
+	if sm.has_method("conclude_active_trip_on_departure"):
+		sm.call("conclude_active_trip_on_departure", cid)
+
+
 ## 到场未确认时回滚本次追加行程：优先精准移除 reason=gd_visit 且 node/start 匹配的条目；
 ## 容器不可直接删改时退回宿主退场截断，确保 daily_roam_plan 零幽灵残留。
 func _rollback_trip(sm: Node, cid: String, trip: Dictionary) -> void:
-	var plan: Variant = sm.get("daily_roam_plan")
 	var want_node: String = str(trip.get("node", ""))
 	var want_start: Variant = trip.get("start")
-	if plan is Dictionary and (plan as Dictionary).get(cid) is Array:
-		var rows: Array = (plan as Dictionary).get(cid)
-		var kept: Array = []
-		var removed := false
-		for row: Variant in rows:
-			if not removed and row is Dictionary:
-				var rec: Dictionary = row
-				var start_ok: bool = Content.finite(want_start) and Content.finite(rec.get("start")) \
-						and float(rec.get("start")) == float(want_start)
-				if str(rec.get("reason", "")) == "gd_visit" and str(rec.get("node", "")) == want_node and start_ok:
-					removed = true
-					continue
-			kept.append(row)
+	_remove_plan_rows(sm, cid, func(rec: Dictionary, removed: bool) -> bool:
 		if removed:
-			(plan as Dictionary)[cid] = kept
-			return
-	if sm.has_method("conclude_active_trip_on_departure"):
-		sm.call("conclude_active_trip_on_departure", cid)
+			return false
+		var start_ok: bool = Content.finite(want_start) and Content.finite(rec.get("start")) \
+				and float(rec.get("start")) == float(want_start)
+		return str(rec.get("reason", "")) == "gd_visit" and str(rec.get("node", "")) == want_node and start_ok, true)
+
 
 ## 构造导演临时行程字典并强校验（SPEC §5.2）：
 ## node 非空 String、start/end 合法半开 float 窗口、sub_spot String、reason 固定 "gd_visit"。
@@ -1032,19 +1238,22 @@ func _build_trip(current_node: String, s: Dictionary, trip_window: int) -> Dicti
 	var end: float = float(mini(mins + maxi(trip_window, 1), 1439))
 	if not (is_finite(start) and is_finite(end) and start >= 0.0 and start < end and end <= 1440.0):
 		return {}
-	return {"node": current_node, "start": start, "end": end, "sub_spot": spot, "reason": "gd_visit"}
+	return { "node": current_node, "start": start, "end": end, "sub_spot": spot, "reason": "gd_visit" }
 
 # ---------------------------------------------------------------------------
 # v1.2 Phase 1B · M1 世界状态 / M3 饮食桥接的组装（世界读取全部在 world.gd，常数全部在 director_defaults.gd）
 # ---------------------------------------------------------------------------
 
+
 func _world_cfg() -> Dictionary:
 	var cfg: Variant = _store.options.get("world")
 	return cfg if cfg is Dictionary else Defaults.OPTION_DEFAULTS.world
 
+
 func _taste_cfg() -> Dictionary:
 	var cfg: Variant = _store.options.get("taste")
 	return cfg if cfg is Dictionary else Defaults.OPTION_DEFAULTS.taste
+
 
 func _ensure_taste() -> void:
 	if _taste.is_ready():
@@ -1054,6 +1263,7 @@ func _ensure_taste() -> void:
 	if cards is Dictionary:
 		_taste.refresh(cards, _store.content(Content.CHARACTERS), _store._persist.log_line)
 
+
 ## 活跃流言：world.gd 给出按 day 降序的全部条目，这里去掉超龄（> rumor_max_age_days）与已注入满次数（≥ rumor_max_uses）的，再取前 rumor_top_n 条。
 func _active_rumors(bucket: Dictionary, day: int) -> Array:
 	var cfg := _world_cfg()
@@ -1061,10 +1271,12 @@ func _active_rumors(bucket: Dictionary, day: int) -> Array:
 	for r: Dictionary in World.rumors_of(get_node_or_null("/root/ScheduleManager")):
 		if out.size() >= int(cfg.get("rumor_top_n", 0)):
 			break
-		if day - int(r.day) > int(cfg.get("rumor_max_age_days", 0)) or Store.rumor_uses(bucket, r.key.hash()) >= int(cfg.get("rumor_max_uses", 0)):
+		if (day - int(r.day) > int(cfg.get("rumor_max_age_days", 0))
+				or Store.rumor_uses(bucket, str(r.key).hash()) >= int(cfg.get("rumor_max_uses", 0))):
 			continue
 		out.append(r)
 	return out
+
 
 ## M1 世界快照：world 交给 director_engine（季节 / 异变 / 流言持有者 / 常数），ineligible 与 date_window 来自 world.availability()。
 func _world_snapshot(s: Dictionary, bucket: Dictionary, cids: Array) -> Dictionary:
@@ -1077,13 +1289,14 @@ func _world_snapshot(s: Dictionary, bucket: Dictionary, cids: Array) -> Dictiona
 			holders[cid] = true
 	var facts := World.availability(gs, sm, cids, s.day, s.mins, s.location, int(cfg.get("date_guard_mins", 0)))
 	var incident := World.incident_of(gs, s.day)
-	return {"world": cfg.merged({"season": World.season_of(gs, s.day), "incident": incident, "rumor_holders": holders, "taste": _taste_cfg()}, true),
+	return {"world": cfg.merged({ "season": World.season_of(gs, s.day), "incident": incident, "rumor_holders": holders, "taste": _taste_cfg() }, true),
 		"ineligible": facts.blocked, "date_window": facts.date_window, "incident": incident}
+
 
 ## M2 ← M1 接入口：异变活跃时按 stage 取 crisis_by_stage，并把涉案节点经 remote.regions 映射成区域。
 ## 异变 MOD 未装、未活跃或数据缺键时返回中性值（pending），不抛错。
 func _remote_context(s: Dictionary, incident: Dictionary = {}) -> Dictionary:
-	var neutral := {"crisis": 1.0, "incident_active": false, "related_clusters": []}
+	var neutral := { "crisis": 1.0, "incident_active": false, "related_clusters": [] }
 	var inc := incident if not incident.is_empty() else World.incident_of(get_node_or_null("/root/GameState"), s.day)
 	if inc.get("active", false) != true:
 		return neutral
@@ -1091,17 +1304,21 @@ func _remote_context(s: Dictionary, incident: Dictionary = {}) -> Dictionary:
 	var clusters: Array = []
 	for node: Variant in inc.get("related_nodes", []):
 		var cluster: Variant = regions.get(node, "")
-		if cluster is String and not cluster.is_empty() and cluster not in clusters:
+		if cluster is String and not (cluster as String).is_empty() and cluster not in clusters:
 			clusters.append(cluster)
 	var table: Variant = _world_cfg().get("crisis_by_stage", [])
 	var crisis := 1.0
-	if table is Array and not table.is_empty():
-		crisis = float(table[clampi(int(inc.get("stage", 0)), 0, table.size() - 1)])
-	return {"crisis": crisis, "incident_active": true, "related_clusters": clusters}
+	if table is Array:
+		var ta: Array = table
+		if not ta.is_empty():
+			crisis = float(ta[clampi(int(inc.get("stage", 0)), 0, ta.size() - 1)])
+	return { "crisis": crisis, "incident_active": true, "related_clusters": clusters }
+
 
 ## 与 notes.gd 的 _complete() 同规则补句末标点，长度按实际注入的文本判断，避免恰好 70 字的条目被便签端丢掉。
 static func _hook_text(text: String) -> String:
 	return text if text.rstrip("”’」』）)").right(1) in "。！？!?；;.…" else text + "。"
+
 
 static func _first_sentence(text: String) -> String:
 	var cut := text.length()
@@ -1110,6 +1327,7 @@ static func _first_sentence(text: String) -> String:
 		if i >= 0:
 			cut = mini(cut, i + 1)
 	return text.left(cut).strip_edges()
+
 
 ## {world_hook}：访客持有的流言 → 异变氛围句（stage ≥ 1）→ 其余活跃流言；整句超过 hook_max 就换下一条，不截断。
 func _world_hook(s: Dictionary, cid: String) -> Dictionary:
@@ -1123,38 +1341,43 @@ func _world_hook(s: Dictionary, cid: String) -> Dictionary:
 	for r: Dictionary in held:
 		var text := _hook_text(prefix + _first_sentence(r.topic))
 		if text.length() <= limit:
-			return {"text": text, "tag": r.key.hash()}
+			return { "text": text, "tag": str(r.key).hash() }
 	var inc := World.incident_of(get_node_or_null("/root/GameState"), s.day)
 	var lines: Variant = cfg.get("incident_hooks", [])
-	if inc.active and int(inc.stage) >= 1 and lines is Array and not lines.is_empty():
-		return {"text": _hook_text(str(lines[posmod(("%s|%d" % [cid, s.day]).hash(), lines.size())]))}
+	if inc.active and int(inc.stage) >= 1 and lines is Array:
+		var la: Array = lines
+		if not la.is_empty():
+			return { "text": _hook_text(str(la[posmod(("%s|%d" % [cid, s.day]).hash(), la.size())])) }
 	for r: Dictionary in rumors:
 		var text := _hook_text(prefix + _first_sentence(r.topic))
 		if text.length() <= limit:
-			return {"text": text, "tag": r.key.hash()}
+			return { "text": text, "tag": str(r.key).hash() }
 	return {}
+
 
 ## M3 饮食引子：只在 taste.card_ids 的卡上；负好感、异变 stage ≥ suppress_stage、此人最近 cooldown_visits 次来访用过，都不给。
 func _taste_hook(s: Dictionary, pick: Dictionary) -> String:
 	var cfg := _taste_cfg()
-	if pick.card.get("id", "") not in cfg.get("card_ids", []) or pick.get("negative", false) == true:
+	var row := Types.CandidateRow.from_dict(pick)
+	if row.card.get("id", "") not in cfg.get("card_ids", []) or row.negative:
 		return ""
 	var gs := get_node_or_null("/root/GameState")
 	var inc := World.incident_of(gs, s.day)
 	if inc.active and int(inc.stage) >= int(cfg.get("suppress_stage", 99)):
 		return ""
-	if Store.taste_recent(_store.slot(_world_key), pick.cid, int(cfg.get("cooldown_visits", 0))):
+	if Store.taste_recent(_store.slot(_world_key), row.cid, int(cfg.get("cooldown_visits", 0))):
 		return ""
 	_ensure_taste()
-	var treat := _taste.pick_social_treat(pick.cid, s.time_slot, World.season_of(gs, s.day))
+	var treat := _taste.pick_social_treat(row.cid, s.time_slot, World.season_of(gs, s.day))
 	if treat.is_empty():
 		return ""
-	var who: String = pick.name.strip_escapes().left(12)
+	var who: String = row.name.strip_escapes().left(12)
 	# v1.2 UX（P2）：用 taste_bridge 映射好的自然短语（如「烈酒」「下酒小菜」），不再直接拼夜雀食堂的机制标签。
 	var text: String = "%s偏爱%s，带来的东西可以贴着这个口味，点到为止。" % [who, str(treat.get("phrase", ""))]
 	if str(treat.get("phrase", "")).is_empty():
 		return ""
 	return text if text.length() <= int(cfg.get("hook_max", 0)) else ""
+
 
 ## 偏远区快照：配置 + 玩家已踏足的区域 + 异变上下文，交给 director_engine.remote_info()。
 func _remote_snapshot(bucket: Dictionary, ctx: Dictionary) -> Dictionary:
@@ -1163,28 +1386,34 @@ func _remote_snapshot(bucket: Dictionary, ctx: Dictionary) -> Dictionary:
 	var visited := {}
 	for node: Variant in bucket.get("visited_nodes", {}):
 		var cluster: Variant = regions.get(node, "")
-		if cluster is String and not cluster.is_empty():
+		if cluster is String and not (cluster as String).is_empty():
 			visited[cluster] = true
-	return cfg.merged(ctx, true).merged({"visited_clusters": visited}, true)
+	return cfg.merged(ctx, true).merged({ "visited_clusters": visited }, true)
+
 
 ## 远客来访理由：按区域取理由池（缺区域用 _default），异变期用 incident / related，空池回退 normal。
 func _arrival_reason(pick: Dictionary, s: Dictionary, ctx: Dictionary) -> String:
 	var reasons: Variant = _remote_cfg().get("arrival_reasons", {})
 	if not reasons is Dictionary:
 		return ""
-	var cluster: String = pick.get("cluster", "")
-	var pools: Variant = reasons.get(cluster, reasons.get("_default", {}))
+	var row := Types.CandidateRow.from_dict(pick)
+	var cluster: String = row.cluster
+	var reas_d: Dictionary = reasons
+	var pools: Variant = reas_d.get(cluster, reas_d.get("_default", {}))
 	if not pools is Dictionary:
 		return ""
+	var pools_d: Dictionary = pools
 	var kind := "normal"
 	if ctx.get("incident_active", false) == true:
 		kind = "related" if cluster in ctx.get("related_clusters", []) else "incident"
-	var lines: Variant = pools.get(kind, [])
-	if not lines is Array or lines.is_empty():
-		lines = pools.get("normal", [])
-	if not lines is Array or lines.is_empty():
+	var lines: Variant = pools_d.get(kind, [])
+	if not lines is Array or (lines as Array).is_empty():
+		lines = pools_d.get("normal", [])
+	if not lines is Array or (lines as Array).is_empty():
 		return ""
-	return str(lines[posmod(("%s|%d|%s" % [pick.cid, s.day, pick.card.id]).hash(), lines.size())])
+	var la: Array = lines
+	return str(la[posmod(("%s|%d|%s" % [row.cid, s.day, str(row.card.get("id", ""))]).hash(), la.size())])
+
 
 func _layer_trace(rows: Array, snap: Dictionary) -> Dictionary:
 	var total := 0.0
@@ -1197,38 +1426,40 @@ func _layer_trace(rows: Array, snap: Dictionary) -> Dictionary:
 		"scene": Rules.scene_of(snap), "quiet": 1.0, "early_bonus": 0.0, "gate_mult": 1.0, "p_roll": 1.0, "floor": 0.0,
 		"remote_weight": 0.0, "remote_scale": 1.0, "idle": 0.0, "idle_only": false, "total": total, "skipped": {}}
 
+
 ## v1.4 双档同框：optional_co_present 的配角缺席时不拦截，给卡面补一句单人表现指令；同框者在场时点明可按双人展开。
 func _apply_co_present(pick: Dictionary) -> Dictionary:
-	var card: Variant = pick.get("card")
-	if not card is Dictionary:
+	var row := Types.CandidateRow.from_dict(pick)
+	if row.card.is_empty():
 		return pick
-	var optional: Variant = card.get("optional_co_present")
-	if not optional is Array or optional.is_empty():
+	var optional: Variant = row.card.get("optional_co_present")
+	if not optional is Array or (optional as Array).is_empty():
 		return pick
-	var present: Array = pick.co_present_ids if pick.get("co_present_ids") is Array else []
+	var present: Array = row.co_present_ids if row.has_co_present_ids else []
 	var shown: Array = optional if present.is_empty() else present
 	var names: Array[String] = []
 	for cid: Variant in shown:
-		if cid is String and not cid.is_empty():
-			var label: String = _name_for(cid).strip_escapes()
+		if cid is String and not (cid as String).is_empty():
+			var label: String = _name_for(cid as String).strip_escapes()
 			if not label.is_empty() and label not in names:
 				names.append(label)
 	if names.is_empty():
 		return pick
-	var host: String = str(pick.get("name", "")).strip_escapes()
+	var host: String = row.name.strip_escapes()
 	var line: String = ""
 	if present.is_empty():
 		line = "同框：%s此刻不在场也未同行，只写%s一人的单人表现，不提缺席角色。" % ["、".join(names), host]
 	else:
 		line = "同框：%s此刻在场或同行，可依卡面展开双人互动。" % "、".join(names)
 	var out := pick.duplicate()
-	var c: Dictionary = card.duplicate(true)
+	var c: Dictionary = row.card.duplicate(true)
 	var note: String = str(c.get("director_note", ""))
 	if not note.is_empty() and not note.ends_with("\n"):
 		note += "\n"
 	c["director_note"] = note + line
 	out["card"] = c
 	return out
+
 
 ## 把 plan_turn 的分层跳过统计（reactive:/signature: 前缀）并入 trace.skipped，保留 build_pool 的 Track-A 计数。
 static func _merge_layer_skipped(trace: Dictionary, decision: Dictionary) -> void:
@@ -1242,6 +1473,7 @@ static func _merge_layer_skipped(trace: Dictionary, decision: Dictionary) -> voi
 	merged.merge(layer_skips, true)
 	trace["skipped"] = merged
 
+
 ## intimate：亲密回合放行。只增加“伴侣到门外”这一种结果；没成功时不写空闲戳，开关开 / 关时非亲密回合的节奏账本完全一致。
 ## v1.5 Wave 2B #4：world_signals 双轨过期催办 → 只读钩子条目（落地前不销账）。
 func _expired_hooks(s: Dictionary, ext_hooks: Array, people: Dictionary, gs_override: Variant = null) -> Array:
@@ -1253,17 +1485,14 @@ func _expired_hooks(s: Dictionary, ext_hooks: Array, people: Dictionary, gs_over
 		var h := item as Dictionary
 		if h == null:
 			continue
-		var hid := str(h.get("hook_id", ""))
+		var hi := Types.HookItem.from_dict(h)
+		var hid: String = hi.hook_id
 		if hid.is_empty() or by_id.has(hid):
 			continue
 		by_id[hid] = h
-		var due_val: Variant = h.get("due_day", h.get("expires_day"))
-		if not ((due_val is int or due_val is float) and is_finite(float(due_val))):
+		if not hi.has_expires or hi.expires_day < 0:
 			continue
-		var due_int: int = int(due_val)
-		if due_int < 0:
-			continue
-		ext_view.append({"id": hid, "due_day": due_int, "text": str(h.get("summary", ""))})
+		ext_view.append({ "id": hid, "due_day": hi.expires_day, "text": hi.summary })
 	var consumed: Dictionary = {}
 	if not _world_key.is_empty() and _store.worlds.has(_world_key):
 		var bucket: Variant = _store.worlds[_world_key]
@@ -1306,24 +1535,26 @@ func _expired_hooks(s: Dictionary, ext_hooks: Array, people: Dictionary, gs_over
 			"expires_day": int(hit.get("due_day", 0)), "overdue_days": int(hit.get("overdue_days", 0))})
 	return out
 
-func _restore_track_b_miss(bucket: Dictionary, previous: Variant, had: bool, stamp: Dictionary, miss_marked: bool) -> void:
+
+func _restore_track_b_miss(
+	bucket: Dictionary,
+	previous: Variant,
+	had: bool,
+	stamp: Dictionary,
+	miss_marked: bool,
+) -> void:
 	_store.restore_track_b_miss(bucket, previous, had, stamp, miss_marked)
 
-func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = false) -> String:
-	var bucket: Dictionary = _store.slot(_world_key)
-	var cfg: Dictionary = _store.options
-	_last_obs = {"track": "-", "location": str(s.get("location", "")), "hook_id": "-", "nothing_w": -1.0,
-		"miss_streak": Rhythm.track_b_miss_streak(bucket)}
-	if _turn_had_visit or not _director_visitors.is_empty():
-		return "visitor_departed" if _director_visitors.is_empty() else "visitor_present"
-	var social := World.social(get_node_or_null("/root/GameState"), get_node_or_null("/root/CardDB"), _store.content(Content.CHARACTERS), _immersion_cfg())
-	if social.is_empty():
-		return "R8 bad_social_state"
-	var idle := Store.idle_count(bucket, s.day, s.total, cfg.frequency)
-	var world := _world_snapshot(s, bucket, social.people.keys())
-	# M1 正式赴约保护：玩家正在未完成约定的地点与时间窗内，压制一切随机来访（不扣空闲，同红线）。
-	if world.date_window:
-		return "M1 player_date_window"
+
+func _build_turn_snap(
+	s: Dictionary,
+	left: Array,
+	social: Dictionary,
+	world: Dictionary,
+	bucket: Dictionary,
+	cfg: Dictionary,
+	intimate: bool,
+) -> Dictionary:
 	var gs := get_node_or_null("/root/GameState")
 	var sm := get_node_or_null("/root/ScheduleManager")
 	var snap := s.merged(social)
@@ -1341,40 +1572,39 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	# v1.5 Wave 1A：真黑名单动态世界目录（拉黑 > 覆写 > 运行时动态发现默认开放）。
 	var catalog := World.build_catalog(_nodes_cfg(), _store.resolved_disabled_nodes(), get_node_or_null("/root/CardDB"))
 	snap.nodes = catalog.nodes
-	snap.node_disabled = catalog.disabled.has(str(s.get("location", "")))
-	snap.hard_locked = _hard_locked_map(social.people.keys())
+	snap.node_disabled = (catalog.disabled as Dictionary).has(str(s.get("location", "")))
+	snap.hard_locked = _hard_locked_map((social.people as Dictionary).keys())
 	snap.immersion = _immersion_cfg()
 	snap.char_until = bucket.get("char_until", {})
 	var people_map: Dictionary = social.get("people") if social.get("people") is Dictionary else {}
 	var raw_ext_hooks: Array = _store.external_hooks()
-	var ext_hooks: Array = Rules.govern_active_hooks(snap.get("hooks"), raw_ext_hooks, people_map, bucket.get("consumed_hooks"), int(s.get("day", 0)), int(s.get("total", 0)))
+	var ext_hooks: Array = Rules.govern_active_hooks(
+		snap.get("hooks"),
+		raw_ext_hooks,
+		people_map,
+		bucket.get("consumed_hooks"),
+		int(s.get("day", 0)),
+		int(s.get("total", 0)),
+	)
 	snap.external_hooks = ext_hooks
 	snap.hooks_governed = true
 	snap.signals = WorldSignals.collect_all(gs, sm)
 	snap.expired_hooks = _expired_hooks(s, raw_ext_hooks, social.people)
 	var remote_ctx := _remote_context(s, world.incident)
 	snap.remote = _remote_snapshot(bucket, remote_ctx)
-	var events: Dictionary = _store.content(Content.EVENTS)
-	var native_seed := Rules.seed_for(s)
-	var forced: bool = cfg.debug_force_next
-	var requested: String = cfg.debug_card_id if forced else ""
-	# SPEC §4.1：玩家拉黑节点整点禁用（干净空过，不消耗节奏、不记账）。
-	if snap.get("node_disabled", false) == true:
-		return "N node_disabled"
-	# v1.5：custom_daily_cap > 0 时对全轨道当日触发总数硬生效（reactive 也不得绕过）。
-	var cap_now: int = int(cfg.get("custom_daily_cap", 0))
-	if cap_now > 0 and Store.day_total(bucket, s.day) >= cap_now:
-		if intimate:
-			return "R5 partner_only daily_limit"
-		return _settle_idle(bucket, s, idle, "daily_limit")
-	var miss_before: Variant = bucket.get("track_b_miss")
-	var had_miss: bool = bucket.has("track_b_miss")
-	var decision: Dictionary = Rules.plan_turn(snap, bucket, events, cfg, idle, forced, requested)
-	var miss_marked: bool = decision.has("miss_streak")
-	var dirty_before: bool = _store.dirty
-	if miss_marked:
-		_store.mark_track_b_miss(bucket, int(decision.miss_streak), s)
+	return { "snap": snap, "remote_ctx": remote_ctx, "sm": sm }
+
+
+func _resolve_plan_pick(decision: Dictionary, turn: Dictionary) -> Dictionary:
 	var layer: String = str(decision.get("layer", "ambient"))
+	var bucket: Dictionary = turn.bucket
+	var s: Dictionary = turn.s
+	var snap: Dictionary = turn.snap
+	var trace: Dictionary = turn.trace
+	var idle: int = int(turn.idle)
+	var intimate: bool = bool(turn.intimate)
+	var miss_marked: bool = bool(turn.miss_marked)
+	var dirty_before: bool = bool(turn.dirty_before)
 	_last_obs["track"] = layer
 	_last_obs["nothing_w"] = float(decision.get("w_nothing", -1.0))
 	_last_obs["miss_streak"] = Rhythm.track_b_miss_streak(bucket)
@@ -1385,8 +1615,8 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 		if reason == "min_gap":
 			_store.record_gap_turn(bucket, s)
 		if intimate:
-			return "R5 partner_only " + reason
-		return _settle_idle(bucket, s, idle, reason)
+			return { "exit": "R5 partner_only " + reason }
+		return { "exit": _settle_idle(bucket, s, idle, reason) }
 	var pool := {}
 	var result := {}
 	var layer_rows: Array = []
@@ -1395,15 +1625,15 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 		if bool(decision.get("nothing", false)):
 			# Step 1 抽中空签（miss 已于上方 mark）：坐实空过，不再二次抽 ambient。
 			if intimate:
-				_restore_track_b_miss(bucket, miss_before, had_miss, s, miss_marked)
+				_restore_track_b_miss(bucket, turn.miss_before, bool(turn.had_miss), s, miss_marked)
 				if not dirty_before:
 					_store.dirty = false
-				return "R5 partner_only nothing"
+				return { "exit": "R5 partner_only nothing" }
 			if miss_marked and not _store.flush():
-				_restore_track_b_miss(bucket, miss_before, had_miss, s, miss_marked)
+				_restore_track_b_miss(bucket, turn.miss_before, bool(turn.had_miss), s, miss_marked)
 				_store.dirty = dirty_before
-				return "state_unwritable"
-			return _settle_idle(bucket, s, idle, "nothing")
+				return { "exit": "state_unwritable" }
+			return { "exit": _settle_idle(bucket, s, idle, "nothing") }
 		if decision.has("pick"):
 			layer_rows = decision.get("rows", [])
 			pick = decision.pick
@@ -1412,12 +1642,12 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 			trace["layer"] = "ambient"
 		else:
 			# 罕见兜底：ambient 轨除空签外无候选，走 Track-A 池抽签保持旧基准（日上限已在上方拦截）。
-			pool = Rules.build_pool(snap, bucket, events)
+			pool = Rules.build_pool(snap, bucket, turn.events)
 			trace.merge(pool)
 			_merge_layer_skipped(trace, decision)
-			result = Rules.draw(pool, native_seed, forced, requested)
+			result = Rules.draw(pool, int(turn.native_seed), bool(turn.forced), str(turn.requested))
 			if not result.has("pick"):
-				return _settle_idle(bucket, s, idle, str(result.get("reason", "empty_pool")))
+				return { "exit": _settle_idle(bucket, s, idle, str(result.get("reason", "empty_pool"))) }
 			pick = result.pick
 	else:
 		layer_rows = decision.get("rows", [])
@@ -1425,15 +1655,49 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 		trace.merge(_layer_trace(layer_rows, snap))
 		trace["skipped"] = decision.get("skipped", {})
 		trace["layer"] = layer
-	# 先落实隐藏开关的一次性消费，再请求到场。宿主拒绝或记账失败则归还。
-	if forced and not _set_force(false):
-		_restore_track_b_miss(bucket, miss_before, had_miss, s, miss_marked)
-		return "config_unwritable"
+	return { "layer": layer, "pool": pool, "result": result, "layer_rows": layer_rows, "pick": pick }
+
+
+func _retry_solo_pick(
+	plan: Dictionary,
+	turn: Dictionary,
+	excluded_cid: String,
+	attempt: int,
+	solo_only: bool,
+) -> Dictionary:
+	var layer: String = str(plan.layer)
+	var pool: Dictionary = plan.pool
+	var layer_rows: Array = plan.layer_rows
+	var keep := func(r: Dictionary) -> bool:
+		if r.cid == excluded_cid or _has_presence(_bound_tables, r.cid):
+			return false
+		return not solo_only or _arrival_targets(r).size() <= 1
+	if layer == "ambient" and pool.has("rows"):
+		# 同一次进池，不重建、不重开外门；所有卡一并剔除被拒者及宿主刚接管的人。
+		pool.rows = (pool.rows as Array).filter(keep)
+		var res := Rules.draw(pool, int(turn.native_seed) + attempt + 1, bool(turn.forced), str(turn.requested), true)
+		plan.result = res
+		return res.pick if res.has("pick") else {}
+	layer_rows = layer_rows.filter(keep)
+	plan.layer_rows = layer_rows
+	if layer_rows.is_empty():
+		return {}
+	var stream_prefix := "retry_solo_" if solo_only else "retry_"
+	var next_row := Rules.pick_from_rows(layer_rows, turn.snap, stream_prefix + layer + "_" + str(attempt))
+	if not next_row.is_empty() and layer == "reactive":
+		next_row = Rules.inject_hook(next_row, str(next_row.get("hook_summary", "")), turn.cfg)
+	return next_row
+
+
+func _attempt_arrivals(sm: Node, turn: Dictionary, plan: Dictionary) -> Dictionary:
+	var s: Dictionary = turn.s
+	var cfg: Dictionary = turn.cfg
+	var trace: Dictionary = turn.trace
+	var pick: Dictionary = plan.pick
 	var cid: String = ""
 	var sources := {}
 	var solo_trip := {}
 	var staged_group: Array[Dictionary] = []
-	var all_pre_existing := false
 	var group_id: String = ""
 	var saga_fallback_used := false
 	var diagnostics: Array[String] = []
@@ -1453,7 +1717,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 			var saga := _run_multi_arrival_saga(sm, targets, s, trip_window, str(pick.card.id), diagnostics)
 			if bool(saga.get("ok", false)):
 				staged_group = saga.get("staged", [])
-				all_pre_existing = bool(saga.get("all_pre_existing", false))
+				var all_pre_existing := bool(saga.get("all_pre_existing", false))
 				group_id = str(saga.get("group_id", ""))
 				if not staged_group.is_empty():
 					sources = (staged_group[0] as Dictionary).get("sources", {})
@@ -1461,10 +1725,11 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 					cid = str((staged_group[0] as Dictionary).get("cid", cid))
 					pick = pick.duplicate()
 					pick["cid"] = cid
-					if cid != prev_cid: pick["name"] = _name_for(cid)
+					if cid != prev_cid:
+						pick["name"] = _name_for(cid)
 					var extra_members: Array[Dictionary] = []
 					for item: Dictionary in staged_group:
-						extra_members.append({"cid": str(item.get("cid", "")), "sources": item.get("sources", {})})
+						extra_members.append({ "cid": str(item.get("cid", "")), "sources": item.get("sources", {}) })
 					pick["group_members"] = extra_members
 				elif all_pre_existing:
 					# 全部目标已在场：清空 cid/pick["cid"]，避免 _store.record() 写入空 presence 导致读档清盘。
@@ -1482,22 +1747,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 				staged_group = []
 				break
 			saga_fallback_used = true
-			var solo_next := {}
-			if layer == "ambient" and pool.has("rows"):
-				pool.rows = pool.rows.filter(func(r: Dictionary) -> bool:
-					var r_targets := _arrival_targets(r)
-					return r_targets.size() <= 1 and r.cid != failed_cid and not _has_presence(_bound_tables, r.cid))
-				result = Rules.draw(pool, native_seed + attempt + 1, forced, requested, true)
-				if result.has("pick"):
-					solo_next = result.pick
-			else:
-				layer_rows = layer_rows.filter(func(r: Dictionary) -> bool:
-					var r_targets := _arrival_targets(r)
-					return r_targets.size() <= 1 and r.cid != failed_cid and not _has_presence(_bound_tables, r.cid))
-				if not layer_rows.is_empty():
-					solo_next = Rules.pick_from_rows(layer_rows, snap, "retry_solo_" + layer + "_" + str(attempt))
-					if not solo_next.is_empty() and layer == "reactive":
-						solo_next = Rules.inject_hook(solo_next, str(solo_next.get("hook_summary", "")), cfg)
+			var solo_next := _retry_solo_pick(plan, turn, failed_cid, attempt, true)
 			if solo_next.is_empty():
 				sources = {}
 				staged_group = []
@@ -1519,28 +1769,41 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 			break
 		# 撞车/拒收零消耗：记入会话负向缓存，改抽池中下一合格候选（不写记录、不扣冷却、不推进 miss_streak）。
 		Admission.mark_arrival_rejected(cid, s)
-		if layer == "ambient" and pool.has("rows"):
-			# 同一次进池，不重建、不重开外门；所有卡一并剔除被拒者及宿主刚接管的人。
-			pool.rows = pool.rows.filter(func(r: Dictionary) -> bool: return r.cid != cid and not _has_presence(_bound_tables, r.cid))
-			result = Rules.draw(pool, native_seed + attempt + 1, forced, requested, true)
-			if not result.has("pick"):
-				break
-			pick = result.pick
-		else:
-			layer_rows = layer_rows.filter(func(r: Dictionary) -> bool: return r.cid != cid and not _has_presence(_bound_tables, r.cid))
-			if layer_rows.is_empty():
-				break
-			var next_row := Rules.pick_from_rows(layer_rows, snap, "retry_" + layer + "_" + str(attempt))
-			if next_row.is_empty():
-				break
-			if layer == "reactive":
-				next_row = Rules.inject_hook(next_row, str(next_row.get("hook_summary", "")), cfg)
-			pick = next_row
+		var next_pick := _retry_solo_pick(plan, turn, cid, attempt, false)
+		if next_pick.is_empty():
+			break
+		pick = next_pick
 	trace.arrival = " | ".join(diagnostics)
 	if not pick.is_empty():
 		pick = _apply_co_present(pick)
 		var chosen_hook := str(pick.get("hook_id", ""))
 		_last_obs["hook_id"] = "-" if chosen_hook.is_empty() else chosen_hook
+	return {
+		"pick": pick,
+		"cid": cid,
+		"sources": sources,
+		"solo_trip": solo_trip,
+		"staged_group": staged_group,
+		"group_id": group_id,
+	}
+
+
+func _commit_or_rollback_arrival(sm: Node, turn: Dictionary, arrival: Dictionary) -> String:
+	var s: Dictionary = turn.s
+	var bucket: Dictionary = turn.bucket
+	var snap: Dictionary = turn.snap
+	var idle: int = int(turn.idle)
+	var intimate: bool = bool(turn.intimate)
+	var forced: bool = bool(turn.forced)
+	var miss_before: Variant = turn.miss_before
+	var had_miss: bool = bool(turn.had_miss)
+	var miss_marked: bool = bool(turn.miss_marked)
+	var pick: Dictionary = arrival.pick
+	var cid: String = str(arrival.cid)
+	var sources: Dictionary = arrival.sources
+	var solo_trip: Dictionary = arrival.solo_trip
+	var staged_group: Array[Dictionary] = arrival.staged_group
+	var group_id: String = str(arrival.group_id)
 	if not cid.is_empty():
 		if sources.is_empty():
 			if forced and not _set_force(true):
@@ -1557,17 +1820,17 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 				var mcid := str(item.get("cid", ""))
 				var msources: Dictionary = item.get("sources", {})
 				_director_visitors[mcid] = msources.get("sm", msources.get("gs"))
-				_stays[mcid] = {"turns": 0, "budget": pick.budget, "due": false, "grace_used": 0, "grace_left": 0, "offered": false, "last_engaged_turn": -1, "group_id": group_id}
+				_stays[mcid] = { "turns": 0, "budget": pick.budget, "due": false, "grace_used": 0, "grace_left": 0, "offered": false, "last_engaged_turn": -1, "group_id": group_id }
 		else:
 			_director_visitors[cid] = sources.get("sm", sources.get("gs"))
-			_stays[cid] = {"turns": 0, "budget": pick.budget, "due": false, "grace_used": 0, "grace_left": 0, "offered": false, "last_engaged_turn": -1}
+			_stays[cid] = { "turns": 0, "budget": pick.budget, "due": false, "grace_used": 0, "grace_left": 0, "offered": false, "last_engaged_turn": -1 }
 	if intimate or pick.get("remote", false) == true or not group_id.is_empty():
 		pick = pick.duplicate()  # 浅拷贝：card 仍是同一引用，只给本次待注入签加标记，不回写池行。
 		if intimate:
 			pick["soft_move"] = true
 		if pick.get("remote", false) == true:
-			pick["remote_cooldown_mins"] = int(snap.remote.get("cooldown_mins", 0))
-			pick["arrival_reason"] = _arrival_reason(pick, s, remote_ctx)
+			pick["remote_cooldown_mins"] = int((snap.remote as Dictionary).get("cooldown_mins", 0))
+			pick["arrival_reason"] = _arrival_reason(pick, s, turn.remote_ctx)
 		if not group_id.is_empty():
 			pick["group_id"] = group_id
 	if not _store.record(bucket, s, pick, idle, sources):
@@ -1587,16 +1850,98 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 		if forced:
 			_set_force(true)
 		return "state_unwritable"
+	if not cid.is_empty():
+		if not staged_group.is_empty():
+			for item: Dictionary in staged_group:
+				var mcid := str(item.get("cid", ""))
+				var mtrip_v: Variant = item.get("trip")
+				if not mcid.is_empty() and mtrip_v is Dictionary and not (mtrip_v as Dictionary).is_empty():
+					_visit_trips[mcid] = (mtrip_v as Dictionary).duplicate(true)
+		elif not solo_trip.is_empty():
+			_visit_trips[cid] = solo_trip.duplicate(true)
 	_pending_pick = pick
 	_apply_post_writeback(pick, s)
 	_sync_director_ui()
 	_publish_locker(true)
 	return ""
 
+
+func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = false) -> String:
+	var bucket: Dictionary = _store.slot(_world_key)
+	var cfg: Dictionary = _store.options
+	_last_obs = {"track": "-", "location": str(s.get("location", "")), "hook_id": "-", "nothing_w": -1.0,
+		"miss_streak": Rhythm.track_b_miss_streak(bucket)}
+	if _turn_had_visit or not _director_visitors.is_empty():
+		return "visitor_departed" if _director_visitors.is_empty() else "visitor_present"
+	var social := World.social(
+		get_node_or_null("/root/GameState"),
+		get_node_or_null("/root/CardDB"),
+		_store.content(Content.CHARACTERS),
+		_immersion_cfg(),
+	)
+	if social.is_empty():
+		return "R8 bad_social_state"
+	var idle := Store.idle_count(bucket, s.day, s.total, cfg.frequency)
+	var world := _world_snapshot(s, bucket, (social.people as Dictionary).keys())
+	# M1 正式赴约保护：玩家正在未完成约定的地点与时间窗内，压制一切随机来访（不扣空闲，同红线）。
+	if world.date_window:
+		return "M1 player_date_window"
+	var built := _build_turn_snap(s, left, social, world, bucket, cfg, intimate)
+	var snap: Dictionary = built.snap
+	var sm: Node = built.sm
+	var events: Dictionary = _store.content(Content.EVENTS)
+	var native_seed := Rules.seed_for(s)
+	var forced: bool = cfg.debug_force_next
+	var requested: String = cfg.debug_card_id if forced else ""
+	# SPEC §4.1：玩家拉黑节点整点禁用（干净空过，不消耗节奏、不记账）。
+	if snap.get("node_disabled", false) == true:
+		return "N node_disabled"
+	# v1.5：custom_daily_cap > 0 时对全轨道当日触发总数硬生效（reactive 也不得绕过）。
+	var cap_now: int = int(cfg.get("custom_daily_cap", 0))
+	if cap_now > 0 and Store.day_total(bucket, s.day) >= cap_now:
+		if intimate:
+			return "R5 partner_only daily_limit"
+		return _settle_idle(bucket, s, idle, "daily_limit")
+	var miss_before: Variant = bucket.get("track_b_miss")
+	var had_miss: bool = bucket.has("track_b_miss")
+	var decision: Dictionary = Rules.plan_turn(snap, bucket, events, cfg, idle, forced, requested)
+	var miss_marked: bool = decision.has("miss_streak")
+	var dirty_before: bool = _store.dirty
+	if miss_marked:
+		_store.mark_track_b_miss(bucket, int(decision.miss_streak), s)
+	var turn := {
+		"s": s,
+		"bucket": bucket,
+		"snap": snap,
+		"events": events,
+		"cfg": cfg,
+		"idle": idle,
+		"native_seed": native_seed,
+		"forced": forced,
+		"requested": requested,
+		"intimate": intimate,
+		"miss_before": miss_before,
+		"had_miss": had_miss,
+		"miss_marked": miss_marked,
+		"dirty_before": dirty_before,
+		"trace": trace,
+		"remote_ctx": built.remote_ctx,
+	}
+	var plan := _resolve_plan_pick(decision, turn)
+	if plan.has("exit"):
+		return str(plan.exit)
+	# 先落实隐藏开关的一次性消费，再请求到场。宿主拒绝或记账失败则归还。
+	if forced and not _set_force(false):
+		_restore_track_b_miss(bucket, miss_before, had_miss, s, miss_marked)
+		return "config_unwritable"
+	var arrival := _attempt_arrivals(sm, turn, plan)
+	return _commit_or_rollback_arrival(sm, turn, arrival)
+
+
 func emergency_clear_visitors() -> Dictionary:
 	var cleared: Array[String] = []
 	var names: Array[String] = []
-	var result := {"ok": false, "cleared": cleared, "cleared_names": names, "portrait_synced": false}
+	var result := { "ok": false, "cleared": cleared, "cleared_names": names, "portrait_synced": false }
 	if not _framework_enabled():
 		return result
 	if not _director_visitors.is_empty():
@@ -1620,6 +1965,7 @@ func emergency_clear_visitors() -> Dictionary:
 	_store._persist.log_line("emergency_clear cleared=%d portrait_synced=%s state_saved=%s" % [cleared.size(), result.portrait_synced, result.ok])
 	return result
 
+
 func _portrait_scene() -> Node:
 	var scene := get_tree().current_scene
 	if is_instance_valid(scene) and not scene.is_queued_for_deletion() and "_last_portraits" in scene:
@@ -1630,6 +1976,7 @@ func _portrait_scene() -> Node:
 			return child
 	return null
 
+
 func _sync_cleared_portraits(gs: Node, cleared: Array[String]) -> bool:
 	if cleared.is_empty():
 		return false
@@ -1639,19 +1986,23 @@ func _sync_cleared_portraits(gs: Node, cleared: Array[String]) -> bool:
 	# 只由紧急清场调用。正常回合的立绘完全交给名单锁。
 	for cid: String in cleared:
 		if active is Dictionary:
-			active.erase(cid)
+			(active as Dictionary).erase(cid)
 		if last is Dictionary:
-			last.erase(cid)
+			(last as Dictionary).erase(cid)
 	if not (active is Dictionary and last is Dictionary):
 		return false
 	if not main.is_inside_tree() or not main.is_node_ready() or not main.has_method("_update_vn_stage"):
 		return false
 	if "_portrait_row" in main:
 		var row: Variant = main.get("_portrait_row")
-		if typeof(row) != TYPE_OBJECT or not is_instance_valid(row) or not row is Control or not row.is_inside_tree() or row.is_queued_for_deletion():
+		if typeof(row) != TYPE_OBJECT or not is_instance_valid(row) or not row is Control:
+			return false
+		var row_c := row as Control
+		if not row_c.is_inside_tree() or row_c.is_queued_for_deletion():
 			return false
 	main.call("_update_vn_stage")
 	return true
+
 
 func _process(delta: float) -> void:
 	_tick += delta
@@ -1659,6 +2010,7 @@ func _process(delta: float) -> void:
 		return
 	_tick = 0.0
 	_monitor()
+
 
 func _monitor() -> void:
 	# 用户开关只停回合；已启动的账本仍需清理和补写，F12 禁用则不处理。
@@ -1668,23 +2020,26 @@ func _monitor() -> void:
 		_publish_locker(true)
 	_sync_director_ui()
 
+
 func _observe_between_hooks() -> void:
 	var change := _observe(World.sample(get_node_or_null("/root/GameState"), _snapshot_options()))
 	# 读档已换代；移动只转交给已经发出去、尚未结算的回合。
 	if change == "R7 moved" and _turn_token != _settled_token:
 		_turn_skip = change
 
+
 func _sync_director_ui() -> void:
 	if _ui == null:
 		return
 	if not _framework_enabled():
-		_ui.set_visible_override(_hidden_by_framework, false)
+		_ui.call("set_visible_override", _hidden_by_framework, false)
 		return
 	var scene: Node = get_tree().current_scene
 	if scene != null:
-		_ui.sync_ui(scene, get_ui_snapshot())
+		_ui.call("sync_ui", scene, get_ui_snapshot())
+
 
 func set_external_hide_ui(hide_entry: bool) -> void:
 	_hidden_by_framework = hide_entry
 	if _ui != null:
-		_ui.set_visible_override(hide_entry, _framework_enabled())
+		_ui.call("set_visible_override", hide_entry, _framework_enabled())

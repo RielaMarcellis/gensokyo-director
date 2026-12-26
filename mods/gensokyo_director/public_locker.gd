@@ -7,6 +7,7 @@ const LISTENER_GROUP: StringName = &"gensokyo_director_listeners"
 const SCHEMA_VERSION: int = 1
 const REQUIRED_KEYS: Array[String] = ["schema_version", "director_version", "owner_instance_id", "revision", "capabilities", "snapshot", "listeners"]
 
+
 static func is_pure_variant(value: Variant) -> bool:
 	match typeof(value):
 		TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_STRING, TYPE_STRING_NAME:
@@ -25,8 +26,10 @@ static func is_pure_variant(value: Variant) -> bool:
 			return true
 	return false
 
+
 static func _default_capabilities() -> Dictionary:
-	return {"readonly_snapshot": true, "weight_hooks": false}
+	return { "readonly_snapshot": true, "weight_hooks": false }
+
 
 static func _placeholder() -> Dictionary:
 	return {
@@ -38,6 +41,7 @@ static func _placeholder() -> Dictionary:
 		"snapshot": {},
 		"listeners": {},
 	}
+
 
 static func validate_schema(locker: Variant) -> Array[String]:
 	var errors: Array[String] = []
@@ -87,6 +91,7 @@ static func validate_schema(locker: Variant) -> Array[String]:
 		errors.append("locker:impure_variant")
 	return errors
 
+
 static func _read_locker() -> Dictionary:
 	if not Engine.has_meta(META_KEY):
 		return {}
@@ -95,11 +100,13 @@ static func _read_locker() -> Dictionary:
 		return {}
 	return (value as Dictionary).duplicate(true)
 
+
 static func _write_locker(locker: Dictionary) -> bool:
 	if not validate_schema(locker).is_empty():
 		return false
 	Engine.set_meta(META_KEY, locker.duplicate(true))
 	return true
+
 
 static func _sanitize_listeners(raw: Variant) -> Dictionary:
 	var out: Dictionary = {}
@@ -118,15 +125,23 @@ static func _sanitize_listeners(raw: Variant) -> Dictionary:
 			continue
 		if typeof(method) != TYPE_STRING_NAME and typeof(method) != TYPE_STRING:
 			continue
-		out[mod_id] = {"target_id": int(target_id), "method": method}
+		out[mod_id] = { "target_id": int(target_id), "method": method }
 	return out
+
 
 static func _merge_listeners(target: Dictionary, extra: Dictionary) -> void:
 	var clean := _sanitize_listeners(extra)
 	for mod_id: Variant in clean.keys():
 		target[mod_id] = (clean[mod_id] as Dictionary).duplicate(true)
 
-static func publish(owner_instance_id: int, director_version: String, snapshot: Dictionary, listeners: Dictionary = {}, revision: int = 1) -> Dictionary:
+
+static func publish(
+	owner_instance_id: int,
+	director_version: String,
+	snapshot: Dictionary,
+	listeners: Dictionary = {},
+	revision: int = 1,
+) -> Dictionary:
 	var locker := _placeholder()
 	locker["director_version"] = director_version
 	locker["owner_instance_id"] = owner_instance_id
@@ -140,11 +155,18 @@ static func publish(owner_instance_id: int, director_version: String, snapshot: 
 	locker["listeners"] = merged
 	var errors := validate_schema(locker)
 	if not errors.is_empty():
-		return {"ok": false, "errors": errors, "locker": {}}
+		return { "ok": false, "errors": errors, "locker": {} }
 	Engine.set_meta(META_KEY, locker.duplicate(true))
-	return {"ok": true, "errors": [], "locker": locker.duplicate(true)}
+	return { "ok": true, "errors": [], "locker": locker.duplicate(true) }
 
-static func initialize(owner_instance_id: int, director_version: String, snapshot: Dictionary, tree: SceneTree = null, listeners: Dictionary = {}) -> Dictionary:
+
+static func initialize(
+	owner_instance_id: int,
+	director_version: String,
+	snapshot: Dictionary,
+	tree: SceneTree = null,
+	listeners: Dictionary = {},
+) -> Dictionary:
 	var result := publish(owner_instance_id, director_version, snapshot, listeners, 1)
 	if not bool(result.get("ok", false)):
 		return result
@@ -154,14 +176,17 @@ static func initialize(owner_instance_id: int, director_version: String, snapsho
 	result["broadcast"] = broadcast
 	return result
 
+
 static func read_locker() -> Dictionary:
 	return _read_locker()
+
 
 static func read_snapshot() -> Dictionary:
 	var locker := _read_locker()
 	if locker.is_empty() or typeof(locker.get("snapshot", null)) != TYPE_DICTIONARY:
 		return {}
 	return (locker["snapshot"] as Dictionary).duplicate(true)
+
 
 static func register_listener(mod_id: String, target: Object, method: StringName) -> bool:
 	if target == null or not is_instance_valid(target):
@@ -178,9 +203,10 @@ static func register_listener(mod_id: String, target: Object, method: StringName
 		locker["revision"] = maxi(0, prev_rev)
 		locker["listeners"] = clean_listeners
 	var listeners: Dictionary = _sanitize_listeners(locker.get("listeners", {}))
-	listeners[mod_id] = {"target_id": target.get_instance_id(), "method": method}
+	listeners[mod_id] = { "target_id": target.get_instance_id(), "method": method }
 	locker["listeners"] = listeners
 	return _write_locker(locker)
+
 
 static func unregister_listener(mod_id: String) -> bool:
 	var locker := _read_locker()
@@ -205,10 +231,11 @@ static func unregister_listener(mod_id: String) -> bool:
 	locker["listeners"] = listeners
 	return _write_locker(locker)
 
+
 static func notify_listeners(tree: SceneTree = null) -> Dictionary:
 	var locker := _read_locker()
 	if locker.is_empty() or typeof(locker.get("listeners", null)) != TYPE_DICTIONARY:
-		return {"notified": 0, "pruned": 0, "errors": 0}
+		return { "notified": 0, "pruned": 0, "errors": 0 }
 	var listeners: Dictionary = (locker["listeners"] as Dictionary).duplicate(true)
 	var snapshot := read_snapshot()
 	var notified := 0
@@ -243,7 +270,8 @@ static func notify_listeners(tree: SceneTree = null) -> Dictionary:
 					latest_listeners.erase(pk)
 			latest["listeners"] = latest_listeners
 			_write_locker(latest)
-	return {"notified": notified, "pruned": pruned_entries.size(), "errors": 0}
+	return { "notified": notified, "pruned": pruned_entries.size(), "errors": 0 }
+
 
 static func broadcast_ready(tree: SceneTree) -> int:
 	if tree == null:
@@ -257,6 +285,7 @@ static func broadcast_ready(tree: SceneTree) -> int:
 			node.call("on_gensokyo_director_ready", locker.duplicate(true))
 			sent += 1
 	return sent
+
 
 static func cleanup(owner_instance_id: int) -> bool:
 	if not Engine.has_meta(META_KEY):
