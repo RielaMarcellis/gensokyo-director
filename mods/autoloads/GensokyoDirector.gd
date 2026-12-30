@@ -19,7 +19,7 @@ const WorldSignals = preload("res://mods/gensokyo_director/world_signals.gd")
 const PublicLocker = preload("res://mods/gensokyo_director/public_locker.gd")
 const WritebackGate = preload("res://mods/gensokyo_director/writeback_gate.gd")
 const Governor = preload("res://mods/gensokyo_director/external_hook_governor.gd")
-const DIRECTOR_VERSION: String = "1.6.2"
+const DIRECTOR_VERSION: String = "1.6.3"
 const MAX_GRACE_TURNS: int = 2
 const TRIP_CLEANUP_REASONS: Array[String] = [
 	"button",

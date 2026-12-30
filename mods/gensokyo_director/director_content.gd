@@ -6,18 +6,9 @@ const CHARACTERS := "gensokyo_director_characters.json"
 const PACKS_DIR := "user://mods/gensokyo_director_packs"
 const Defaults = preload("res://mods/gensokyo_director/director_defaults.gd")
 const BUILTIN_PACKS_DIR := Defaults.BUILTIN_PACKS_DIR
-const TIME_SLOTS := Defaults.TIME_SLOTS
-## v1.2 M1：GameState.SEASONS 的四季名（SPEC 已验）。when.seasons 为硬门控；卡面 season_affinity 为软偏好。
-const SEASONS := ["盛夏", "深秋", "寒冬", "早春"]
-## v1.4：when 白名单与 Track B 专属卡字段/档位枚举。
-const WHEN_KEYS := ["need_met", "ids", "any_tags", "exclude_tags", "locations", "time_slots", "seasons", "outdoor_only",
-	"min_affection", "max_affection", "has_promise", "hook_types"]
-const RARITY_TIERS := ["common", "uncommon", "rare", "landmark"]
-const CADENCE_TIERS := ["short", "medium", "long", "once"]
-const EXTRA_FIELDS := ["track", "rarity_tier", "cadence_tier", "max_triggers", "required_co_present", "optional_co_present",
-	"reach_mode", "ignore_time_domain", "arrival_chars"]
-## v1.5 Wave 1A：角色侧可选黑名单标签（夜间/避世/仅室内）与归属节点。
-const DOMAIN_TAGS := ["nocturnal", "reclusive", "indoor_only"]
+
+static var _validation_warnings: Array[String] = []
+
 const POOL := {
 	"stranger_cap": 0.30,
 	"w_floor": Defaults.W_FLOOR,
@@ -76,34 +67,79 @@ static func _strings(v: Variant, ids: bool = false) -> bool:
 	return true
 
 
-static func _only(d: Dictionary, allowed: Array) -> bool:
+static func clear_validation_warnings() -> void:
+	_validation_warnings.clear()
+
+
+static func get_validation_warnings() -> Array[String]:
+	return _validation_warnings.duplicate()
+
+
+static func _warn(field: String, value: Variant) -> void:
+	if OS.is_debug_build():
+		var message := "内容校验 %s：未登记或非法值 %s" % [field, value]
+		_validation_warnings.append(message)
+		push_warning(message)
+
+
+static func _only(d: Dictionary, key: String) -> bool:
+	var allowed := Defaults.vocab_list(key)
+	var valid := true
 	for k: Variant in d:
 		if k not in allowed:
-			return false
-	return true
+			_warn(key, k)
+			valid = false
+	return valid
 
 
-static func _slots(v: Variant) -> bool:
-	if not v is Array:
+static func _word(value: Variant, key: String, declared: Dictionary = {}) -> bool:
+	var well_formed := value is String and not (value as String).strip_edges().is_empty()
+	if well_formed and (value in Defaults.vocab_list(key) or declared.has(value)):
+		return true
+	_warn(key, value)
+	# 外部钩子和自定义特征按原词匹配：未登记要提示，但不能删掉筛选条件或整张卡。
+	return well_formed and (key == "hook_types" or key == "trait_tags")
+
+
+static func _words(values: Variant, key: String, allow_empty: bool = false, declared: Dictionary = {}) -> bool:
+	if not values is Array or (not allow_empty and (values as Array).is_empty()):
+		_warn(key, values)
 		return false
-	var arr: Array = v
-	return not arr.is_empty() and arr.all(func(t: Variant) -> bool: return t in TIME_SLOTS)
+	var valid := true
+	for value: Variant in values:
+		if not _word(value, key, declared):
+			valid = false
+	return valid
 
 
-static func _seasons(v: Variant) -> bool:
-	if not v is Array:
-		return false
-	var arr: Array = v
-	return not arr.is_empty() and arr.all(func(t: Variant) -> bool: return t in SEASONS)
+static func _valid_affinity(value: Variant) -> bool:
+	# 旧卡使用季节数组；新版底本允许按季节声明有限倍率。
+	if not value is Dictionary:
+		return _words(value, "seasons")
+	var valid := _only(value, "seasons")
+	for season: Variant in value:
+		if not finite(value[season]):
+			_warn("season_affinity.%s" % season, value[season])
+			valid = false
+	return valid
+
+
+const CARD_ENUMS := {
+	"type": "card_types", "encounter": "encounters", "reach_mode": "reach_modes",
+	"track": "tracks", "rarity_tier": "rarity_tiers", "cadence_tier": "cadence_tiers",
+}
 
 
 static func _valid_card(c: Dictionary) -> bool:
-	if (not identifier(c.get("id"))
-			or c.type not in ["visitor_arrival", "offstage"]
+	var valid := true
+	for field: String in CARD_ENUMS:
+		if c.has(field) and not _word(c[field], CARD_ENUMS[field]):
+			valid = false
+	if (not valid
+			or not identifier(c.get("id"))
+			or not c.has("type")
 			or not c.enabled is bool
 			or not c.appointment is bool):
-		return false
-	if c.get("encounter", "purposeful") not in ["casual", "purposeful", "special"]:
 		return false
 	var raw_note: Variant = c.get("director_note")
 	if (not raw_note is String
@@ -123,26 +159,27 @@ static func _valid_card(c: Dictionary) -> bool:
 			or not raw_when is Dictionary):
 		return false
 	var when_d: Dictionary = raw_when
-	if not _only(when_d, WHEN_KEYS) or not when_d.get("need_met", false) is bool:
+	if not _only(when_d, "when_keys") or not when_d.get("need_met", false) is bool:
 		return false
 	if not when_d.get("outdoor_only", false) is bool:
 		return false
-	if ((when_d.has("seasons") and not _seasons(when_d.seasons))
-			or (c.has("season_affinity") and not _seasons(c.season_affinity))):
+	if ((when_d.has("seasons") and not _words(when_d.seasons, "seasons"))
+			or (c.has("season_affinity") and not _valid_affinity(c.season_affinity))):
 		return false
 	if not c.get("allow_culprit", false) is bool:
 		return false
 	# v1.5 Wave 1A：反应卡追踪语义与破例字段（均为可选）。
-	if c.has("reach_mode") and c.reach_mode not in ["local_only", "pursue"]:
-		return false
 	if c.has("ignore_time_domain") and not c.ignore_time_domain is bool:
 		return false
 	if c.has("arrival_chars") and not _strings(c.arrival_chars, true):
 		return false
-	if ((c.has("time_slots") and not _slots(c.time_slots))
-			or (when_d.has("time_slots") and not _slots(when_d.time_slots))):
+	if ((c.has("time_slots") and not _words(c.time_slots, "time_slots"))
+			or (when_d.has("time_slots") and not _words(when_d.time_slots, "time_slots"))):
 		return false
-	for k: String in ["ids", "any_tags", "exclude_tags", "locations"]:
+	for field: String in ["any_tags", "exclude_tags"]:
+		if when_d.has(field) and not _words(when_d[field], "trait_tags", true):
+			return false
+	for k: String in ["ids", "locations"]:
 		if when_d.has(k) and not _strings(when_d[k], k == "ids"):
 			return false
 	for k: String in ["min_affection", "max_affection"]:
@@ -150,18 +187,10 @@ static func _valid_card(c: Dictionary) -> bool:
 			return false
 	if when_d.has("has_promise") and not when_d.has_promise is bool:
 		return false
-	if when_d.has("hook_types"):
-		var ht: Variant = when_d.hook_types
-		if not ht is Array or (ht as Array).is_empty() or not _strings(ht):
-			return false
-	if c.has("track") and c.track not in ["ambient", "signature"]:
+	if when_d.has("hook_types") and not _words(when_d.hook_types, "hook_types"):
 		return false
 	# rarity_tier / cadence_tier 是 Track B 必填项，缺 track:"signature" 的卡按缺少必填项整卡拒收。
 	if (c.has("rarity_tier") or c.has("cadence_tier")) and c.get("track", "") != "signature":
-		return false
-	if c.has("rarity_tier") and c.rarity_tier not in RARITY_TIERS:
-		return false
-	if c.has("cadence_tier") and c.cadence_tier not in CADENCE_TIERS:
 		return false
 	if (c.has("max_triggers")
 			and (not finite(c.max_triggers) or c.max_triggers < 0 or c.max_triggers != floor(c.max_triggers) or c.max_triggers > 1_000_000)):
@@ -181,12 +210,14 @@ static func _valid_card(c: Dictionary) -> bool:
 		if not m is Dictionary:
 			return false
 		var md: Dictionary = m
-		if not _only(md, ["op", "val", "if_tag"]) or md.get("op") not in ["add", "factor"]:
+		if not _only(md, "weight_modifier_keys") or not _word(md.get("op"), "weight_modifier_ops"):
 			return false
+		if md.has("if_tag"):
+			_word(md.if_tag, "trait_tags")
 		if not finite(md.get("val")) or absf(float(md.val)) > 1_000_000 or not md.get("if_tag", "") is String:
 			return false
 	if c.get("track", "") == "signature":
-		if not c.get("rarity_tier") in RARITY_TIERS or not c.get("cadence_tier") in CADENCE_TIERS:
+		if not c.has("rarity_tier") or not c.has("cadence_tier"):
 			return false
 		var raw_title: Variant = c.get("title")
 		if (not raw_title is String
@@ -211,20 +242,20 @@ static func _valid_variants(c: Dictionary) -> bool:
 		if not entry is Dictionary:
 			return false
 		var ed: Dictionary = entry
-		if not ed.get("when", {}) is Dictionary:
+		if not _only(ed, "variant_keys") or not ed.get("when", {}) is Dictionary:
 			return false
 		var cond: Dictionary = ed.get("when", {})
 		if not _only(
 			cond,
-			["time_slots", "has_agenda", "has_memo", "indoor"],
-		) or (cond.has("time_slots") and not _slots(cond.time_slots)):
+			"variant_when_keys",
+		) or (cond.has("time_slots") and not _words(cond.time_slots, "time_slots")):
 			return false
 		for flag: String in ["has_agenda", "has_memo", "indoor"]:
 			if not cond.get(flag, false) is bool:
 				return false
 		var overrides: Dictionary = ed.duplicate()
 		overrides.erase("when")  # 这是变体的条件，不是要替换的卡面门槛。
-		if overrides.is_empty() or not _only(overrides, ["title", "director_note", "soft_move"]):
+		if overrides.is_empty():
 			return false
 		if overrides.has("title"):
 			var ot: Variant = overrides.title
@@ -241,11 +272,11 @@ static func _valid_variants(c: Dictionary) -> bool:
 	return true
 
 
-static func _parse_card(raw: Variant, defaults: Dictionary, allowed: Array) -> Dictionary:
+static func _parse_card(raw: Variant, defaults: Dictionary) -> Dictionary:
 	if not raw is Dictionary:
 		return { "error": "invalid_card" }
 	var raw_d: Dictionary = raw
-	if not _only(raw_d, allowed):
+	if not _only(raw_d, "card_keys"):
 		return { "error": "unknown_key" }
 	var signature_card: bool = raw_d.get(
 		"track",
@@ -287,8 +318,10 @@ static func events_report(doc: Variant) -> Dictionary:
 	if not doc_d.get("cards") is Array or not doc_d.get("defaults", {}) is Dictionary:
 		return { "error": "document" }
 	var supplied: Dictionary = doc_d.get("defaults", {})
-	var fields := CARD.keys() + ["time_slots", "variants", "season_affinity", "allow_culprit"] + EXTRA_FIELDS
-	if not _only(supplied, POOL.keys() + fields):
+	_only(doc_d, "pack_keys")
+	if doc_d.has("track"):
+		_word(doc_d.track, "tracks")
+	if not _only(supplied, "defaults_keys"):
 		return { "error": "document" }
 	var pool := POOL.duplicate()
 	var defaults := CARD.duplicate(true)
@@ -312,11 +345,10 @@ static func events_report(doc: Variant) -> Dictionary:
 	var cards: Array[Dictionary] = []
 	var rejected: Array[Dictionary] = []
 	var ids := {}
-	var allowed := fields + ["id", "title", "director_note"]
 	var doc_cards: Array = doc_d.cards
 	for i: int in doc_cards.size():
 		var raw: Variant = doc_cards[i]
-		var c := _parse_card(raw, defaults, allowed)
+		var c := _parse_card(raw, defaults)
 		if not c.has("error") and not ids.has(c.id):
 			ids[c.id] = true
 			cards.append(c)
@@ -413,7 +445,10 @@ static func characters(doc: Variant) -> Dictionary:
 	if (not doc_d.get("characters") is Dictionary
 			or not doc_d.get("trait_multipliers", {}) is Dictionary):
 		return {}
-	var traits := TRAITS.merged(doc_d.get("trait_multipliers", {}), true)
+	_only(doc_d, "characters_doc_keys")
+	# 仅本表显式声明且通过倍率校验的特征有效，不把保底 TRAITS 扩散到其他表。
+	var declared: Dictionary = doc_d.get("trait_multipliers", {})
+	var traits := TRAITS.merged(declared, true)
 	for tag: Variant in traits:
 		if (not tag is String
 				or (tag as String).is_empty()
@@ -428,22 +463,9 @@ static func characters(doc: Variant) -> Dictionary:
 		if not identifier(cid) or not ex_v is Dictionary:
 			continue
 		var ex: Dictionary = ex_v
-		if (not _only(
-					ex,
-					[
-						"tags",
-						"trait_stay_mult",
-						"enabled",
-						"gender",
-						"close_to",
-						"agenda",
-						"power_tier",
-						"exempt_nodes",
-						"domain_tags",
-						"home_nodes",
-					],
-				)
-				or not _strings(ex.get("tags", []))):
+		var tag_ok := _words(ex.get("tags", []), "trait_tags", true, declared)
+		var domain_ok := _words(ex.get("domain_tags", []), "domain_tags", true)
+		if not _only(ex, "character_entry_keys") or not tag_ok or not domain_ok:
 			continue
 		if not ex.get(
 			"enabled",
@@ -456,9 +478,6 @@ static func characters(doc: Variant) -> Dictionary:
 		if not _strings(ex.get("exempt_nodes", []), true):
 			continue
 		# v1.5 Wave 1A：可选 domain_tags（夜间/避世/仅室内）与 home_nodes（归属节点标识）。
-		var domain: Variant = ex.get("domain_tags", [])
-		if not _strings(domain) or (domain as Array).any(func(t: Variant) -> bool: return t not in DOMAIN_TAGS):
-			continue
 		if not _strings(ex.get("home_nodes", []), true):
 			continue
 		if ex.has("power_tier") and not _valid_power_tier(ex.power_tier):
@@ -546,7 +565,7 @@ static func _valid_card_field(row: Dictionary, field: String, value: Variant) ->
 static func _valid_char_field(field: String, value: Variant) -> bool:
 	match field:
 		"tags":
-			return _strings(value)
+			return _strings(value)  # 合并后由 characters() 按该表声明统一诊断。
 		"trait_stay_mult":
 			return finite(value) and float(value) > 0.0 and float(value) <= 1000.0
 		"enabled":
@@ -564,9 +583,7 @@ static func _valid_char_field(field: String, value: Variant) -> bool:
 		"exempt_nodes", "home_nodes":
 			return _strings(value, true)
 		"domain_tags":
-			if not _strings(value):
-				return false
-			return (value as Array).all(func(t: Variant) -> bool: return t in DOMAIN_TAGS)
+			return _words(value, "domain_tags", true)
 		_:
 			return false
 

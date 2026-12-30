@@ -7,6 +7,7 @@ const CONFIG: String = "gensokyo_director_config.json"
 const LOGFILE: String = "gensokyo_director_debug.log"
 const EXTERNAL_HOOKS: String = "gensokyo_director_external_hooks.json"
 const DEFAULTS_DIR: String = "res://mods/gensokyo_director/defaults"
+const VOCABULARY_PATH: String = DEFAULTS_DIR + "/vocabulary.json"
 const LOG_LIMIT: int = 64 * 1024
 # 只用来读 v1.0 的旧分钟账，不参与新抽签。
 const LEGACY_SPANS := { 360: 8, 180: 5, 90: 3 }
@@ -68,6 +69,8 @@ static func allows_casual_indoor(scene_type: String, known: bool) -> bool:
 	if rule == "known_only":
 		return known
 	return false
+
+
 ## 未知第三方新地图默认档案（world.gd / _coerce_nodes / director_engine.node_profile 同读此真源）。
 const CATALOG_DEFAULT_OPEN := {
 	"access": "open",
@@ -121,6 +124,49 @@ static func card_cooldown_mins(card_def: Variant, track: String = "", opts: Dict
 
 
 const TIME_SLOTS := ["morning", "noon", "afternoon", "evening", "night"]
+
+static var _vocabulary: Dictionary = _load_vocabulary()
+
+
+## 只解析一次。各组按文件顺序转为只读强类型数组，抽卡时无需反复复制整份词典。
+static func _load_vocabulary() -> Dictionary:
+	var file := FileAccess.open(VOCABULARY_PATH, FileAccess.READ)
+	var json := JSON.new()
+	if file == null or json.parse(file.get_as_text()) != OK or not json.data is Dictionary:
+		if OS.is_debug_build():
+			push_warning("vocabulary.json 读取或解析失败，词典校验回退为空表")
+		return {}
+	var doc: Dictionary = json.data
+	var result := { "schema_version": doc.get("schema_version", "") }
+	for key: String in doc:
+		if key == "schema_version":
+			continue
+		var raw: Variant = doc[key]
+		var words: Array[String] = []
+		if raw is Array:
+			for word: Variant in raw:
+				if word is String and word != "" and word not in words:
+					words.append(word)
+		if not raw is Array or words.is_empty() or words.size() != (raw as Array).size():
+			if OS.is_debug_build():
+				push_warning("vocabulary.json 词组无效：" + key)
+			continue
+		words.make_read_only()
+		result[key] = words
+	return result
+
+
+static func vocabulary() -> Dictionary:
+	return _vocabulary.duplicate(true)
+
+
+static func vocab_list(key: String) -> Array[String]:
+	var words: Variant = _vocabulary.get(key)
+	if words is Array:
+		return words
+	return []
+
+
 const STAY_BUDGET := { "min": 2.0, "max": 8.0 }
 const HOOK_WINDOW_SIZE := 16
 const PROMPT_LIMITS := { "budget": 650, "hook_max": 70, "arrival_max": 35 }
@@ -148,7 +194,7 @@ const _OPTION_DEFAULTS_STATIC := {
 	"signature_enabled": true,
 	"custom_daily_cap": 0,
 	"custom_idle_turns": 0,
-	"time_slots": ["morning", "noon", "afternoon", "evening", "night"],
+	"time_slots": TIME_SLOTS,
 	"stay_budget": {
 		"min": 2,
 		"max": 8,

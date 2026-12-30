@@ -5,7 +5,7 @@ const Types = preload("res://mods/gensokyo_director/director_types.gd")
 const Rhythm = preload("res://mods/gensokyo_director/director_rhythm.gd")
 const Admission = preload("res://mods/gensokyo_director/director_admission.gd")
 const Governor = preload("res://mods/gensokyo_director/external_hook_governor.gd")
-const VERSION := "1.6.2"
+const VERSION := "1.6.3"
 ## 节奏/权重/提示参数唯一真源在 director_defaults.gd；这里只保留只读引用，严禁再写死副本。
 ## [退场后有效空闲回合, 每日上限]。空闲回合计数规则见 idle_next()。
 ## 真实五元组单一真源在 Defaults.PACE；此处不再保留空的兼容桩，避免调用方拿到空字典抛运行期索引错误。
@@ -386,7 +386,7 @@ static func _count_skip(skipped_out: Variant, why: String) -> void:
 
 static func _encounter_of(card: Dictionary) -> String:
 	var encounter := _s(card.get("encounter"))
-	return encounter if encounter in ["casual", "purposeful", "special"] else "purposeful"
+	return encounter if encounter in Defaults.vocab_list("encounters") else "purposeful"
 
 
 static func _check_encounter_access(
