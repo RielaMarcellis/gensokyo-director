@@ -153,6 +153,9 @@ var _pending_wheels: Array[InputEventMouseButton] = []
 var _restore_scroll: Dictionary[ScrollContainer, int] = {}
 var _columns: HBoxContainer
 var _epoch: int = -1
+var _ui_reload_nonce: int = 0
+var _opened_from_manager: bool = false
+var _last_hidden_by_fw: bool = false
 var _scene_id: int
 var _snapshot: Dictionary
 var _master: Button
@@ -204,22 +207,30 @@ func attach(director: Node) -> void:
 func sync_ui(scene: Node, snapshot: Dictionary) -> void:
 	var id := scene.get_instance_id() if is_instance_valid(scene) else 0
 	var epoch: Variant = snapshot.get("world_epoch")
+	var reload_nonce: Variant = snapshot.get("ui_reload_nonce")
 	_snapshot = snapshot
-	if id != _scene_id or (epoch is int and epoch != _epoch):
+	if (id != _scene_id
+			or (epoch is int and epoch != _epoch)
+			or (reload_nonce is int and reload_nonce != _ui_reload_nonce)):
 		_close()
+	if reload_nonce is int:
+		_ui_reload_nonce = reload_nonce
 	_scene_id = id
 	if epoch is int:
 		_epoch = epoch
 	var rp := _find_right_panel(scene)
 	if rp == null:
-		_close()
+		if not _opened_from_manager:
+			_close()
 		_remove_entry()
-		return
-	_ensure_mounted(rp)
+	else:
+		_ensure_mounted(rp)
 	set_visible_override(
 		is_same(snapshot.get("hidden_by_framework"), true),
 		not is_same(snapshot.get("f12_enabled"), false),
 	)
+	if not is_instance_valid(_modal) or (rp == null and not _modal.visible):
+		return
 	_apply_theme()
 	if _modal.visible:
 		for label: Label in [_today, _status, _visitors]:
@@ -240,9 +251,11 @@ func is_point_in_mod_popup(pt: Vector2) -> bool:
 
 func set_visible_override(hidden_by_framework: bool, f12_enabled: bool) -> void:
 	var show := f12_enabled and not hidden_by_framework
+	var newly_hidden := hidden_by_framework and not _last_hidden_by_fw
+	_last_hidden_by_fw = hidden_by_framework
 	if is_instance_valid(_entry):
 		_entry.visible = show
-	if not show:
+	if not f12_enabled or (hidden_by_framework and (newly_hidden or not _opened_from_manager)):
 		_close()
 
 
@@ -250,12 +263,28 @@ func _find_right_panel(scene: Node) -> VBoxContainer:
 	if not is_instance_valid(scene) or scene.is_queued_for_deletion():
 		return null
 	var target: Variant = scene.get("right_panel")
-	if typeof(target) == TYPE_OBJECT and is_instance_valid(target) and target is VBoxContainer:
-		var rp := target as VBoxContainer
-		if rp.is_inside_tree() and scene.is_ancestor_of(rp):
-			return rp
-	var found := scene.find_child("RightPanel", true, false)
-	return found as VBoxContainer if found is VBoxContainer and found.is_inside_tree() else null
+	var panel := target as Container if typeof(target) == TYPE_OBJECT and is_instance_valid(target) else null
+	if panel == null or not scene.is_ancestor_of(panel) or panel.is_queued_for_deletion():
+		panel = scene.find_child("RightPanel", true, false) as Container
+	if panel == null or not panel.is_inside_tree() or panel.is_queued_for_deletion():
+		return null
+	if panel is VBoxContainer:
+		return panel
+	# 只认包装层下唯一的内容列。列内已有的子布局不参与候选。
+	var pending: Array[Container] = [panel]
+	var content: VBoxContainer
+	while not pending.is_empty():
+		var wrapper: Container = pending.pop_back()
+		for child: Node in wrapper.get_children():
+			if child.is_queued_for_deletion() or not child.is_inside_tree():
+				continue
+			if child is VBoxContainer:
+				if content != null:
+					return null
+				content = child
+			elif child is Container:
+				pending.append(child)
+	return content
 
 
 func _remove_entry() -> void:
@@ -287,10 +316,17 @@ func cleanup() -> void:
 
 func _ensure_mounted(rp: VBoxContainer) -> void:
 	if not is_instance_valid(_entry) or _entry.get_parent() != rp:
-		_close()
+		if not _opened_from_manager:
+			_close()
 		_remove_entry()
-		_detach(rp.get_node_or_null(Defaults.UI_BUTTON_NAME))
-		_detach(rp.get_node_or_null("GensokyoDirectorCard"))
+		var button := rp.get_node_or_null(Defaults.UI_BUTTON_NAME)
+		if (button != null
+				and button.has_meta("_fw_mod_id")
+				and str(button.get_meta("_fw_mod_id")) == Defaults.UI_MOD_ID):
+			_detach(button)
+		var legacy := rp.get_node_or_null("GensokyoDirectorCard")
+		if legacy != null and str(legacy.get_meta("_fw_mod_id", Defaults.UI_MOD_ID)) == Defaults.UI_MOD_ID:
+			_detach(legacy)
 		_entry = Button.new()
 		_entry_state = ""
 		_entry.name = Defaults.UI_BUTTON_NAME
@@ -300,14 +336,36 @@ func _ensure_mounted(rp: VBoxContainer) -> void:
 		_entry.add_theme_font_size_override("font_size", 14)
 		_entry.pressed.connect(_open)
 		rp.add_child(_entry)
+	_ensure_modal()
+
+
+func _ensure_modal() -> void:
 	if not is_instance_valid(_modal):
 		_detach(_director.get_node_or_null(LAYER_NAME))
 		_build_modal()
 
 
 func _open() -> void:
-	if not _entry.is_visible_in_tree() or _modal.visible:
+	# 绘卷代理转发 pressed 时，原侧栏的父节点可能已隐藏。
+	if not is_instance_valid(_entry) or _entry.is_queued_for_deletion():
 		return
+	if not _entry.visible or _entry.disabled or not is_instance_valid(_modal) or _modal.visible:
+		return
+	_opened_from_manager = false
+	_show_modal()
+
+
+func _open_from_manager() -> void:
+	if is_same(_snapshot.get("f12_enabled"), false):
+		return
+	_ensure_modal()
+	if _modal.visible:
+		return
+	_opened_from_manager = true
+	_show_modal()
+
+
+func _show_modal() -> void:
 	_apply_theme()
 	_render_status()
 	_load_draft()
@@ -320,6 +378,7 @@ func _open() -> void:
 
 
 func _close() -> void:
+	_opened_from_manager = false
 	if not is_instance_valid(_modal) or not _modal.visible:
 		return
 	_modal.set_process_input(false)
@@ -707,12 +766,15 @@ func _render_status() -> void:
 	_running.text = "●  " + ("已暂停" if not enabled else ("来访中" if has_visitors else "运行中"))
 	_running.theme_type_variation = state
 	_live.theme_type_variation = "Live" + state
-	_style_entry(state)
 	_today.text = "今日 %d 次" % int(_number("today_count")) if created else "今日 --"
 	_visitors.visible = not visitors.is_empty()
 	_visitors.text = "临时来访：" + "、".join(visitors)
 	_clear.disabled = not has_visitors
 	_clear.text = "清空临时在场（%d）" % visitors.size() if has_visitors else "清空临时在场"
+	_adapter_tab.tooltip_text = "已发现 %d 位扩展角色" % int(_number("discovered_count"))
+	if not is_instance_valid(_entry):
+		return
+	_style_entry(state)
 	var badge := _frequency_name(str(_snapshot.get("preset", "medium")))
 	if not enabled:
 		badge = "已暂停"
@@ -722,7 +784,6 @@ func _render_status() -> void:
 	_entry.tooltip_text = "%s · %s\n%s\n点击打开控制台" % [
 		badge, _today.text, _visitors.text if _visitors.visible else "当前无临时访客",
 	]
-	_adapter_tab.tooltip_text = "已发现 %d 位扩展角色" % int(_number("discovered_count"))
 
 
 func _extract_visitor_names(snapshot: Dictionary) -> PackedStringArray:
@@ -1444,6 +1505,8 @@ func _chinese_font(host: Control) -> Font:
 
 func _host_font() -> Font:
 	# 弹窗和侧栏不在同一 Control 继承链。兼容仅给原生入口单独设置字体的宿主。
+	if not is_instance_valid(_entry):
+		return ThemeDB.fallback_font
 	var panel: Node = _entry.get_parent()
 	var node: Node = panel
 	var font: Font

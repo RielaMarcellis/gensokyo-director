@@ -20,7 +20,7 @@ const WorldSignals = preload("res://mods/gensokyo_director/world_signals.gd")
 const PublicLocker = preload("res://mods/gensokyo_director/public_locker.gd")
 const WritebackGate = preload("res://mods/gensokyo_director/writeback_gate.gd")
 const Governor = preload("res://mods/gensokyo_director/external_hook_governor.gd")
-const DIRECTOR_VERSION: String = "1.7.0"
+const DIRECTOR_VERSION: String = "1.7.1"
 const VARIANT_MARKER_NAMES: Array[String] = ["personal", "public", "lite"]
 const VARIANT_MARKER_DIR: String = Defaults.DEFAULTS_DIR + "/variant_markers"
 const MAX_GRACE_TURNS: int = 2
@@ -63,6 +63,8 @@ var _store: Store = Store.new()
 var _taste: TasteBridge = TasteBridge.new()
 var _mm: Node
 var _world_epoch: int = 0
+var _ui_reload_nonce: int = 0
+var _ui_reload_sig: String = ""
 var _epoch_reason: String = ""
 var _world_key: String = ""
 var _last: Dictionary = {}
@@ -94,6 +96,7 @@ var _last_locker_sig: String = ""
 var _saga_seq: int = 0
 var _variant_conflict_disabled: bool = false
 var _variant_conflicts: Array[String] = []
+var _director_ui_conflict_warned: bool = false
 
 ## v1.2.1：缺绘卷总线的提示窗每个进程最多弹一次（headless 与测试模式不创建）。
 static var _missing_framework_notified: bool = false
@@ -105,7 +108,7 @@ func _enter_tree() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree() and get_tree().auto_accept_quit:
 		PublicLocker.cleanup(get_instance_id())
 
 
@@ -177,6 +180,7 @@ func _ready() -> void:
 	mm.call("register_gs_turn_hook", MOD_ID, _on_gs_turn, GS_PRIORITY)
 	_ui = (load(Defaults.DIRECTOR_UI_SCRIPT_PATH) as GDScript).new()
 	_ui.call("attach", self)
+	_check_director_ui_conflict()
 	set_process(true)
 	if not _framework_enabled():
 		return
@@ -185,8 +189,9 @@ func _ready() -> void:
 		_store.content(Content.EVENTS)
 		_store.content(Content.CHARACTERS)
 		_ensure_taste()
-		_observe_between_hooks()
-		_publish_locker(true)
+		if not is_external_timestop_active():
+			_observe_between_hooks()
+			_publish_locker(true)
 	_sync_director_ui()
 
 
@@ -296,6 +301,7 @@ func get_ui_snapshot() -> Dictionary:
 		"crowd_limit_private": cfg.get("crowd_limit_private", Defaults.OPTION_DEFAULTS["crowd_limit_private"]),
 		"discovered_count": _discovered_count(),
 		"world_epoch": _world_epoch,
+		"ui_reload_nonce": _ui_reload_nonce,
 		"today_count": Store.day_total(bucket, day) if not bucket.is_empty() else 0,
 		"cur_day": day,
 		"cur_time_mins": mins,
@@ -457,14 +463,17 @@ func framework_passes_wheel(pt: Vector2) -> bool:
 	return bool(_mm.call("is_point_in_any_mod_popup", pt))
 
 
-## 总控的 Esc 关闭分支在没有可写控件时调用 _toggle_modal。不开辟新的快捷键入口。
+## 复用绘卷总控的「打开」和 Esc 关闭入口，不注册快捷键。
 func can_open_mod_panel() -> bool:
-	return false
+	return not _variant_conflict_disabled and _framework_enabled() and _ui != null
 
 
 func _toggle_modal() -> void:
 	if is_mod_modal_open():
 		_ui.call("_close")
+	elif can_open_mod_panel():
+		_sync_director_ui()
+		_ui.call("_open_from_manager")
 
 
 func set_director_enabled(value: bool) -> bool:
@@ -761,6 +770,32 @@ static func agenda_hidden(immersion: Dictionary) -> bool:
 	return immersion.get("enabled", true) == true and immersion.get("hide_nonlocal_agenda", true) == true
 
 
+func _is_reload(s: Dictionary, moved: bool, table_swap: bool, move_signal: bool) -> bool:
+	var hist_break: bool = World.history_discontinuity(_last, s)
+	# 绝对时刻倒退一定是回档；正常换区可同时换表和重置局部历史。
+	# v1.5 PT-202：真实读档 load_from_slot() 会重建替换 scene_presence_overrides（table_swap=true）；
+	# 玩家手动点地图换区无 move_signal 且重置局部历史，但仍保留同一物理表引用（table_swap=false）。
+	# 以 table_swap 区分真实跨地点非倒退读档与手动换区，避免把手动换区误判为读档。
+	var cross_loc_reload: bool = (not move_signal) and moved and s.total >= _last.total and table_swap
+	return s.total < _last.total or cross_loc_reload or (not moved and (hist_break or table_swap))
+
+
+func _check_reload_during_timestop() -> void:
+	if _world_epoch == 0 or _last.is_empty():
+		return
+	var s := World.sample(get_node_or_null("/root/GameState"), _snapshot_options())
+	if s.is_empty():
+		return
+	var table_swap := _tables_replaced(_bound_tables, _presence_tables())
+	if s.key == _world_key and (not s.created or not _is_reload(s, s.location != _last.location, table_swap, false)):
+		return
+	# 冻结期间观测基线保持不变，重复轮询同一次读档不能再清玩家新写的草稿。
+	var sig := JSON.stringify([s.key, s.get("total"), s.get("location"), s.get("hist"), s.get("tail"), table_swap])
+	if sig != _ui_reload_sig:
+		_ui_reload_sig = sig
+		_ui_reload_nonce += 1
+
+
 func _observe(s: Dictionary, move_signal: bool = false) -> String:
 	if not _store.load_state():
 		return "state_unwritable"
@@ -793,13 +828,7 @@ func _observe(s: Dictionary, move_signal: bool = false) -> String:
 	else:
 		var moved: bool = move_signal or s.location != _last.location
 		var table_swap: bool = _tables_replaced(previous_tables, _bound_tables)
-		var hist_break: bool = World.history_discontinuity(_last, s)
-		# 绝对时刻倒退一定是回档；正常换区可同时换表和重置局部历史。
-		# v1.5 PT-202：真实读档 load_from_slot() 会重建替换 scene_presence_overrides（table_swap=true）；
-		# 玩家手动点地图换区无 move_signal 且重置局部历史，但仍保留同一物理表引用（table_swap=false）。
-		# 以 table_swap 区分真实跨地点非倒退读档与手动换区，避免把手动换区误判为读档。
-		var cross_loc_reload: bool = (not move_signal) and moved and s.total >= _last.total and table_swap
-		if s.total < _last.total or cross_loc_reload or (not moved and (hist_break or table_swap)):
+		if _is_reload(s, moved, table_swap, move_signal):
 			_departure = []
 			_offered = []
 			_adopt_loaded(s, previous_tables, true)
@@ -825,8 +854,96 @@ func _observe(s: Dictionary, move_signal: bool = false) -> String:
 	return reason
 
 
+static func _is_strict_true(value: Variant) -> bool:
+	return value is bool and value == true
+
+
+static func _method_accepts_argc(obj: Object, method: String, expected_argc: int) -> bool:
+	if not is_instance_valid(obj) or not obj.has_method(method):
+		return false
+	for info: Dictionary in obj.get_method_list():
+		if info.name != method:
+			continue
+		var argc: int = (info.args as Array).size()
+		var required: int = argc - (info.default_args as Array).size()
+		var variadic: bool = (int(info.flags) & METHOD_FLAG_VARARG) != 0
+		return required <= expected_argc and (variadic or expected_argc <= argc)
+	return false
+
+
+static func _node_call_bool(node: Object, method: String) -> bool:
+	return _method_accepts_argc(node, method, 0) and _is_strict_true(node.call(method))
+
+
+static func _check_external_timestop_nodes(gs: Node, clock_node: Node, buses: Array) -> bool:
+	# 时间循环中角色照常活动；缺少循环接口的旧版按普通时停处理。
+	if _node_call_bool(gs, "ts_active") and not _node_call_bool(gs, "ts_loop_mode"):
+		return true
+	for bus: Node in buses:
+		if _method_accepts_argc(bus, "is_mod_disabled", 1):
+			if _is_strict_true(bus.call("is_mod_disabled", "rfs_clock")):
+				return false
+			break
+	# 分档接口会创建空桶。只有已安装且没有可用权威接口的怀表才需要兜底。
+	if clock_node == null:
+		return false
+	if _method_accepts_argc(clock_node, "_clock_on", 0):
+		return _is_strict_true(clock_node.call("_clock_on"))
+	# 注册钩子的总线未必提供分档接口。只读取首个兼容总线，不混用两份状态。
+	for bus: Node in buses:
+		if not _method_accepts_argc(bus, "fw_slot_data", 1):
+			continue
+		if bus.has_method("fw_get_slot_context"):
+			if not _method_accepts_argc(bus, "fw_get_slot_context", 0):
+				return false
+			var ctx: Variant = bus.call("fw_get_slot_context")
+			if (not ctx is Dictionary
+					or not _is_strict_true((ctx as Dictionary).get("enabled"))
+					or not _is_strict_true((ctx as Dictionary).get("ready"))):
+				return false
+		var slot_v: Variant = bus.call("fw_slot_data", "rfs_clock")
+		return slot_v is Dictionary and _is_strict_true((slot_v as Dictionary).get("rfs_clock_stopped"))
+	return false
+
+
+func is_external_timestop_active() -> bool:
+	if not is_inside_tree():
+		return false
+	var gs: Node = get_node_or_null("/root/GameState")
+	var clock_node: Node = get_node_or_null("/root/rfs_clock")
+	var buses := [_mm, get_node_or_null("/root/ModManagerUI"), get_node_or_null("/root/ModManager")]
+	return _check_external_timestop_nodes(gs, clock_node, buses)
+
+
+func _check_director_ui_conflict() -> bool:
+	if _director_ui_conflict_warned or not is_inside_tree():
+		return false
+	if get_node_or_null("/root/DirectorUI") == null:
+		return false
+	_director_ui_conflict_warned = true
+	push_warning(
+		"[GensokyoDirector] 检测到工坊互斥 Mod DirectorUI（/root/DirectorUI），可能发生提示词注入冲突；请避免同时启用。"
+	)
+	_store._persist.log_line("conflict_mod_detected node=DirectorUI")
+	return true
+
+
+func _abort_inflight_turn() -> void:
+	if _turn_token == _settled_token:
+		return
+	# 只撤销本回合的结算依据，未送达的备注仍归下一次 PB。
+	_settled_token = _turn_token
+	_offered = []
+	_turn_skip = ""
+	_turn_had_visit = false
+	_turn_origin = {}
+
+
 func _on_pb_turn(payload: Dictionary, player_action: String) -> Dictionary:
 	if _variant_conflict_disabled or not _director_enabled():
+		return payload
+	if is_external_timestop_active():
+		_abort_inflight_turn()
 		return payload
 	_turn_token += 1
 	_offered = []  # 告辞意向只为本轮 GS 签收；红线后若新 PB 无法注入，不沿用上轮。
@@ -897,6 +1014,9 @@ func _on_pb_turn(payload: Dictionary, player_action: String) -> Dictionary:
 
 func _on_gs_turn(ai: Dictionary) -> void:
 	if _variant_conflict_disabled or not _director_enabled():
+		return
+	if is_external_timestop_active():
+		_abort_inflight_turn()
 		return
 	if _settled_token == _turn_token:
 		return
@@ -2213,11 +2333,18 @@ func _process(delta: float) -> void:
 func _monitor() -> void:
 	if _variant_conflict_disabled:
 		return
-	# 用户开关只停回合；已启动的账本仍需清理和补写，F12 禁用则不处理。
-	var initialized := not _director_visitors.is_empty() or _store.dirty or _store.loaded
-	if _director_enabled() or (initialized and _framework_enabled()):
-		_observe_between_hooks()
-		_publish_locker(true)
+	_check_director_ui_conflict()
+	if is_external_timestop_active():
+		if _store.dirty:
+			_store.flush()
+		_check_reload_during_timestop()
+	else:
+		_ui_reload_sig = ""
+		# 用户开关只停回合；已启动的账本仍需清理和补写，F12 禁用则不处理。
+		var initialized := not _director_visitors.is_empty() or _store.dirty or _store.loaded
+		if _director_enabled() or (initialized and _framework_enabled()):
+			_observe_between_hooks()
+			_publish_locker(true)
 	_sync_director_ui()
 
 

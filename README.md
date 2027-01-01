@@ -67,14 +67,14 @@ flowchart LR
 ## 🚀 安装与上手
 
 ### 1. 公开完整版（推荐，工坊一键安装即满血）
-1. 直接在 [东方幻想绘卷 · 幻想工坊](https://mod.thsandboxworkshop.top/) 一键安装，或从 GitHub Releases 下载 **`gensokyo_director_public_v1.7.0.pck`**（无需解压）放进游戏目录的 `mods/` 文件夹（如装过旧版请先删除）。
+1. 直接在 [东方幻想绘卷 · 幻想工坊](https://mod.thsandboxworkshop.top/) 一键安装，或从 GitHub Releases 下载 **`gensokyo_director_public_v1.7.1.pck`**（无需解压）放进游戏目录的 `mods/` 文件夹（如装过旧版请先删除）。
 2. 启动游戏，按 `F12` 确认 `GensokyoDirector` 已开启，点击右侧栏按钮即可展开控制台，随时查看状态、调整参数或一键清场。
 3. **开箱即含原版角色社交网与内置事件卡包**：首次启动自动释放基础可编辑配置至 `user://mods/`，**已有自定义配置绝不会被覆盖**；默认兼容第三方新地图 MOD，无需额外配置白名单。
 
 ### 2. 分离轻量版（DIY 玩家可选）
 
 > [!TIP]
-> 如果你打算完全从零自建或外置管理卡池，Releases 另提供纯引擎分离版 **`gensokyo_director_lite_v1.7.0.pck`**（与完整版二选一安装，勿同时放进 `mods/`）。
+> 如果你打算完全从零自建或外置管理卡池，Releases 另提供纯引擎分离版 **`gensokyo_director_lite_v1.7.1.pck`**（与完整版二选一安装，勿同时放进 `mods/`）。
 
 - 如需随时重置或单独查阅原版 37 角色双表，可从 Releases 下载独立模板 **`public_vanilla_pack.zip`**，将解压出的 `gensokyo_director_characters.json` 和 `gensokyo_director_events.json` 放进 `user://mods/`，**不用重启、不用重新打包**，下一回合自动生效。
 
