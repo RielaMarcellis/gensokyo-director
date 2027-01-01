@@ -28,10 +28,10 @@
 
 - **公开一键版（推荐）**：`gensokyo_director_public_v1.7.0.pck`（786,505 字节，内置原版 37 角色社交网与 20 个公开卡包共 219 张事件卡，放进 `mods/` 即满血运行）
 - **分离轻量版（DIY 专用）**：`gensokyo_director_lite_v1.7.0.pck`（599,010 字节，仅引擎与保底日常卡，适合从零自建卡池）
-- **基础模板（可选）**：`public_vanilla_pack.zip`（9,045 字节，37 角色 + 22 基础事件卡 JSON 模板）
+- **基础模板（可选）**：`public_vanilla_pack.zip`（8,940 字节，37 角色 + 22 基础事件卡 JSON 模板）
 
 ## 文件校验（SHA256）
 
 - `gensokyo_director_public_v1.7.0.pck`：`00190ff2f42c0971e102d045945703afdb8c822f802a39cdaa36243e0bf6f5f8`
 - `gensokyo_director_lite_v1.7.0.pck`：`4d1fd8fb89716ae961ef4738dea91d6d185ada33cd9284fd218fca2ee7a04035`
-- `public_vanilla_pack.zip`：`f13048bf11aef6b69cfc58f4aa7fe9ad18f876a0f5f403a5ec3b913a536d93f2`
+- `public_vanilla_pack.zip`：`b706597c7590a4fdd8228e20593fcf4554cc4b021409d7910f058b11873c6820`
