@@ -2,6 +2,7 @@ extends RefCounted
 ## GameState 只读适配。无角色槽位 API：身份键不含时刻；时刻和历史另作读档游标。
 
 const Content = preload("res://mods/gensokyo_director/director_content.gd")
+const Adapter = preload("res://mods/gensokyo_director/character_adapter.gd")
 const Defaults = preload("res://mods/gensokyo_director/director_defaults.gd")
 const Types = preload("res://mods/gensokyo_director/director_types.gd")
 const Spots = preload("res://mods/gensokyo_director/indoor_spots_v1_1.gd")
@@ -281,25 +282,204 @@ static func _bath_genders(gs: Node, characters: Dictionary) -> Array[String]:
 	var played: Variant = gs.get("played_canon_id")
 	for cid: Variant in (portraits as Dictionary):
 		if cid != played and Content.identifier(cid):
-			genders.append((characters.get(cid, {}) as Dictionary).get("gender", "female"))
+			var raw: Variant = characters.get(cid)
+			var row: Dictionary = raw if raw is Dictionary else {}
+			var gender: Variant = row.get("gender")
+			genders.append(gender if gender is String else "female")
 	return genders
 
 
 static func display_name(card: Dictionary, cid: String) -> String:
-	var raw: Variant = card.get("name", "")
-	if raw is String:
-		var full: String = (raw as String).strip_edges().get_slice(" ", 0).get_slice("（", 0).get_slice("(", 0).strip_edges()
-		if not full.is_empty():
-			return full
-	return cid
+	var parsed := Adapter.split_name_aliases(card.get("name"), cid)
+	var display: Variant = parsed.get("display")
+	return display if display is String else cid
 
 
-static func social(gs: Node, db: Node, rules: Dictionary, immersion: Dictionary = {}) -> Dictionary:
-	if gs == null or db == null or not db.get("characters") is Dictionary:
+## 单值优先、数组保序去重。P1 对显式空串的判定仍取原始 bind_node。
+static func _bindings(card: Dictionary) -> Array[String]:
+	var nodes: Array[String] = []
+	var one: Variant = card.get("bind_node")
+	if one is String and not str(one).strip_edges().is_empty():
+		nodes.append(one)
+	var many: Variant = card.get("bind_nodes")
+	if many is Array:
+		for node: Variant in many:
+			if node is String and not str(node).strip_edges().is_empty() and node not in nodes:
+				nodes.append(node)
+	return nodes
+
+
+static func _valid_nodes(db: Node, catalog: Dictionary) -> Dictionary:
+	var valid: Dictionary = {}
+	var nodes: Variant = catalog.get("nodes", {})
+	for source: Dictionary in [_locations_of(db), nodes if nodes is Dictionary else {}]:
+		for key: Variant in source:
+			if key is String and not str(key).strip_edges().is_empty():
+				valid[key] = true
+	return valid
+
+
+## 保留既有别名与简称，供外部信箱按别名匹配。无名的自动档只用 ID。
+static func _card_identity(profile: Types.CharProfile, card: Dictionary, cid: String, automatic: bool) -> void:
+	var parsed := Adapter.split_name_aliases(card.get("name"), cid)
+	var display: Variant = parsed.get("display")
+	profile.name = display if display is String else cid
+	profile.aliases = _str_list(parsed.get("aliases"))
+	if automatic and not card.get("name") is String:
+		return
+	var aliases := _str_list(card.get("aliases"))
+	var short_name: Variant = card.get("short_name")
+	if short_name is String:
+		aliases.append(str(short_name).strip_edges())
+	for alias: String in aliases:
+		if not alias.is_empty() and alias != cid and alias not in profile.aliases:
+			profile.aliases.append(alias)
+
+
+## 发现页和抽签用同一份画像。自动档绝不从宿主标签或人设推断出行限制。
+static func _card_profile(
+	cid: String, card: Dictionary, layers: Content.CharacterLayers, valid: Dictionary,
+	immersion: Dictionary, warnings: Array[String],
+) -> Types.CharProfile:
+	var profile := Types.CharProfile.new()
+	var raw: Variant = layers.characters.get(cid)
+	var ex: Dictionary = raw if raw is Dictionary else {}
+	var automatic := Content.is_adapter_id(cid) and not layers.explicit_ids.has(cid)
+	_card_identity(profile, card, cid, automatic)
+	var bound: Variant = card.get("bind_node")
+	if bound is String:
+		profile.has_bind_node = true
+		profile.bind_node = bound
+	profile.home_nodes = _str_list(ex.get("home_nodes"))
+	if automatic:
+		for node: String in _bindings(card):
+			if not valid.has(node):
+				warnings.append(node)
+			elif not ex.has("home_nodes"):
+				profile.home_nodes.append(node)
+	profile.tags = _str_list(ex.get("tags") if automatic or ex.has("tags") else card.get("tags"))
+	profile.domain_tags = _str_list(ex.get("domain_tags"))
+	for tag: String in profile.tags:
+		var factor: Variant = layers.trait_multipliers.get(tag)
+		if Content.finite(factor):
+			profile.trait_mult = float(factor)
+			break
+	var mult: Variant = ex.get("trait_stay_mult")
+	if Content.finite(mult):
+		profile.trait_mult = float(mult)
+	var tier := power_tier_of(ex.get("power_tier"))
+	if tier < 0:
+		tier = power_tier_of(card.get("power_tier"))
+	if tier < 0:
+		var pending: Variant = immersion.get("pending_power_tier")
+		var defaults: Variant = Defaults.OPTION_DEFAULTS.get("immersion")
+		if not Content.finite(pending) and defaults is Dictionary:
+			var config: Dictionary = defaults
+			pending = config.get("pending_power_tier")
+		tier = clampi(int(pending), 0, 5) if Content.finite(pending) else profile.power_tier
+	profile.power_tier = tier
+	var gender: Variant = ex.get("gender")
+	if gender is String or gender is StringName:
+		var normalized := str(gender).strip_edges().to_lower()
+		if normalized in ["female", "male"]:
+			profile.gender = normalized
+	profile.close_to = _str_list(ex.get("close_to"))
+	profile.agenda = _str_list(ex.get("agenda"))
+	profile.exempt_nodes = _str_list(ex.get("exempt_nodes"))
+	var enabled: Variant = ex.get("enabled")
+	profile.enabled = cid not in layers.disabled_characters and (not enabled is bool or enabled)
+	return profile
+
+
+## 节点 ID -> 中文展示名解析（优先宿主 GameState.get_location_display_name，其次 CardDB.locations，兜底原 ID）。
+static func _location_display_name(node_id: String, locations: Dictionary, gs: Node = null) -> String:
+	if gs != null and gs.has_method("get_location_display_name"):
+		var shown: Variant = gs.call("get_location_display_name", node_id)
+		if shown is String:
+			var label := (shown as String).strip_edges()
+			if not label.is_empty() and label != node_id:
+				return label
+	var entry: Variant = locations.get(node_id)
+	if entry is Dictionary:
+		var info: Dictionary = entry
+		for field: String in ["display_name", "name", "title"]:
+			var raw_name: Variant = info.get(field)
+			if raw_name is String:
+				var text := (raw_name as String).strip_edges()
+				if not text.is_empty():
+					return text
+	return node_id
+
+
+## 只返回副本；warnings 为未注册的原绑定节点，供 UI 标黄。可直接把 discovered 交给 L0 提示词生成器。
+static func adapter_snapshot(
+	db: Node,
+	rules: Dictionary,
+	catalog: Dictionary = {},
+	immersion: Dictionary = {},
+	gs: Node = null,
+) -> Dictionary:
+	var layers := Content.character_layers(rules)
+	var valid := _valid_nodes(db, catalog)
+	var locations := _locations_of(db)
+	var discovered: Array[Dictionary] = []
+	var roster: Array[Dictionary] = []
+	var snapshot := {
+		"discovered": discovered, "overrides": layers.overrides,
+		"vocab": Defaults.vocabulary(), "valid_nodes": valid.keys(),
+		"roster": roster,
+	}
+	var raw: Variant = db.get("characters") if db != null else null
+	if not raw is Dictionary:
+		return snapshot
+	var cards: Dictionary = raw
+	var roster_keys: Array[String] = []
+	for key: Variant in cards:
+		if Content.identifier(key) and cards[key] is Dictionary:
+			roster_keys.append(str(key))
+	roster_keys.sort()
+	for rcid: String in roster_keys:
+		roster.append({ "char_id": rcid, "name": display_name(cards[rcid] as Dictionary, rcid) })
+	for cid: Variant in cards:
+		if not Content.is_adapter_id(cid) or layers.explicit_ids.has(cid) or not cards[cid] is Dictionary:
+			continue
+		var card: Dictionary = cards[cid]
+		var warnings: Array[String] = []
+		var profile := _card_profile(cid, card, layers, valid, immersion, warnings)
+		var home_node_names: Array[String] = []
+		for node_id: String in profile.home_nodes:
+			home_node_names.append(_location_display_name(node_id, locations, gs))
+		var warning_names: Array[String] = []
+		for warn_id: String in warnings:
+			warning_names.append(_location_display_name(warn_id, locations, gs))
+		var status := "已自定义" if layers.overrides.get(cid) is Dictionary else "默认通用"
+		var description: Variant = card.get("description")
+		var summary := str(description).left(Defaults.ADAPTER_PROMPT_DESC_MAX_CHARS) if description is String else ""
+		discovered.append({
+			"cid": cid, "display": profile.name, "aliases": profile.aliases,
+			"status": status if profile.enabled else "已禁用", "enabled": profile.enabled,
+			"home_nodes": profile.home_nodes, "home_node_names": home_node_names,
+			"warnings": warnings, "warning_names": warning_names, "power_tier": profile.power_tier,
+			"tags": profile.tags, "domain_tags": profile.domain_tags,
+			"close_to": profile.close_to, "agenda": profile.agenda,
+			"description": summary,
+		})
+	return snapshot
+
+
+static func social(
+	gs: Node,
+	db: Node,
+	rules: Dictionary,
+	immersion: Dictionary = {},
+	catalog: Dictionary = {},
+) -> Dictionary:
+	if gs == null or db == null:
 		return {}
-	var exceptions: Variant = rules.get("characters", {})
-	var traits: Variant = rules.get("trait_multipliers", {})
-	if not exceptions is Dictionary or not traits is Dictionary:
+	var raw_cards: Variant = db.get("characters")
+	if (not raw_cards is Dictionary
+			or not rules.get("characters", {}) is Dictionary
+			or not rules.get("trait_multipliers", {}) is Dictionary):
 		return {}
 	var met: Variant = gs.get("met_characters")
 	var first_v: Variant = gs.get("first_met_day")
@@ -317,7 +497,9 @@ static func social(gs: Node, db: Node, rules: Dictionary, immersion: Dictionary 
 	var memos: Dictionary = memos_v
 	var deep: Dictionary = deep_v
 	var people := {}
-	var cards: Dictionary = db.get("characters")
+	var cards: Dictionary = raw_cards
+	var layers := Content.character_layers(rules)
+	var valid := _valid_nodes(db, catalog)
 	var partners := _partners(gs)
 	# 每次以当前 CardDB 为全集：配置、日程均不能复活已撤出的 MOD 卡。
 	for cid: Variant in cards:
@@ -331,53 +513,12 @@ static func social(gs: Node, db: Node, rules: Dictionary, immersion: Dictionary 
 				or not memories is Array
 				or (not interactions is Array and not Content.finite(interactions))):
 			continue
-		var native: Variant = card_d.get("tags", [])
-		var tags: Array = (native as Array).duplicate() if native is Array else []
-		var ex: Dictionary = (exceptions as Dictionary).get(cid, {})
-		if ex.has("tags"):
-			tags = (ex.tags as Array).duplicate()
-		var trait_mult := 1.0
-		for tag: Variant in tags:
-			if (traits as Dictionary).has(tag):
-				trait_mult = float((traits as Dictionary)[tag])
-				break
-		var has_bind_node: bool = card_d.has("bind_node")
-		var bind_node: Variant = card_d.get("bind_node")
-		var tier := power_tier_of(ex.get("power_tier"))
-		if tier < 0:
-			tier = power_tier_of(card_d.get("power_tier"))
-		if tier < 0:
-			var pending: Variant = immersion.get("pending_power_tier", 5)
-			tier = clampi(int(pending), 0, 5) if Content.finite(pending) else 5
-		var profile := Types.CharProfile.new()
-		profile.name = display_name(card_d, cid)
+		var profile := _card_profile(cid, card_d, layers, valid, immersion, [])
 		profile.known = cid in met or first.has(cid)
-		var raw_enabled: Variant = false if (rules.get("disabled_characters") is Array and cid in rules.disabled_characters) else ex.get("enabled", true)
-		profile.enabled = raw_enabled if raw_enabled is bool else true
-		var raw_gender: Variant = ex.get("gender", "female")
-		var g_norm := str(raw_gender).strip_edges().to_lower() if (raw_gender is String or raw_gender is StringName) else "female"
-		profile.gender = g_norm if (g_norm == "female" or g_norm == "male") else "female"
-		profile.close_to = _str_list(ex.get("close_to", []))
 		profile.is_lover = partners.has(cid)
-		profile.agenda = _str_list(ex.get("agenda", []))
-		profile.exempt_nodes = _str_list(ex.get("exempt_nodes", []))
 		profile.affection = float(a)
 		profile.memos = (memories as Array).size()
 		profile.deep = (interactions as Array).size() if interactions is Array else int(interactions > 0)
-		profile.tags = _str_list(tags)
-		var raw_mult: Variant = ex.get("trait_stay_mult", trait_mult)
-		profile.trait_mult = float(raw_mult) if Content.finite(raw_mult) else float(trait_mult)
-		profile.power_tier = tier
-		profile.domain_tags = _str_list(ex.get("domain_tags", []))
-		profile.home_nodes = _str_list(ex.get("home_nodes", []))
-		var al: Array[String] = _str_list(card_d.get("aliases"))
-		var sn: Variant = card_d.get("short_name")
-		if sn is String and not (sn as String).strip_edges().is_empty() and (sn as String).strip_edges() not in al:
-			al.append((sn as String).strip_edges())
-		profile.aliases = al
-		if has_bind_node and bind_node is String:
-			profile.has_bind_node = true
-			profile.bind_node = bind_node
 		people[cid] = profile.to_dict()
 	var sm := gs.get_node_or_null("/root/ScheduleManager") if gs.is_inside_tree() else null
 	var location: Variant = gs.get("current_node")
@@ -398,7 +539,8 @@ static func social(gs: Node, db: Node, rules: Dictionary, immersion: Dictionary 
 			rest_reasons = []
 		roam = roaming_maps(sm.get("daily_roam_plan") if sm != null else null, location, time.mins, time.day,
 			spot if spot is String else "", rest_spots, rest_reasons)
-	return {"people": people, "hooks": gs.get("memory_hooks"), "present_npc_genders": _bath_genders(gs, exceptions),
+	return {"people": people, "hooks": gs.get("memory_hooks"),
+		"present_npc_genders": _bath_genders(gs, layers.characters),
 		"roaming_here": roam.roaming_here, "roaming_elsewhere": roam.roaming_elsewhere,
 		"resting_elsewhere": roam.resting_elsewhere}
 
@@ -712,16 +854,7 @@ static func _residents_by_node(characters: Dictionary) -> Dictionary:
 		if not Content.identifier(cid) or not characters[cid] is Dictionary:
 			continue
 		var card: Dictionary = characters[cid]
-		var nodes: Array = []
-		var one: Variant = card.get("bind_node")
-		if one is String and not (one as String).strip_edges().is_empty():
-			nodes.append(one)
-		var many: Variant = card.get("bind_nodes")
-		if many is Array:
-			for n: Variant in (many as Array):
-				if n is String and not (n as String).strip_edges().is_empty() and n not in nodes:
-					nodes.append(n)
-		for node: String in nodes:
+		for node: String in _bindings(card):
 			var arr: Array = out.get_or_add(node, [])
 			if cid not in arr:
 				arr.append(cid)

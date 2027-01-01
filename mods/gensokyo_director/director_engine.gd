@@ -5,7 +5,7 @@ const Types = preload("res://mods/gensokyo_director/director_types.gd")
 const Rhythm = preload("res://mods/gensokyo_director/director_rhythm.gd")
 const Admission = preload("res://mods/gensokyo_director/director_admission.gd")
 const Governor = preload("res://mods/gensokyo_director/external_hook_governor.gd")
-const VERSION := "1.6.3"
+const VERSION := "1.7.0"
 ## 节奏/权重/提示参数唯一真源在 director_defaults.gd；这里只保留只读引用，严禁再写死副本。
 ## [退场后有效空闲回合, 每日上限]。空闲回合计数规则见 idle_next()。
 ## 真实五元组单一真源在 Defaults.PACE；此处不再保留空的兼容桩，避免调用方拿到空字典抛运行期索引错误。
@@ -472,9 +472,13 @@ static func _evaluate_encounter_and_weight(
 	var decay := recover * pow(STREAK_DECAY, k)
 	var w: float = float(env.base_w)
 	if not cid.is_empty():
-		w *= lerpf(_f(pool_options.get("familiarity_floor"), 0.30), 1.0, ff)
+		var game_options := _dict(env.get("game_options"))
+		var bias: Variant = game_options.get("familiarity_bias", pool_options.get("familiarity_bias"))
+		var base_floor := _f(pool_options.get("familiarity_floor"), Defaults.FAMILIARITY_BASE_FLOOR)
+		var params := Defaults.resolve_familiarity_params(bias, base_floor)
+		w *= lerpf(float(params["f_eff"]), 1.0, ff)
 		if not bypass_affection:
-			w *= (1.0 + 0.5 * clampf(a / 100.0, -1.0, 1.0))
+			w *= Defaults.affection_mult(a, float(params["slope"]))
 	var hooks_score: int = 0 if bypass_affection else int(_dict(env.hooks).get(cid, 0))
 	var in_char_exempt: bool = str(env.location) in _list(p.get("exempt_nodes"))
 	var exempt_tags: Array = []
@@ -844,6 +848,35 @@ static func _layer_skipped(react: Dictionary, sig: Dictionary) -> Dictionary:
 	return out
 
 
+## 与入口 R6 一致：总数含主角与同行，分档只数其他 NPC。Store 已解析旧档手写值。
+static func crowded(s: Dictionary, options: Dictionary, intimate: bool = false) -> bool:
+	var portraits := _dict(s.get("portraits"))
+	if portraits.is_empty():
+		return false
+	var total := _f(options.get("crowd_limit_total"), Defaults.CROWD_LIMIT_DEFAULT)
+	var bounds: Array = Defaults.INT_RANGES["crowd_limit_total"]
+	if portraits.size() >= clampf(total, float(bounds[0]), float(bounds[1])):
+		return true
+	var private_scene := intimate or Defaults.is_scene_private_crowd(_s(s.get("scene_type", "public")))
+	var key := "crowd_limit_private" if private_scene else "crowd_limit_public"
+	var cap: Variant = options.get(key)
+	if not _num(cap):
+		cap = Defaults.resolve_crowd_limits(total)["private" if private_scene else "public"]
+	var played := _s(s.get("played"))
+	var companions := _list(s.get("companions"))
+	var others := 0
+	for cid: Variant in portraits:
+		if cid != played and cid not in companions:
+			others += 1
+	return others >= int(cap)
+
+
+## 无滑块的旧快照按频率选锚点。只替换本回合的温度表，不改共享的 SCHEDULER。
+static func _pace_params(frequency: String, options: Dictionary) -> Dictionary:
+	var anchor: Variant = Defaults.PACE_PRESET_MULTS.get(frequency, Defaults.PACE_ANCHOR_MEDIUM)
+	return Defaults.resolve_pace_params(options.get("pace_mult", anchor))
+
+
 ## 正交两步统一调度内核（纯函数）：Step 1 四槽公平加权抽签；Step 2 轨内加权选卡。
 ## 返回 {"layer": "reactive|signature|ambient|blocked", "pick"?: row, "nothing"?: true, "w_nothing": float, ...}。
 ## 旧三层优先级短路、反应层无空签硬短路、旧外门/旁路/并发标记一律删除。
@@ -856,6 +889,10 @@ static func plan_turn(
 	forced: bool = false,
 	requested: String = "",
 ) -> Dictionary:
+	# 旧调用方可能只在快照中带玩家设置；显式参数优先，三个轨道使用同一份配置。
+	var snapshot := _dict(s.get("options"))
+	if not snapshot.is_empty() and not is_same(snapshot, options):
+		options = snapshot.merged(options, true)
 	# 与主入口 Store.day_total 同口径：三轨合计，结伴事件只计主记录，强制抽签也不例外。
 	var cap_now := int(options.get("custom_daily_cap", 0))
 	if cap_now > 0:
@@ -867,32 +904,20 @@ static func plan_turn(
 				day_total += 1
 				if day_total >= cap_now:
 					return { "layer": "blocked", "reason": "daily_limit", "w_nothing": -1.0, "layer_skipped": {} }
-	var cards: Array = _list(events.get("cards"))
+	if crowded(s, options, s.get("intimacy_partner_only", false) == true):
+		return { "layer": "blocked", "reason": "R6 crowded", "w_nothing": -1.0, "layer_skipped": {} }
 	var ctx := Defaults.rhythm_context()
-	var empty_ret := { "layer": "ambient", "skipped": {}, "layer_skipped": {}, "w_nothing": 0.0, "rows": [] }
-	if forced:
-		var req_card := {}
-		if not requested.is_empty():
-			for cv: Variant in cards:
-				if _s(_dict(cv).get("id")) == requested:
-					req_card = _dict(cv)
-					break
-			if req_card.is_empty():
-				return empty_ret
-			var cond_req: Dictionary = _dict(req_card.get("when"))
-			var is_react_req: bool = cond_req.has("hook_types") or cond_req.has("has_promise")
-			if _s(req_card.get("track")) != "signature" and not is_react_req:
-				return empty_ret
-	var frequency := _s(s.get("frequency"))
+	var frequency := _s(options.get("frequency", s.get("frequency")))
 	if frequency.is_empty():
 		frequency = "medium"
+	var pace := _pace_params(frequency, options)
 	var bus: Array = Admission.hook_bus(s, b, options)
 	# 收集三轨合法候选（均已过既有 Stage P1–P4 准入与避昼/避人硬红线）。
 	var react_skipped := {}
 	var reactive: Array = reactive_rows(s, b, events, options, bus, react_skipped)
 	var sig_skipped := {}
 	var signature: Array = [] if options.get("signature_enabled", true) == false else signature_rows(s, b, events, options, bus, sig_skipped)
-	var pool := build_pool(s, b, events)
+	var pool := _build_pool(s, b, events, options, frequency, float(pace["tau"]))
 	var ambient_rows: Array = _list(pool.get("rows")).filter(func(r: Dictionary) -> bool:
 		var w: Dictionary = _dict(_dict(r.get("card")).get("when"))
 		return not (w.has("hook_types") or w.has("has_promise")))
@@ -915,10 +940,10 @@ static func plan_turn(
 	var timing: Dictionary = _turn_timing(s, b, ctx)
 	var crossed_night: bool = bool(timing.get("crossed_night", false))
 	var m_eff: int = 0 if crossed_night else int(timing.get("m_eff", 0))
-	var w_nothing := _nothing_weight(frequency, t_now, m_eff, ctx)
+	var w_nothing := _nothing_weight(frequency, t_now, m_eff, ctx, pace)
 	# 唯一硬呼吸底线：elapsed_turns >= max(1, min_gap_turns)，所有轨道与当日到期真约定无例外。
 	var min_gap: int = maxi(1, int(_dict(ctx.get("scheduler")).get("min_gap_turns", 1)))
-	if not forced and int(timing.get("elapsed_turns", 1 << 30)) < min_gap:
+	if int(timing.get("elapsed_turns", 1 << 30)) < min_gap:
 		return {
 			"layer": "blocked",
 			"reason": "min_gap",
@@ -928,6 +953,18 @@ static func plan_turn(
 			"rows": [],
 			"t_now": t_now,
 		}
+	# 指定日常卡由入口在原池重抽，也必须先过硬间隔。
+	if forced and not requested.is_empty():
+		var req_card := {}
+		for cv: Variant in _list(events.get("cards")):
+			if _s(_dict(cv).get("id")) == requested:
+				req_card = _dict(cv)
+				break
+		var cond_req := _dict(req_card.get("when"))
+		if (_s(req_card.get("track")) != "signature"
+				and not cond_req.has("hook_types")
+				and not cond_req.has("has_promise")):
+			return { "layer": "ambient", "skipped": {}, "layer_skipped": {}, "w_nothing": 0.0, "rows": [] }
 	var sch: Dictionary = _dict(ctx.get("scheduler"))
 	# 层级 1（Due 履约层）：当日到期真约定独立成层，受温度计经 W_nothing 柔性顺延。
 	if not due_rows.is_empty():
@@ -1087,12 +1124,10 @@ static func _track_strength(rows: Array, track_mult: Dictionary, track: String) 
 
 
 ## 显式空签槽：W_nothing = max(floor, nothing_base·(1+α·T)/(pity_div)^m_eff)。
-static func _nothing_weight(frequency: String, t_now: float, m_eff: int, ctx: Dictionary) -> float:
+static func _nothing_weight(frequency: String, t_now: float, m_eff: int, ctx: Dictionary, pace: Dictionary) -> float:
 	var sch: Dictionary = _dict(ctx.get("scheduler"))
-	var nb_v: Variant = _dict(sch.get("nothing_base")).get(frequency, 40.0)
-	var base: float = float(nb_v) if _num(nb_v) else 40.0
-	var alpha_v: Variant = _dict(sch.get("alpha")).get(frequency, 0.3)
-	var alpha: float = float(alpha_v) if _num(alpha_v) else 0.3
+	var base := float(pace["nothing_base"])
+	var alpha := float(pace["alpha"])
 	var pd_v: Variant = _dict(sch.get("pity_div")).get(frequency, 1.35)
 	var pity: float = maxf(float(pd_v) if _num(pd_v) else 1.35, 1.0001)
 	var floor_v: Variant = sch.get("nothing_floor", 10.0)
@@ -1459,6 +1494,20 @@ static func _apply_secluded_caps(
 
 
 static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dictionary:
+	var cfg := _dict(s.get("options"))
+	var frequency := _s(cfg.get("frequency", s.get("frequency", "medium")))
+	var pace := _pace_params(frequency, cfg)
+	return _build_pool(s, b, events, cfg, frequency, float(pace["tau"]))
+
+
+static func _build_pool(
+	s: Dictionary,
+	b: Dictionary,
+	events: Dictionary,
+	cfg: Dictionary,
+	frequency: String,
+	tau: float,
+) -> Dictionary:
 	var people: Dictionary = s.people
 	var ids := people.keys()
 	ids.sort()  # JSON 对象的键顺序不参与抽签。
@@ -1467,8 +1516,17 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 	var mults: Dictionary = SCENES[scene]
 	var remote := _dict(s.get("remote"))
 	var world := _dict(s.get("world"))
-	var tension := Rhythm.temperature_now(b.get("records"), int(s.get("total", 0)),
-		_s(s.get("frequency")), world.get("incident"), Defaults.rhythm_context())
+	var ctx := Defaults.rhythm_context()
+	var scheduler := Defaults.SCHEDULER.duplicate()
+	scheduler["tau_mins"] = { frequency: tau }
+	ctx["scheduler"] = scheduler
+	var tension := Rhythm.temperature_now(
+		b.get("records"),
+		int(s.get("total", 0)),
+		frequency,
+		world.get("incident"),
+		ctx,
+	)
 	var immersion := _dict(s.get("immersion"))
 	var immersive := Admission.immersion_on(s)
 	var location := _s(s.get("location"))
@@ -1496,7 +1554,7 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 		"scene": scene,
 		"owner": _s(s.get("room_owner_id")) if scene == "other_private" else "",
 		"circle": owner_circle(s, scene),
-		"game_options": _dict(s.get("options")),
+		"game_options": cfg,
 		"apply_scene_mult": false,
 		"attach_co_present": false,
 		"co": {},
@@ -1589,7 +1647,7 @@ static func build_pool(s: Dictionary, b: Dictionary, events: Dictionary) -> Dict
 	# v1.3-r4 闭塞节点分桶封顶：invited / traveler 相对 local 与空签封顶，防止人数稀释本地与熟人。
 	if secluded_on:
 		active = _apply_secluded_caps(rows, node, immersion, floor_w, active)
-	var gate: float = gate_mult(_s(s.get("frequency")))
+	var gate: float = gate_mult(frequency)
 	var p_roll: float = roll_chance(options.idle_share, mults.quiet, gate)
 	# idle / idle_only 保留 v1.0 键名供日志与旧调用方读取；idle 现在等于固定空签 W_floor。
 	return {"rows": rows, "known": known, "strangers": strangers, "scale": scale, "active": active,

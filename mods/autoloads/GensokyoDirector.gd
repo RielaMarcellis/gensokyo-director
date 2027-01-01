@@ -10,6 +10,7 @@ const World = preload("res://mods/gensokyo_director/world.gd")
 const Notes = preload("res://mods/gensokyo_director/notes.gd")
 const Rules = preload("res://mods/gensokyo_director/director_engine.gd")
 const Content = preload("res://mods/gensokyo_director/director_content.gd")
+const CharacterAdapter = preload("res://mods/gensokyo_director/character_adapter.gd")
 const Defaults = preload("res://mods/gensokyo_director/director_defaults.gd")
 const Types = preload("res://mods/gensokyo_director/director_types.gd")
 const Rhythm = preload("res://mods/gensokyo_director/director_rhythm.gd")
@@ -19,7 +20,9 @@ const WorldSignals = preload("res://mods/gensokyo_director/world_signals.gd")
 const PublicLocker = preload("res://mods/gensokyo_director/public_locker.gd")
 const WritebackGate = preload("res://mods/gensokyo_director/writeback_gate.gd")
 const Governor = preload("res://mods/gensokyo_director/external_hook_governor.gd")
-const DIRECTOR_VERSION: String = "1.6.3"
+const DIRECTOR_VERSION: String = "1.7.0"
+const VARIANT_MARKER_NAMES: Array[String] = ["personal", "public", "lite"]
+const VARIANT_MARKER_DIR: String = Defaults.DEFAULTS_DIR + "/variant_markers"
 const MAX_GRACE_TURNS: int = 2
 const TRIP_CLEANUP_REASONS: Array[String] = [
 	"button",
@@ -89,6 +92,8 @@ var _writeback: WritebackGate = WritebackGate.new()
 var _locker_rev: int = 0
 var _last_locker_sig: String = ""
 var _saga_seq: int = 0
+var _variant_conflict_disabled: bool = false
+var _variant_conflicts: Array[String] = []
 
 ## v1.2.1：缺绘卷总线的提示窗每个进程最多弹一次（headless 与测试模式不创建）。
 static var _missing_framework_notified: bool = false
@@ -125,8 +130,29 @@ static func _is_supported_bus_version(raw: String) -> bool:
 	return _parse_bus_major(raw) >= 2
 
 
+func _detect_variant_conflicts() -> Array[String]:
+	var hits: Array[String] = []
+	for variant_name: String in VARIANT_MARKER_NAMES:
+		var marker_path: String = VARIANT_MARKER_DIR.path_join(variant_name + ".marker")
+		if FileAccess.file_exists(marker_path):
+			hits.append(variant_name)
+	if hits.size() >= 2:
+		return hits
+	var empty: Array[String] = []
+	return empty
+
+
 func _ready() -> void:
 	set_process(false)
+	_variant_conflicts = _detect_variant_conflicts()
+	if _variant_conflicts.size() >= 2:
+		_variant_conflict_disabled = true
+		PublicLocker.cleanup(get_instance_id())
+		push_error(
+			"[GensokyoDirector] 检测到多个变体同时启用：%s。请在 MOD 管理器中只保留一个包！本 MOD 已安全停用，防止静默覆盖。"
+			% ", ".join(_variant_conflicts)
+		)
+		return
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if not is_inside_tree():
@@ -191,6 +217,9 @@ func _should_show_missing_framework_dialog() -> bool:
 
 
 func _exit_tree() -> void:
+	if _variant_conflict_disabled:
+		PublicLocker.cleanup(get_instance_id())
+		return
 	PublicLocker.cleanup(get_instance_id())
 	if _ui != null:
 		_ui.call("cleanup")
@@ -202,7 +231,7 @@ func _exit_tree() -> void:
 
 
 func _framework_enabled() -> bool:
-	return is_instance_valid(_mm) and not bool(_mm.call("is_mod_disabled", MOD_ID))
+	return not _variant_conflict_disabled and is_instance_valid(_mm) and not bool(_mm.call("is_mod_disabled", MOD_ID))
 
 
 func _director_enabled() -> bool:
@@ -259,6 +288,14 @@ func get_ui_snapshot() -> Dictionary:
 		"hidden_by_framework": _hidden_by_framework,
 		"character_created": created,
 		"frequency": cfg.frequency,
+		"preset": cfg.get("preset", cfg.frequency),
+		"pace_mult": cfg.get("pace_mult", Defaults.PACE_ANCHOR_MEDIUM),
+		"familiarity_bias": cfg.get("familiarity_bias", Defaults.FAMILIARITY_BIAS_DEFAULT),
+		"crowd_limit_total": cfg.get("crowd_limit_total", Defaults.CROWD_LIMIT_DEFAULT),
+		"crowd_limit_public": cfg.get("crowd_limit_public", Defaults.OPTION_DEFAULTS["crowd_limit_public"]),
+		"crowd_limit_private": cfg.get("crowd_limit_private", Defaults.OPTION_DEFAULTS["crowd_limit_private"]),
+		"discovered_count": _discovered_count(),
+		"world_epoch": _world_epoch,
 		"today_count": Store.day_total(bucket, day) if not bucket.is_empty() else 0,
 		"cur_day": day,
 		"cur_time_mins": mins,
@@ -272,6 +309,162 @@ func get_ui_snapshot() -> Dictionary:
 		"has_active_visitors": not visitors.is_empty(),
 		"last_skip": _last_skip,
 	}
+
+
+func save_console_config(payload: Dictionary) -> Dictionary:
+	if not _framework_enabled():
+		return { "ok": false, "error": "绘卷已停用导演" }
+	if payload.is_empty():
+		return { "ok": false, "error": "没有可保存的设置" }
+	for key: Variant in payload:
+		if not key is String or key not in Defaults.UI_PERSISTED_KEYS:
+			return { "ok": false, "error": "包含控制台以外的设置" }
+	_store.read_options(_schema, false)
+	if not _store.save_options(payload):
+		return { "ok": false, "error": "保存失败，请检查配置文件是否可写。草稿已保留。" }
+	_sync_config_meta(_store.options)
+	_sync_director_ui()
+	return { "ok": true }
+
+
+## 快照不走 Store.content 的首次迁移与日志写入。L1 自行读取底本、外挂和本地差量。
+func _adapter_rules() -> Dictionary:
+	if FileAccess.file_exists(Defaults.DEFAULTS_DIR.path_join(Content.CHARACTERS)):
+		return {}
+	return Content.sample_characters()
+
+
+func _adapter_ids() -> Array[String]:
+	var ids: Array[String] = []
+	var db := get_node_or_null("/root/CardDB") if is_inside_tree() else null
+	var raw: Variant = db.get("characters") if db != null else null
+	if raw is Dictionary:
+		var cards: Dictionary = raw
+		for cid: Variant in cards:
+			if Content.is_adapter_id(cid) and cards[cid] is Dictionary:
+				ids.append(cid)
+	return ids
+
+
+func _discovered_count() -> int:
+	var ids := _adapter_ids()
+	if ids.is_empty():
+		return 0
+	var layers := Content.character_layers(_adapter_rules())
+	var count := 0
+	for cid: String in ids:
+		if not layers.explicit_ids.has(cid):
+			count += 1
+	return count
+
+
+func _catalog(db: Node) -> Dictionary:
+	return World.build_catalog(_nodes_cfg(), _store.resolved_disabled_nodes(), db)
+
+
+func get_adapter_snapshot() -> Dictionary:
+	var db := get_node_or_null("/root/CardDB") if is_inside_tree() else null
+	var gs := get_node_or_null("/root/GameState") if is_inside_tree() else null
+	return World.adapter_snapshot(db, _adapter_rules(), _catalog(db), _immersion_cfg(), gs)
+
+
+func _all_character_ids() -> Array[String]:
+	var ids: Array[String] = []
+	var db := get_node_or_null("/root/CardDB") if is_inside_tree() else null
+	var raw: Variant = db.get("characters") if db != null else null
+	if raw is Dictionary:
+		var cards: Dictionary = raw
+		for cid: Variant in cards:
+			if Content.identifier(cid) and cards[cid] is Dictionary:
+				ids.append(str(cid))
+	return ids
+
+
+## 空选区表示所有尚未自定义、未禁用的扩展角色。
+func build_adapter_prompt(cids: Array) -> String:
+	var targets: Array[Dictionary] = []
+	var snap := get_adapter_snapshot()
+	var rows: Variant = snap.get("discovered")
+	if rows is Array:
+		for item: Variant in rows:
+			if not item is Dictionary:
+				continue
+			var row: Dictionary = item
+			if (cids.is_empty() and row.get("status") == "默认通用") or row.get("cid") in cids:
+				targets.append(row)
+	var roster: Array = snap.get("roster") if snap.get("roster") is Array else []
+	return CharacterAdapter.build_adapter_prompt(targets, Defaults.vocabulary(), Defaults.adapter_limits(), roster)
+
+
+func preview_adapter_import(raw_text: String) -> Dictionary:
+	return CharacterAdapter.parse_and_validate_import(
+		raw_text, _adapter_ids(), Defaults.vocabulary(), Defaults.adapter_limits(), _all_character_ids(),
+	)
+
+
+func _after_adapter_edit(result: Dictionary) -> Dictionary:
+	if is_same(result.get("ok"), true):
+		# Content 写盘后已使自身缓存失效；Store 按原文判变，下一次抽签自动重读。
+		_sync_director_ui()
+		if _ui != null:
+			_ui.call("refresh_adapter")
+	return result
+
+
+func save_character_overrides(patches: Dictionary) -> Dictionary:
+	if not _framework_enabled():
+		return { "ok": false, "error": "绘卷已停用导演" }
+	return _after_adapter_edit(Content.save_character_overrides(patches, _adapter_ids(), _all_character_ids()))
+
+
+func clear_character_override(cid: String) -> Dictionary:
+	if not _framework_enabled():
+		return { "ok": false, "error": "绘卷已停用导演" }
+	return _after_adapter_edit(Content.clear_character_override(cid))
+
+
+func uses_paper_theme() -> bool:
+	var bridge := get_node_or_null("/root/GensokyoFrameworkBridge")
+	var preset: Variant = bridge.get("_ui_preset") if bridge != null else null
+	if not preset is Dictionary:
+		return false
+	var theme: Dictionary = preset
+	var raw: Variant = theme.get("colors")
+	if not raw is Dictionary:
+		return false
+	var colors: Dictionary = raw
+	var paper: Variant = colors.get("paper_bg")
+	if paper is String and Color.html_is_valid(str(paper).strip_edges()):
+		paper = Color.html(str(paper).strip_edges())
+	return paper is Color and (paper as Color).get_luminance() >= 0.45
+
+
+## 总控对点击和滚轮共用此接口。不要暴露 _win 等后备属性：总控会直接改 visible，绕过草稿清理。
+func is_point_in_mod_popup(pt: Vector2) -> bool:
+	return _ui != null and bool(_ui.call("is_point_in_mod_popup", pt))
+
+
+func is_mod_modal_open() -> bool:
+	return _ui != null and bool(_ui.call("is_mod_modal_open"))
+
+
+## 桥先于 GUI 接收滚轮。只有总控护盾开启且此次命中时，才可交给原生文本框。
+func framework_passes_wheel(pt: Vector2) -> bool:
+	if not is_instance_valid(_mm) or not _mm.has_method("is_point_in_any_mod_popup"):
+		return false
+	if _mm.has_method("is_framework_wheel_shield_enabled") and not bool(_mm.call("is_framework_wheel_shield_enabled")):
+		return false
+	return bool(_mm.call("is_point_in_any_mod_popup", pt))
+
+
+## 总控的 Esc 关闭分支在没有可写控件时调用 _toggle_modal。不开辟新的快捷键入口。
+func can_open_mod_panel() -> bool:
+	return false
+
+
+func _toggle_modal() -> void:
+	if is_mod_modal_open():
+		_ui.call("_close")
 
 
 func set_director_enabled(value: bool) -> bool:
@@ -633,7 +826,7 @@ func _observe(s: Dictionary, move_signal: bool = false) -> String:
 
 
 func _on_pb_turn(payload: Dictionary, player_action: String) -> Dictionary:
-	if not _director_enabled():
+	if _variant_conflict_disabled or not _director_enabled():
 		return payload
 	_turn_token += 1
 	_offered = []  # 告辞意向只为本轮 GS 签收；红线后若新 PB 无法注入，不沿用上轮。
@@ -703,7 +896,7 @@ func _on_pb_turn(payload: Dictionary, player_action: String) -> Dictionary:
 
 
 func _on_gs_turn(ai: Dictionary) -> void:
-	if not _director_enabled():
+	if _variant_conflict_disabled or not _director_enabled():
 		return
 	if _settled_token == _turn_token:
 		return
@@ -1550,6 +1743,7 @@ func _build_turn_snap(
 	s: Dictionary,
 	left: Array,
 	social: Dictionary,
+	catalog: Dictionary,
 	world: Dictionary,
 	bucket: Dictionary,
 	cfg: Dictionary,
@@ -1570,7 +1764,6 @@ func _build_turn_snap(
 	snap.world = world.world
 	snap.ineligible = world.ineligible
 	# v1.5 Wave 1A：真黑名单动态世界目录（拉黑 > 覆写 > 运行时动态发现默认开放）。
-	var catalog := World.build_catalog(_nodes_cfg(), _store.resolved_disabled_nodes(), get_node_or_null("/root/CardDB"))
 	snap.nodes = catalog.nodes
 	snap.node_disabled = (catalog.disabled as Dictionary).has(str(s.get("location", "")))
 	snap.hard_locked = _hard_locked_map((social.people as Dictionary).keys())
@@ -1873,11 +2066,14 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 		"miss_streak": Rhythm.track_b_miss_streak(bucket)}
 	if _turn_had_visit or not _director_visitors.is_empty():
 		return "visitor_departed" if _director_visitors.is_empty() else "visitor_present"
+	var db := get_node_or_null("/root/CardDB")
+	var catalog := _catalog(db)
 	var social := World.social(
 		get_node_or_null("/root/GameState"),
-		get_node_or_null("/root/CardDB"),
+		db,
 		_store.content(Content.CHARACTERS),
 		_immersion_cfg(),
+		catalog,
 	)
 	if social.is_empty():
 		return "R8 bad_social_state"
@@ -1886,7 +2082,7 @@ func _try_event(s: Dictionary, left: Array, trace: Dictionary, intimate: bool = 
 	# M1 正式赴约保护：玩家正在未完成约定的地点与时间窗内，压制一切随机来访（不扣空闲，同红线）。
 	if world.date_window:
 		return "M1 player_date_window"
-	var built := _build_turn_snap(s, left, social, world, bucket, cfg, intimate)
+	var built := _build_turn_snap(s, left, social, catalog, world, bucket, cfg, intimate)
 	var snap: Dictionary = built.snap
 	var sm: Node = built.sm
 	var events: Dictionary = _store.content(Content.EVENTS)
@@ -2005,6 +2201,8 @@ func _sync_cleared_portraits(gs: Node, cleared: Array[String]) -> bool:
 
 
 func _process(delta: float) -> void:
+	if _variant_conflict_disabled:
+		return
 	_tick += delta
 	if _tick < 0.45:
 		return
@@ -2013,6 +2211,8 @@ func _process(delta: float) -> void:
 
 
 func _monitor() -> void:
+	if _variant_conflict_disabled:
+		return
 	# 用户开关只停回合；已启动的账本仍需清理和补写，F12 禁用则不处理。
 	var initialized := not _director_visitors.is_empty() or _store.dirty or _store.loaded
 	if _director_enabled() or (initialized and _framework_enabled()):
@@ -2034,12 +2234,12 @@ func _sync_director_ui() -> void:
 	if not _framework_enabled():
 		_ui.call("set_visible_override", _hidden_by_framework, false)
 		return
-	var scene: Node = get_tree().current_scene
-	if scene != null:
-		_ui.call("sync_ui", scene, get_ui_snapshot())
+	_ui.call("sync_ui", get_tree().current_scene, get_ui_snapshot())
 
 
 func set_external_hide_ui(hide_entry: bool) -> void:
 	_hidden_by_framework = hide_entry
+	if _variant_conflict_disabled:
+		return
 	if _ui != null:
 		_ui.call("set_visible_override", hide_entry, _framework_enabled())

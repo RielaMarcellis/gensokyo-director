@@ -223,12 +223,12 @@ func migrate_legacy_shadows() -> void:
 func read_options(schema: Array[Dictionary], create: bool) -> Dictionary:
 	var exists: bool = FileAccess.file_exists(_persist.file_path(Defaults.CONFIG))
 	var text: String = _persist.read_text(Defaults.CONFIG) if exists else ""
-	if not options.is_empty() and text == _config_text:
+	if not options.is_empty() and text == _config_text and (not create or not _config_doc.is_empty()):
 		return options
 	var doc: Variant = _persist.decode(text) if exists else null
 	var valid := _valid_options_doc(doc)
-	_config_doc = doc if valid else { "options": {} }
-	options = _options_from_doc(_config_doc, schema)
+	_config_doc = doc if valid else {}
+	options = _options_from_doc(_config_doc, schema, _persist)
 	_config_text = text
 	if create and not valid:
 		if exists:
@@ -246,13 +246,62 @@ static func _valid_options_doc(doc: Variant) -> bool:
 	return doc is Dictionary and (doc as Dictionary).get("options", {}) is Dictionary
 
 
-static func _options_from_doc(doc: Dictionary, schema: Array[Dictionary]) -> Dictionary:
+static func _options_from_doc(doc: Dictionary, schema: Array[Dictionary], logger: Persist = null) -> Dictionary:
 	var raw: Dictionary = doc.get("options", doc)
 	var result := {}
 	for item: Dictionary in schema:
+		if item.key in Defaults.UI_PERSISTED_KEYS or item.key in ["crowd_limit_public", "crowd_limit_private"]:
+			continue
 		result[item.key] = coerce_option(item.key, item.default, raw.get(item.key), item.get("values", []))
+	_read_console(raw, result, logger)
 	_merge_legacy_regions(result, raw)
 	return result
+
+
+## 缺键是旧档，不记异常。只有实际加载和提交记录纠正原因，peek 保持只读。
+static func _setting(raw: Dictionary, key: String, fallback: Variant, logger: Persist, slider: bool = false) -> Variant:
+	if not raw.has(key):
+		return fallback
+	var value: Variant = raw[key]
+	var clean: Variant = coerce_option(key, fallback, value)
+	if slider:
+		clean = clampi(int(clean), Defaults.CROWD_LIMIT_UI_RANGE[0], Defaults.CROWD_LIMIT_UI_RANGE[1])
+	if logger != null:
+		if (Content.finite(value)
+				and Content.finite(clean)
+				and (not fallback is int or float(value) == floorf(float(value)))):
+			if float(value) != float(clean):
+				logger.log_line("config_clamped key=" + key)
+		elif not is_same(value, clean):
+			logger.log_line("config_coerce_fallback key=" + key)
+	return clean
+
+
+static func _has_crowd_slider(raw: Dictionary) -> bool:
+	var preset: Variant = raw.get("preset")
+	return raw.has("crowd_limit_total") and preset is String and (preset == "custom" or Defaults.PACE_PRESET_MULTS.has(preset))
+
+
+static func _read_console(raw: Dictionary, result: Dictionary, logger: Persist) -> void:
+	var legacy: String = _setting(raw, "frequency", "medium", logger)
+	var preset: String = _setting(raw, "preset", legacy, logger)
+	var frequency := "medium" if preset == "custom" else preset
+	result["enabled"] = _setting(raw, "enabled", true, logger)
+	result["preset"] = preset
+	result["frequency"] = frequency
+	result["pace_mult"] = _setting(raw, "pace_mult", Defaults.PACE_ANCHOR_MEDIUM, logger) if raw.has("pace_mult") else Defaults.PACE_PRESET_MULTS[frequency]
+	result["familiarity_bias"] = _setting(raw, "familiarity_bias", Defaults.FAMILIARITY_BIAS_DEFAULT, logger)
+	# 旧档也可以手写 total，不能只看这一键就覆盖原有的公共/私密上限。
+	var slider := _has_crowd_slider(raw)
+	var total: int = _setting(raw, "crowd_limit_total", Defaults.CROWD_LIMIT_DEFAULT, logger, slider)
+	result["crowd_limit_total"] = total
+	if slider:
+		var limits := Defaults.resolve_crowd_limits(total)
+		result["crowd_limit_public"] = limits["public"]
+		result["crowd_limit_private"] = limits["private"]
+	else:
+		for key: String in ["crowd_limit_public", "crowd_limit_private"]:
+			result[key] = _setting(raw, key, Defaults.OPTION_DEFAULTS[key], logger)
 
 
 ## v1.3：旧 remote.regions 只在 nodes 未显式给 cluster 时补位；nodes 是新单一真源。
@@ -298,6 +347,19 @@ static func _in(v: Variant, lo: float, hi: float) -> bool:
 static func coerce_option(key: String, fallback: Variant, value: Variant, values: Array = []) -> Variant:
 	if typeof(value) == TYPE_NIL:
 		return (fallback as Dictionary).duplicate(true) if fallback is Dictionary else fallback
+	match key:
+		"frequency", "preset":
+			if key == "preset" and value is String and value == "custom":
+				return value
+			return value if value is String and Defaults.PACE_PRESET_MULTS.has(value) else fallback
+		"pace_mult", "familiarity_bias":
+			var bounds := Defaults.PACE_MULT_RANGE if key == "pace_mult" else Defaults.FAMILIARITY_BIAS_RANGE
+			return clampf(float(value), bounds[0], bounds[1]) if Content.finite(value) else fallback
+		"crowd_limit_total", "crowd_limit_public", "crowd_limit_private":
+			if not Content.finite(value) or float(value) != floorf(float(value)):
+				return fallback
+			var bounds: Array = Defaults.INT_RANGES[key]
+			return int(clampf(float(value), float(bounds[0]), float(bounds[1])))
 	match typeof(fallback):
 		TYPE_ARRAY:
 			# v1.5 Wave 1A：节点黑名单按节点 ID 规则清洗（长 ID 合法），额外私密词仍只收短关键词。
@@ -687,12 +749,49 @@ static func _coerce_track_b(raw: Variant) -> Dictionary:
 	return d
 
 
-func save_options() -> bool:
+static func _opt_eq(a: Variant, b: Variant) -> bool:
+	if (a is int or a is float) and (b is int or b is float):
+		return float(a) == float(b)
+	return typeof(a) == typeof(b) and a == b
+
+
+## 控制台直接传草稿，落盘成功后才更新调用方持有的 options。旧单键调用仍可不传参数。
+func save_options(console_payload: Dictionary = {}) -> bool:
 	var doc := _config_doc.duplicate(true)
+	if not doc.has("options") and (doc.is_empty() or not console_payload.is_empty()):
+		doc = { "options": doc }
 	var raw: Dictionary = doc.get("options", doc)
+	var previous := {}
+	_read_console(raw, previous, null)
+	# 暂停、调试开关自复位等旧入口不能把手写分档误升级为滑块配置。
+	var keep_legacy := (
+		not _has_crowd_slider(raw)
+		and (raw.has("crowd_limit_public") or raw.has("crowd_limit_private") or raw.has("crowd_limit_total"))
+		and not console_payload.has("crowd_limit_total")
+	)
+	for key: String in ["preset", "pace_mult", "familiarity_bias", "crowd_limit_total"]:
+		if options.has(key) and not _opt_eq(options[key], previous[key]):
+			keep_legacy = false
+	var draft := raw.duplicate()
+	for key: String in Defaults.UI_PERSISTED_KEYS:
+		if keep_legacy and key not in ["enabled", "frequency"]:
+			continue
+		draft[key] = console_payload.get(key, options.get(key, previous[key]))
+	# set_frequency 只改 frequency；显式控制台草稿则以 preset 为准。
+	if (not console_payload.has("preset")
+			and not _opt_eq(draft["frequency"], previous["frequency"])
+			and _opt_eq(draft.get("preset", previous["preset"]), previous["preset"])):
+		if not keep_legacy or raw.has("preset"):
+			draft["preset"] = draft["frequency"]
+		draft.erase("pace_mult")
+	var normalized := {}
+	_read_console(draft, normalized, _persist)
+	for key: String in Defaults.UI_PERSISTED_KEYS:
+		if not keep_legacy or key in ["enabled", "frequency"] or raw.has(key):
+			raw[key] = normalized[key]
 	for key: String in options:
 		# v1.2 高级项只由玩家手写：不回写默认值，免得把待拟合常数冻结在玩家文件里；玩家写过的原样保留。
-		if not Defaults.OPTION_DEFAULTS.has(key):
+		if key not in Defaults.UI_PERSISTED_KEYS and not Defaults.OPTION_DEFAULTS.has(key):
 			raw[key] = options[key]
 	var text: String = JSON.stringify(doc, "\t")
 	if not _persist.write(Defaults.CONFIG, text):
@@ -700,6 +799,7 @@ func save_options() -> bool:
 		return false
 	_config_doc = doc
 	_config_text = text
+	options.merge(normalized, true)
 	return true
 
 

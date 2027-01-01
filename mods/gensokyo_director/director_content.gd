@@ -4,6 +4,8 @@ extends RefCounted
 const EVENTS := "gensokyo_director_events.json"
 const CHARACTERS := "gensokyo_director_characters.json"
 const PACKS_DIR := "user://mods/gensokyo_director_packs"
+const OVERRIDES_FILE := "gensokyo_director_overrides.json"
+const Persist = preload("res://mods/gensokyo_director/director_persist.gd")
 const Defaults = preload("res://mods/gensokyo_director/director_defaults.gd")
 const BUILTIN_PACKS_DIR := Defaults.BUILTIN_PACKS_DIR
 
@@ -385,10 +387,15 @@ static func _merge_pack_dir(
 	for name: String in names:
 		if not name.ends_with(".json"):
 			continue
+		var file := FileAccess.open(dir_path.path_join(name), FileAccess.READ)
+		var raw: Variant = json.data if file != null and json.parse(file.get_as_text()) == OK else null
+		if raw is Dictionary:
+			var document: Dictionary = raw
+			if not document.has("cards") and (document.has("characters") or document.has("disabled_characters")):
+				continue
 		ordinal_state[0] += 1
 		var ordinal: int = ordinal_state[0]
-		var file := FileAccess.open(dir_path.path_join(name), FileAccess.READ)
-		var pack := events_report(json.data) if file != null and json.parse(file.get_as_text()) == OK else { "error": "document" }
+		var pack := events_report(raw)
 		if pack.has("error"):
 			(result.rejected as Array).append({ "pack": ordinal, "index": -1, "id": "", "reason": "document" })
 			continue
@@ -494,6 +501,246 @@ static func characters(doc: Variant) -> Dictionary:
 	if not dis.is_empty():
 		out["disabled_characters"] = dis
 	return out
+
+
+## Store 的角色表已叠过本地差量，不能用合并后的键集判定是否由底本登记。
+## 来源只保存在运行期，不把适配页状态塞进角色 JSON 或 CharProfile。
+class CharacterLayers extends RefCounted:
+	var characters: Dictionary = {}
+	var explicit_ids: Dictionary = {}
+	var disabled_characters: Array = []
+	var overrides: Dictionary = {}
+	var trait_multipliers: Dictionary = {}
+
+
+static var _override_text: String = ""
+static var _override_doc: Dictionary = {}
+static var _builtin_doc: Dictionary = {}
+static var _builtin_packs: Array[Dictionary] = []
+static var _external_texts: Dictionary = {}
+static var _external_packs: Array[Dictionary] = []
+
+
+static func invalidate_character_cache() -> void:
+	_override_text = ""
+	_override_doc = {}
+	_builtin_doc = {}
+	_builtin_packs = []
+	_external_texts = {}
+	_external_packs = []
+
+
+## 每次按原文判变，避免覆盖玩家或其他工具刚写入的非角色字段。
+## 不存在与损坏必须区分：损坏的原件不可当作空文档覆盖。
+static func _read_override_doc(io: Persist) -> Variant:
+	if not io.exists(OVERRIDES_FILE):
+		return {}
+	var source := io.read_text(OVERRIDES_FILE)
+	if source.is_empty():
+		return null
+	if source != _override_text:
+		var parsed: Variant = io.decode(source)
+		if not parsed is Dictionary:
+			return null
+		_override_doc = parsed
+		_override_text = source
+	return _override_doc
+
+
+static func _character_patches(doc: Variant) -> Dictionary:
+	if doc is Dictionary:
+		var root: Dictionary = doc
+		var rows: Variant = root.get("characters", {})
+		if rows is Dictionary:
+			var table: Dictionary = rows
+			return table.duplicate(true)
+	push_warning("角色覆写读取失败，保留原文件")
+	return {}
+
+
+static func read_character_overrides() -> Dictionary:
+	return _character_patches(_read_override_doc(Persist.new()))
+
+
+static func is_adapter_id(cid: Variant) -> bool:
+	return identifier(cid) and str(cid).begins_with("char_")
+
+
+## 只接受已确认的适配差量。整批先验后写，[] 是显式清空；拒绝把错误输入解释成清空。
+static func save_character_overrides(
+	patches: Dictionary,
+	valid_cids: Array,
+	all_valid_cids: Array = [],
+) -> Dictionary:
+	if patches.is_empty():
+		return { "ok": false, "error": "没有可保存的角色" }
+	var clean: Dictionary = {}
+	for cid: Variant in patches:
+		if not is_adapter_id(cid) or cid not in valid_cids or not patches[cid] is Dictionary:
+			return { "ok": false, "error": "角色无效或已卸载" }
+		var patch: Dictionary = patches[cid]
+		if patch.is_empty():
+			return { "ok": false, "error": "角色缺少可保存字段" }
+		var row: Dictionary = {}
+		for field: Variant in patch:
+			if not field is String or field not in ["tags", "domain_tags", "close_to", "agenda"] or not patch[field] is Array:
+				return { "ok": false, "error": "仅可保存性格、出行限制、熟人关系和日常近况数组" }
+			var values: Array = patch[field]
+			if field == "tags" or field == "domain_tags":
+				var allowed := Defaults.vocab_list("trait_tags" if field == "tags" else "domain_tags")
+				var tags: Array[String] = []
+				for tag: Variant in values:
+					if not tag is String or tag not in allowed:
+						return { "ok": false, "error": "标签不在词典中" }
+					if tag not in tags:
+						tags.append(tag)
+				row[field] = tags
+			elif field == "close_to":
+				var close_ids: Array[String] = []
+				for item: Variant in values:
+					if not item is String:
+						return { "ok": false, "error": "熟人关系包含非字符串 ID" }
+					var target := (item as String).strip_edges()
+					if (not identifier(target)
+							or target == str(cid)
+							or (not all_valid_cids.is_empty() and target not in all_valid_cids)):
+						return { "ok": false, "error": "熟人关系包含无效或自身角色 ID" }
+					if target not in close_ids:
+						close_ids.append(target)
+				row[field] = close_ids
+			elif field == "agenda":
+				var items: Array[String] = []
+				for item: Variant in values:
+					if not item is String:
+						return { "ok": false, "error": "日常近况包含非字符串内容" }
+					var clean_item := (item as String).strip_edges()
+					if clean_item.is_empty():
+						return { "ok": false, "error": "日常近况包含空内容" }
+					if clean_item.length() > Defaults.ADAPTER_AGENDA_MAX_LEN:
+						return { "ok": false, "error": "日常近况单条不能超过 %d 字" % Defaults.ADAPTER_AGENDA_MAX_LEN }
+					if clean_item not in items:
+						items.append(clean_item)
+				if items.size() > Defaults.ADAPTER_AGENDA_MAX_ITEMS:
+					return { "ok": false, "error": "日常近况最多保留 %d 条" % Defaults.ADAPTER_AGENDA_MAX_ITEMS }
+				row[field] = items
+		clean[cid] = row
+	return _write_character_delta(clean, "")
+
+
+static func clear_character_override(cid: String) -> Dictionary:
+	if not is_adapter_id(cid):
+		return { "ok": false, "error": "角色 ID 无效" }
+	return _write_character_delta({}, cid)
+
+
+static func _write_character_delta(patches: Dictionary, remove_id: String) -> Dictionary:
+	var io := Persist.new()
+	var source: Variant = _read_override_doc(io)
+	var invalid := { "ok": false, "error": "覆写格式损坏，未覆盖原文件" }
+	if not source is Dictionary:
+		return invalid
+	var doc: Dictionary = source
+	var raw: Variant = doc.get("characters", {})
+	if not raw is Dictionary:
+		return invalid
+	var original: Dictionary = raw
+	var rows := original.duplicate()
+	if not remove_id.is_empty():
+		rows.erase(remove_id)
+	for cid: String in patches:
+		var current: Variant = original.get(cid, {})
+		if not current is Dictionary or not patches[cid] is Dictionary:
+			return invalid
+		var row: Dictionary = current
+		rows[cid] = row.merged(patches[cid], true)
+	if rows == original:
+		return { "ok": true }
+	var updated := doc.duplicate()
+	updated["characters"] = rows
+	if not io.write(OVERRIDES_FILE, JSON.stringify(updated, "\t", true, true) + "\n"):
+		return { "ok": false, "error": "写入角色覆写失败" }
+	invalidate_character_cache()
+	return { "ok": true }
+
+
+## 角色包与事件包共用目录，分别按词典中各自的文档结构解析。同目录按文件名稳定覆盖。
+static func _character_packs(texts: Dictionary, io: Persist) -> Array[Dictionary]:
+	var packs: Array[Dictionary] = []
+	var names := texts.keys()
+	names.sort()
+	for name: String in names:
+		var text: Variant = texts[name]
+		var parsed: Variant = io.decode(text) if text is String else null
+		if not parsed is Dictionary:
+			push_warning("扩展包不可读，已跳过")
+			continue
+		var doc: Dictionary = parsed
+		if not doc.has("characters") and not doc.has("disabled_characters"):
+			continue
+		var pack := characters(doc.merged({ "characters": {} }))
+		if pack.is_empty():
+			push_warning("角色包格式无效，已跳过")
+			continue
+		# characters() 的兜底倍率不能覆盖前一层显式声明的倍率。
+		pack["trait_multipliers"] = doc.get("trait_multipliers", {})
+		packs.append(pack)
+	return packs
+
+
+static func _merge_character_pack(layers: CharacterLayers, pack: Dictionary, from_store: bool = false) -> void:
+	var table: Variant = pack.get("characters")
+	if table is Dictionary:
+		var entries: Dictionary = table
+		var builtin: Variant = _builtin_doc.get("characters")
+		for cid: Variant in entries:
+			if not identifier(cid) or not entries[cid] is Dictionary:
+				continue
+			var previous: Variant = layers.characters.get(cid, {})
+			var row: Dictionary = previous if previous is Dictionary else {}
+			layers.characters[cid] = row.merged(entries[cid], true)
+			# Store 已叠过 L3。对有覆写的条目只核对底本登记身份，不回填其字段。
+			if not from_store or not layers.overrides.has(cid) or (builtin is Dictionary and cid in builtin):
+				layers.explicit_ids[cid] = true
+	var traits: Variant = pack.get("trait_multipliers")
+	if traits is Dictionary:
+		layers.trait_multipliers.merge(traits, true)
+	layers.disabled_characters.append_array(_ids(pack.get("disabled_characters")))
+
+
+## rules 是 Store.content(CHARACTERS) 的兼容入口。先恢复底本登记来源，再叠加包与当前差量。
+static func character_layers(rules: Dictionary) -> CharacterLayers:
+	var io := Persist.new()
+	var layers := CharacterLayers.new()
+	if _builtin_doc.is_empty():
+		var defaults := Persist.new(Defaults.DEFAULTS_DIR)
+		_builtin_doc = characters(defaults.decode(defaults.read_text(CHARACTERS)))
+		_builtin_packs = _character_packs(io.pack_texts(BUILTIN_PACKS_DIR), io)
+	var texts := io.pack_texts(PACKS_DIR)
+	if texts != _external_texts:
+		_external_packs = _character_packs(texts, io)
+		_external_texts = texts
+	var raw: Variant = _read_override_doc(io)
+	var doc: Dictionary = raw if raw is Dictionary else {}
+	layers.overrides = _character_patches(raw)
+	# Store 已选定本次底本（包括缺文件时的保底表）；仅未提供角色表的只读视图需要默认底本。
+	if not rules.has("characters"):
+		_merge_character_pack(layers, _builtin_doc)
+	_merge_character_pack(layers, rules, true)
+	for pack: Dictionary in _builtin_packs:
+		_merge_character_pack(layers, pack)
+	# 外挂合并使用新行，浅拷贝即可保留 null 还原所需的 L1 版本。
+	var base_chars := layers.characters.duplicate()
+	for pack: Dictionary in _external_packs:
+		_merge_character_pack(layers, pack)
+	_apply_character_overrides(layers.characters, layers.overrides, base_chars, true, Callable())
+	layers.disabled_characters.append_array(_ids(doc.get("disabled_characters")))
+	layers.disabled_characters = _ids(layers.disabled_characters)
+	for cid: String in layers.disabled_characters:
+		var value: Variant = layers.characters.get(cid)
+		if value is Dictionary:
+			var row: Dictionary = value
+			row["enabled"] = false
+	return layers
 
 
 ## 提取合法 identifier 字符串（去重保序）。

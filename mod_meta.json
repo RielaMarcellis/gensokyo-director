@@ -1,0 +1,21 @@
+{
+  "id": "GensokyoDirector",
+  "name": "更真实的幻想乡：主动社交生态 (Gensokyo Heartbeat)",
+  "version": "1.7.0",
+  "dependencies": [
+    {
+      "title": "幻想乡动态异变录",
+      "autoload": "IncidentModUI.gd",
+      "required": false,
+      "external": true,
+      "note": "可选软联动：启用时读取异变状态并放宽远客与风声；未安装不影响运行"
+    },
+    {
+      "title": "幻想美食纪行",
+      "autoload": "gensokyo_ichiban.gd",
+      "required": false,
+      "external": true,
+      "note": "可选软联动：启用时只读桥接角色饮食偏好；未安装改用内置口味库"
+    }
+  ]
+}

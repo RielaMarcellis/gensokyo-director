@@ -435,6 +435,50 @@ const TASTE_NUMBERS := {
 }
 const REASON_MAX := 35
 const NODE_ID_MAX_CHARS := 128
+## v1.7 控制台。旧档仍按 INT_RANGES 读取，只有滑块使用较窄的人数范围。
+const UI_BUTTON_NAME: String = "ModGensokyoDirectorBtn"
+const UI_MOD_ID: String = "gensokyo_director"
+const UI_MODAL_LAYER: int = 120
+const UI_WHEEL_STEP: float = 54.0
+const UI_EDITOR_MIN_HEIGHT: int = 84
+const UI_PERSISTED_KEYS: Array[String] = [
+	"enabled", "frequency", "preset", "pace_mult", "familiarity_bias", "crowd_limit_total",
+]
+const PACE_MULT_RANGE: Array[float] = [0.01, 2.00]
+const PACE_MULT_STEP: float = 0.01
+const PACE_ANCHOR_LOW: float = 0.70
+const PACE_ANCHOR_MEDIUM: float = 1.00
+const PACE_ANCHOR_HIGH: float = 1.45
+const PACE_PRESET_MULTS: Dictionary = {
+	"low": PACE_ANCHOR_LOW, "medium": PACE_ANCHOR_MEDIUM, "high": PACE_ANCHOR_HIGH,
+}
+const FAMILIARITY_BIAS_RANGE: Array[float] = [0.0, 2.0]
+const FAMILIARITY_BIAS_STEP: float = 0.1
+const FAMILIARITY_BIAS_DEFAULT: float = 1.0
+const FAMILIARITY_BASE_FLOOR: float = 0.30
+const FAMILIARITY_HIGH_FLOOR: float = 0.05
+const AFFECTION_MIN_MULT: float = 0.10
+const CROWD_LIMIT_UI_RANGE: Array[int] = [2, 12]
+const CROWD_LIMIT_UI_STEP: int = 1
+const CROWD_LIMIT_DEFAULT: int = _OPTION_DEFAULTS_STATIC["crowd_limit_total"]
+const ADAPTER_IMPORT_MAX_BYTES: int = 65_536
+const ADAPTER_IMPORT_MAX_CHARS: int = 64
+const ADAPTER_TAG_MAX_LEN: int = 16
+const ADAPTER_PROMPT_DESC_MAX_CHARS: int = 240
+const ADAPTER_AGENDA_MAX_ITEMS: int = 8
+const ADAPTER_AGENDA_MAX_LEN: int = 30
+
+
+## L4 将此字典传给适配器，不在两个 L0 模块之间建立依赖。
+static func adapter_limits() -> Dictionary:
+	return {
+		"max_bytes": ADAPTER_IMPORT_MAX_BYTES,
+		"max_chars": ADAPTER_IMPORT_MAX_CHARS,
+		"tag_max_len": ADAPTER_TAG_MAX_LEN,
+		"prompt_desc_max_chars": ADAPTER_PROMPT_DESC_MAX_CHARS,
+		"agenda_max_items": ADAPTER_AGENDA_MAX_ITEMS,
+		"agenda_max_len": ADAPTER_AGENDA_MAX_LEN,
+	}
 
 
 static func smart_truncate(text: String, limit: int) -> String:
@@ -505,4 +549,70 @@ static func rhythm_context() -> Dictionary:
 		"option": OPTION_DEFAULTS,
 		"new_day_idle": NEW_DAY_IDLE,
 		"scheduler": SCHEDULER,
+	}
+
+
+static func _finite_or(value: Variant, fallback: float) -> float:
+	if (value is int or value is float) and is_finite(float(value)):
+		return float(value)
+	return fallback
+
+
+static func _pace_at(tier: String) -> Dictionary:
+	return {
+		"tau": SCHEDULER["tau_mins"][tier],
+		"alpha": SCHEDULER["alpha"][tier],
+		"nothing_base": SCHEDULER["nothing_base"][tier],
+	}
+
+
+## 锚点直接取旧定标值，避免插值终点的舍入误差。两端只缩放空签。
+static func resolve_pace_params(pace_mult: Variant) -> Dictionary:
+	var p := clampf(_finite_or(pace_mult, PACE_ANCHOR_MEDIUM), PACE_MULT_RANGE[0], PACE_MULT_RANGE[1])
+	for tier: String in PACE_PRESET_MULTS:
+		if p == PACE_PRESET_MULTS[tier]:
+			return _pace_at(tier)
+	if p < PACE_ANCHOR_LOW or p > PACE_ANCHOR_HIGH:
+		var edge := "low" if p < PACE_ANCHOR_LOW else "high"
+		var params := _pace_at(edge)
+		params["nothing_base"] = float(params["nothing_base"]) * (float(PACE_PRESET_MULTS[edge]) / p)
+		return params
+	var left := "low" if p < PACE_ANCHOR_MEDIUM else "medium"
+	var right := "medium" if p < PACE_ANCHOR_MEDIUM else "high"
+	var t := inverse_lerp(float(PACE_PRESET_MULTS[left]), float(PACE_PRESET_MULTS[right]), p)
+	var start := _pace_at(left)
+	var end := _pace_at(right)
+	for key: String in start:
+		start[key] = lerpf(float(start[key]), float(end[key]), t)
+	return start
+
+
+## 调用方可传入卡池自己的 familiarity_floor；标准档原样返回地板值。
+static func resolve_familiarity_params(bias: Variant, base_floor: float = FAMILIARITY_BASE_FLOOR) -> Dictionary:
+	var b := clampf(_finite_or(bias, FAMILIARITY_BIAS_DEFAULT), FAMILIARITY_BIAS_RANGE[0], FAMILIARITY_BIAS_RANGE[1])
+	var f0 := _finite_or(base_floor, FAMILIARITY_BASE_FLOOR)
+	var f_eff := f0
+	if b < FAMILIARITY_BIAS_DEFAULT:
+		f_eff = lerpf(1.0, f0, b)
+	elif b == FAMILIARITY_BIAS_RANGE[1]:
+		f_eff = FAMILIARITY_HIGH_FLOOR
+	elif b > FAMILIARITY_BIAS_DEFAULT:
+		f_eff = lerpf(f0, FAMILIARITY_HIGH_FLOOR, b - FAMILIARITY_BIAS_DEFAULT)
+	return { "f_eff": f_eff, "slope": 0.5 * b }
+
+
+## 仅在非 bypass_affection 时使用，传入 resolve_familiarity_params 的 slope。
+static func affection_mult(affection: Variant, slope: float) -> float:
+	var a := clampf(_finite_or(affection, 0.0) / 100.0, -1.0, 1.0)
+	return maxf(AFFECTION_MIN_MULT, 1.0 + slope * a)
+
+
+static func resolve_crowd_limits(crowd_limit_total: Variant) -> Dictionary:
+	var raw := _finite_or(crowd_limit_total, CROWD_LIMIT_DEFAULT)
+	var total := roundi(clampf(raw, CROWD_LIMIT_UI_RANGE[0], CROWD_LIMIT_UI_RANGE[1]))
+	var public_limit := maxi(1, total - 1)
+	return {
+		"total": total,
+		"public": public_limit,
+		"private": clampi(roundi(float(total) * 0.5), 1, public_limit),
 	}

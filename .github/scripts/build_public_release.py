@@ -23,6 +23,14 @@ VERSION_SCRIPT = "mods/autoloads/GensokyoDirector.gd"
 ENGINE_SCRIPT = "mods/gensokyo_director/director_engine.gd"
 DEFAULTS_PREFIX = "mods/gensokyo_director/defaults/"
 BUILTIN_PACKS_PREFIX = DEFAULTS_PREFIX + "event_packs/"
+VARIANTS = ("personal", "public", "lite")
+MOD_META_FILE = "mod_meta.json"
+VARIANT_MARKER_PREFIX = DEFAULTS_PREFIX + "variant_markers/"
+VARIANT_MARKERS = {
+    "personal": VARIANT_MARKER_PREFIX + "personal.marker",
+    "public": VARIANT_MARKER_PREFIX + "public.marker",
+    "lite": VARIANT_MARKER_PREFIX + "lite.marker",
+}
 
 BASE_TABLES = (
     DEFAULTS_PREFIX + "gensokyo_director_characters.json",
@@ -59,6 +67,30 @@ def read_lf_bytes(rel: str) -> bytes:
     return (ROOT / rel).read_bytes().replace(b"\r\n", b"\n")
 
 
+def verify_mod_meta(doc: object, expected_version: str | None = None) -> str:
+    if not isinstance(doc, dict):
+        raise ValueError("mod_meta.json must be a JSON object")
+    if "requires" in doc:
+        raise ValueError("mod_meta.json must not use a requires key; use dependencies with required=false")
+    version = str(doc.get("version", ""))
+    if doc.get("id") != "GensokyoDirector" or not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise ValueError(f"Invalid mod_meta.json: {doc.get('id')}@{version}")
+    if expected_version is not None and version != expected_version:
+        raise ValueError(f"mod_meta.json version mismatch: {version} != {expected_version}")
+    deps = doc.get("dependencies")
+    if not isinstance(deps, list):
+        raise ValueError("mod_meta.json dependencies must be an array")
+    for idx, dep in enumerate(deps):
+        if not isinstance(dep, dict):
+            raise ValueError(f"mod_meta.json dependencies[{idx}] must be an object (no string shorthand)")
+        if dep.get("required") is not False:
+            raise ValueError(f"mod_meta.json dependencies[{idx}] must declare required=false (soft dep only)")
+        ref = str(dep.get("mod_id") or dep.get("autoload") or dep.get("title") or "").strip()
+        if not ref:
+            raise ValueError(f"mod_meta.json dependencies[{idx}] missing title/autoload/mod_id")
+    return version
+
+
 def align_version() -> str:
     meta = json.loads(read_lf_bytes(VERSION_FILE).decode("utf-8-sig"))
     v_meta = str(meta.get("version", ""))
@@ -76,8 +108,9 @@ def align_version() -> str:
     if not m_script or not m_engine:
         raise ValueError("Missing DIRECTOR_VERSION or director_engine.VERSION")
     v_script, v_engine = m_script.group(1), m_engine.group(1)
-    if not (v_meta == v_script == v_engine):
-        raise ValueError(f"Version mismatch: modmeta={v_meta}, script={v_script}, engine={v_engine}")
+    v_root = verify_mod_meta(json.loads(read_lf_bytes(MOD_META_FILE).decode("utf-8-sig")), v_meta)
+    if not (v_meta == v_script == v_engine == v_root):
+        raise ValueError(f"Version mismatch: modmeta={v_meta}, mod_meta={v_root}, script={v_script}, engine={v_engine}")
     return v_meta
 
 
@@ -107,6 +140,8 @@ def variant_mod_json(raw: bytes, variant: str) -> bytes:
     desc = str(meta.get("description", ""))
     if tag not in desc:
         meta["description"] = f"{tag}{desc}"
+    meta["variant"] = variant
+    meta["conflicts"] = [v for v in VARIANTS if v != variant]
     return json.dumps(meta, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
@@ -124,6 +159,13 @@ def collect_sources(variant: str, whitelist: set[str]) -> dict[str, bytes]:
         out[rel] = read_lf_bytes(rel)
 
     out[VERSION_FILE] = variant_mod_json(read_lf_bytes(VERSION_FILE), variant)
+    version = str(json.loads(out[VERSION_FILE].decode("utf-8")).get("version", ""))
+    out[MOD_META_FILE] = read_lf_bytes(MOD_META_FILE)
+    out[VARIANT_MARKERS[variant]] = json.dumps(
+        {"variant": variant, "version": version},
+        ensure_ascii=False,
+        separators=(",", ":"),
+    ).encode("utf-8")
 
     if variant == "lite":
         return out
@@ -163,6 +205,7 @@ def verify_pck(raw: bytes, expected: dict[str, bytes], variant: str, whitelist: 
         raise ValueError("PCK header mismatch")
     index = io.BytesIO(raw[directory:])
     count = struct.unpack("<I", index.read(4))[0]
+    version = str(json.loads(expected[VERSION_FILE].decode("utf-8")).get("version", ""))
     if count != len(expected):
         raise ValueError(f"PCK entry count mismatch: {count} != {len(expected)}")
     cursor = base
@@ -181,6 +224,14 @@ def verify_pck(raw: bytes, expected: dict[str, bytes], variant: str, whitelist: 
         for pat in PRIVACY_PATTERNS:
             if pat.search(data):
                 raise ValueError(f"Privacy scan hit in {target}")
+        if target == MOD_META_FILE:
+            verify_mod_meta(json.loads(data.decode("utf-8-sig")), version)
+        elif target.startswith(VARIANT_MARKER_PREFIX):
+            if target != VARIANT_MARKERS[variant]:
+                raise ValueError(f"Variant marker mismatch: expected {VARIANT_MARKERS[variant]}, got {target}")
+            marker = json.loads(data.decode("utf-8"))
+            if marker != {"variant": variant, "version": version}:
+                raise ValueError("Variant marker payload mismatch")
         if variant == "public" and (
             target in PUBLIC_ISOLATED_RUNTIME_JSON
             or target == BASE_TABLES[1]
